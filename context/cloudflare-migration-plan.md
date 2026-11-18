@@ -4,7 +4,15 @@ Taking the website offline, then moving every image (storage, sizes,
 background removal) from Cloudinary to Cloudflare, with no connection to
 Cloudinary left at the end.
 
-Status (2026-11-18): **phases 1 and 2 built (uncommitted, not deployed).**
+Status (2026-11-18, later): **committed and pushed (commit 83c860b);
+Cloudinary account deleted; JWT_SECRET changed locally and in Vercel;
+Android APK 1.2.0 building on EAS (preview).** Still open: install the
+new APK (signed up again and made admin 2026-11-18). Restart the local
+`npm start` so the new `.env` (JWT_SECRET, R2, Worker) loads. Old 1.1.0
+installs can't add photos and get no updates — reinstall the new APK.
+Before-launch items (image Worker, domain, notice) are in `before-launch.md`.
+
+Earlier status: **phases 1 and 2 built.**
 The Worker `lws-cutout` is deployed (https://lws-cutout.katarinag1001.workers.dev,
 secret set, `CUTOUT_WORKER_URL/KEY` in `server/.env`). End-to-end test
 passed against real R2 + the Worker (13/13: upload links, Cloudflare
