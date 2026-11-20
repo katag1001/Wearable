@@ -13,6 +13,10 @@
 
 const { LAYERABLE_ROLES } = require("../constants/outfitShapes.js");
 const { NEVER, getRolePairRule } = require("../constants/compatibilityRules.js");
+const { SHIRTS, SHORTS } = require("../constants/requiresLayering.js");
+
+const SHIRT_SET = new Set(SHIRTS);
+const SHORTS_SET = new Set(SHORTS);
 
 function canonicalPairKey(subtypeA, subtypeB) {
   return subtypeA <= subtypeB ? [subtypeA, subtypeB] : [subtypeB, subtypeA];
@@ -78,11 +82,29 @@ function fitsShape(item, shape, layeringRules = {}) {
   return true;
 }
 
+// A top on the requires-shirt-with-trousers list, with a full-length bottom
+// (not shorts) and no shirt in the outfit.
+function missesRequiredShirt(items, requiresShirtWithTrousersSet) {
+  if (!requiresShirtWithTrousersSet?.size) return false;
+
+  return (
+    items.some((item) => requiresShirtWithTrousersSet.has(item.subtype)) &&
+    items.some((item) => item.type === "bottom" && !SHORTS_SET.has(item.subtype)) &&
+    !items.some((item) => SHIRT_SET.has(item.subtype))
+  );
+}
+
 // The same single-item rules, checked against a finished item-set instead
-// of a shape. Bottoms are never subject to the layering rule - no shape
-// gives them a second same-role item to layer with.
+// of a shape, plus the requires-shirt-with-trousers rule. Bottoms are never
+// subject to the layering rule - no shape gives them a second same-role
+// item to layer with.
 function satisfiesLayeringRules(items, layeringRules = {}) {
-  const { requiresLayeringSet, requiresTopSet, requiresOuterSet } = layeringRules;
+  const { requiresLayeringSet, requiresTopSet, requiresOuterSet, requiresShirtWithTrousersSet } = layeringRules;
+
+  if (missesRequiredShirt(items, requiresShirtWithTrousersSet)) {
+    return false;
+  }
+
   const roleCounts = {};
 
   items.forEach((item) => {

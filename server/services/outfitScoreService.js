@@ -3,10 +3,13 @@
 // Pure scoring logic: how good is a match? No DB access here.
 //
 //  - A pair's score is its baseline (matrix file) plus the user's personal
-//    adjustment, kept between 0 and 100.
-//  - An automatic outfit's score is a blend of its pair scores and its
-//    colour score (colour count, palette tier, bright colours, pattern
-//    echo - see constants/scoring.js), worked out once when the match is
+//    adjustment, kept between 0 and 100. Between two actual items it also
+//    gets the proportion changes (services/proportionRules.js - cropped
+//    top + high rise...).
+//  - An automatic outfit's score is a blend of its pair scores, its colour
+//    score (colour count, palette tier, bright colours, pattern echo - see
+//    constants/scoring.js) and its texture score
+//    (services/textureScoreService.js), worked out once when the match is
 //    created. Favourite palettes and items don't count here - they only add
 //    points on Today (services/todayScoreService.js).
 //
@@ -22,6 +25,7 @@ const {
   MIN_PAIR_SCORE,
   PAIR_SCORE_WEIGHT,
   COLOUR_SCORE_WEIGHT,
+  TEXTURE_SCORE_WEIGHT,
   COLOUR_COUNT_SCORES,
   PALETTE_TIER_SCORES,
   BRIGHT_COLOUR_ADJUSTMENTS,
@@ -32,6 +36,8 @@ const {
 } = require("../constants/scoring.js");
 const { paletteFits, BRIGHT_COLOURS } = require("../utils/colorPalettes.js");
 const { isPatterned } = require("./styleColorService.js");
+const { pairAdjustmentTotal } = require("./proportionRules.js");
+const { computeTextureScore } = require("./textureScoreService.js");
 
 function clampScore(value) {
   return Math.min(MAX_SCORE, Math.max(MIN_SCORE, value));
@@ -58,6 +64,19 @@ function getPairScore(baselineMatrix, adjustments, subtypeA, subtypeB) {
   const adjustment = adjustments?.get(pairKey(subtypeA, subtypeB)) || 0;
 
   return clampScore(baseline + adjustment);
+}
+
+// The score of two actual items: their pair score plus the proportion
+// changes for these two pieces, kept between 0 and 100. Undefined for a
+// pair that can't be matched.
+function getItemPairScore(baselineMatrix, adjustments, itemA, itemB) {
+  const score = getPairScore(baselineMatrix, adjustments, itemA.subtype, itemB.subtype);
+
+  if (score === undefined) {
+    return undefined;
+  }
+
+  return clampScore(score + pairAdjustmentTotal(itemA, itemB));
 }
 
 function distinctColours(items) {
@@ -137,7 +156,7 @@ function computePairBlend(items, baselineMatrix, adjustments) {
 
   for (let i = 0; i < items.length; i += 1) {
     for (let j = i + 1; j < items.length; j += 1) {
-      const score = getPairScore(baselineMatrix, adjustments, items[i].subtype, items[j].subtype);
+      const score = getItemPairScore(baselineMatrix, adjustments, items[i], items[j]);
 
       if (score !== undefined) {
         pairScores.push(score);
@@ -159,13 +178,15 @@ function computePairBlend(items, baselineMatrix, adjustments) {
   return average * AVERAGE_PAIR_WEIGHT + lowest * LOWEST_PAIR_WEIGHT;
 }
 
-// The final score for a pair blend and colour score, rounded and capped at
-// MAX_AUTO_SCORE.
-function combineScores(pairBlend, colourScore) {
-  return Math.min(
-    MAX_AUTO_SCORE,
-    Math.round(pairBlend * PAIR_SCORE_WEIGHT + colourScore * COLOUR_SCORE_WEIGHT)
-  );
+// The final score for a pair blend, colour score and texture score,
+// rounded and capped at MAX_AUTO_SCORE. Without a texture score (null) the
+// pair blend and colour score share its weight equally.
+function combineScores(pairBlend, colourScore, textureScore = null) {
+  const weighted = textureScore === null || textureScore === undefined
+    ? (pairBlend * PAIR_SCORE_WEIGHT + colourScore * COLOUR_SCORE_WEIGHT) / (PAIR_SCORE_WEIGHT + COLOUR_SCORE_WEIGHT)
+    : pairBlend * PAIR_SCORE_WEIGHT + colourScore * COLOUR_SCORE_WEIGHT + textureScore * TEXTURE_SCORE_WEIGHT;
+
+  return Math.min(MAX_AUTO_SCORE, Math.round(weighted));
 }
 
 // Pair blend weighted with the colour score, rounded to a whole number. An
@@ -181,7 +202,8 @@ function computeOutfitScore(items, context) {
 
   return combineScores(
     pairBlend,
-    computeColourScore(items, context.colorRules, context.patternLevel)
+    computeColourScore(items, context.colorRules, context.patternLevel),
+    computeTextureScore(items)?.score
   );
 }
 
@@ -189,6 +211,7 @@ module.exports = {
   clampScore,
   clampAdjustment,
   getPairScore,
+  getItemPairScore,
   computeColourCountScore,
   computePaletteTierScore,
   computeBrightAdjustment,

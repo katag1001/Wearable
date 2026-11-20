@@ -18,6 +18,7 @@ const FABRIC_LIST = require("../../shared/fabrics.json");
 const { PATTERNS } = require("../constants/patternRules.js");
 const { OCCASION_TAGS } = require("../constants/occasionTags.js");
 const { MAX_COLOURS } = require("../constants/itemAnalysis.js");
+const { LENGTHS, RISES } = require("../constants/proportions.js");
 const {
   PATTERN_DEFINITIONS,
   SUBTYPE_DEFINITIONS,
@@ -30,6 +31,9 @@ const FABRICS = FABRIC_LIST.map(({ name }) => name);
 
 // The fabric answer when it can't tell - saved as "" (not known).
 const UNKNOWN_FABRIC = "Not sure";
+
+// The length / rise answer for pieces it doesn't apply to - saved as null.
+const NOT_APPLICABLE = "Not applicable";
 
 const DEFAULT_GENDER = "unisex";
 const ITEM_COUNTS = ["one", "multiple", "none"];
@@ -88,17 +92,10 @@ const patternList = () => PATTERNS.map((p) => defined(p, PATTERN_DEFINITIONS[p])
 const fabricList = () =>
   [...FABRIC_LIST.map(({ name, description }) => defined(name, description)), `- ${UNKNOWN_FABRIC}`].join("\n");
 
-// "Neutrals: White (pure, bright white...); Cream (...)", one line per group.
-function colourList() {
-  const groups = [...new Set(COLOUR_LIST.map(({ group }) => group))];
-
-  return groups
-    .map((group) => {
-      const colours = COLOUR_LIST.filter((colour) => colour.group === group);
-      return `- ${group}: ${colours.map(({ name, description }) => `${name} (${description})`).join("; ")}`;
-    })
-    .join("\n");
-}
+// "White, Cream, ..., Dark Red (deep red with no purple...), ..." - names
+// only, with a note on the colours Gemini mixes up.
+const colourList = () =>
+  COLOURS.map((name) => (TEXT.COLOUR_NOTES[name] ? `${name} (${TEXT.COLOUR_NOTES[name]})` : name)).join(", ");
 
 const occasionText = (tag) => {
   const { setting, fits, doesntFit } = OCCASION_DEFINITIONS[tag];
@@ -116,9 +113,12 @@ function buildAnalysisPrompt(gender) {
     TEXT.PIECE_DESCRIPTION,
     TEXT.KIND_AND_SUBTYPE,
     subtypeLists(gender),
+    TEXT.LENGTH,
+    TEXT.RISE,
+    TEXT.OFF_SHOULDER,
+    TEXT.BIG_SLEEVES,
     `${TEXT.PATTERN}\n${patternList()}`,
     `${TEXT.FABRIC}\n${fabricList()}`,
-    TEXT.COLOUR_DESCRIPTION,
     `${TEXT.COLOURS}\n${colourList()}`,
     `${TEXT.OCCASIONS}\n${occasionList()}`,
     `Examples:\n${TEXT.OCCASION_EXAMPLES.map((e) => `- ${e}`).join("\n")}`,
@@ -140,9 +140,12 @@ const ANSWER_FIELDS = [
   "pieceDescription",
   "kind",
   "subtype",
+  "length",
+  "rise",
+  "offShoulder",
+  "bigSleeves",
   "pattern",
   "fabric",
-  "colourDescription",
   "colors",
   "occasions",
   "name",
@@ -157,9 +160,12 @@ function buildResponseSchema(gender) {
       pieceDescription: { type: "string" },
       kind: { type: "string", enum: KINDS },
       subtype: { type: "string", enum: [...subtypeIndex(gender).keys()] },
+      length: { type: "string", enum: [...LENGTHS, NOT_APPLICABLE] },
+      rise: { type: "string", enum: [...RISES, NOT_APPLICABLE] },
+      offShoulder: { type: "boolean" },
+      bigSleeves: { type: "boolean" },
       pattern: { type: "string", enum: PATTERNS },
       fabric: { type: "string", enum: [...FABRICS, UNKNOWN_FABRIC] },
-      colourDescription: { type: "string" },
       colors: {
         type: "array",
         items: { type: "string", enum: COLOURS },
@@ -193,6 +199,7 @@ module.exports = {
   COLOURS,
   FABRICS,
   UNKNOWN_FABRIC,
+  NOT_APPLICABLE,
   OCCASION_KEYS,
   occasionKey,
   subtypeIndex,

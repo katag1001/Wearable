@@ -23,8 +23,8 @@
 //      skipped before any search work starts.
 //   2. Per-candidate shape check: a pool candidate that can't fill its slot
 //      for the same reasons is skipped the moment it's considered.
-//   3. Incremental compatibility + lowest pair score + pattern + tag +
-//      colour checks: every time a candidate is added, the growing
+//   3. Incremental compatibility + proportion blocks + lowest pair score +
+//      pattern + tag + colour checks: every time a candidate is added, the growing
 //      partial item-set is re-checked; a dead branch is abandoned
 //      immediately. Pattern goes first and colour last, so the cheap checks
 //      cut a branch before the palette search runs. A pair below MIN_PAIR_SCORE (constants/scoring.js) can
@@ -77,13 +77,15 @@ const { getColorRules } = require("../utils/colorPalettes.js");
 const { isCompatible, fitsShape } = require("./matrixService.js");
 const { areMismatched } = require("./mismatchRules.js");
 const {
-  getPairScore,
+  getItemPairScore,
   computePairBlend,
   computeColourScore,
   combineScores,
 } = require("./outfitScoreService.js");
 const { passesPatternCheck, passesColorCheck } = require("./styleColorService.js");
 const { describeOutfit, validateOutfit } = require("./outfitEvaluator.js");
+const { pairBlock } = require("./proportionRules.js");
+const { computeTextureScore } = require("./textureScoreService.js");
 const { hasSharedTag } = require("./helpers.js");
 const { clothesKey } = require("../utils/clothesKey.js");
 const { msUntilDeadline } = require("../utils/functionDeadline.js");
@@ -156,20 +158,22 @@ function buildMatchingContext({
 }
 
 // Whether `candidate` can join `items`: compatible with every one of them,
-// not marked as a mismatch with any (mismatchRules.js), and no pair
-// scoring below MIN_PAIR_SCORE.
+// not marked as a mismatch with any (mismatchRules.js), not blocked by a
+// proportion rule (proportionRules.js pairBlock), and no pair scoring below
+// MIN_PAIR_SCORE (with the proportion changes for those two pieces).
 function pairsWithAll(items, candidate, { baselineMatrix, adjustments }) {
   return items.every(
     (item) =>
       isCompatible(baselineMatrix, item, candidate) &&
       !areMismatched(item, candidate) &&
-      getPairScore(baselineMatrix, adjustments, item.subtype, candidate.subtype) >= MIN_PAIR_SCORE
+      !pairBlock(item, candidate) &&
+      getItemPairScore(baselineMatrix, adjustments, item, candidate) >= MIN_PAIR_SCORE
   );
 }
 
-// The saved score for a finished item-set, or null if its pair blend or
-// colour score is below MIN_AUTO_SCORE. A single item has no pairs and
-// gets SINGLE_ITEM_SCORE.
+// The saved score for a finished item-set, or null if its pair blend,
+// colour score or final score (with texture) is below MIN_AUTO_SCORE. A
+// single item has no pairs and gets SINGLE_ITEM_SCORE.
 function scoreItemSet(itemSet, context) {
   const pairBlend = computePairBlend(itemSet, context.baselineMatrix, context.adjustments);
 
@@ -187,7 +191,9 @@ function scoreItemSet(itemSet, context) {
     return null;
   }
 
-  return combineScores(pairBlend, colourScore);
+  const score = combineScores(pairBlend, colourScore, computeTextureScore(itemSet)?.score);
+
+  return score < MIN_AUTO_SCORE ? null : score;
 }
 
 // A partial (or complete) item-set is still "alive" only if it could still

@@ -130,6 +130,10 @@ Without an entry, it still matches on the words in its own name.
 - `REQUIRES_OUTER`: anything that must **always be worn with an outer**
   (e.g. Ski/snow pants) - never matched, automatically or by hand,
   without one.
+- `REQUIRES_SHIRT_WITH_TROUSERS`: a top that can only be worn with
+  full-length bottoms (anything not in `SHORTS`) when one of `SHIRTS` is in
+  the outfit too (e.g. a man's Vest). Automatic matching only. A new shirt
+  or shorts subtype belongs in `SHIRTS` / `SHORTS` in the same file.
 
 Add it to the relevant gender lists. Make sure the matrix gives it at
 least one compatible partner of the right kind, or it can never be

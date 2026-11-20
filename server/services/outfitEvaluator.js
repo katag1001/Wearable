@@ -15,7 +15,8 @@
 //
 //  - validateOutfit: the gate used ONLY for auto-generated candidates -
 //    fixed compatibility (including layering rules) + no mismatched pair
-//    (mismatchRules.js) + pattern (at the user's pattern level) + colour.
+//    (mismatchRules.js) + no proportion/fabric block (proportionRules.js) +
+//    pattern (at the user's pattern level) + colour.
 //    Never called for a user-made outfit. matchService's search already
 //    prunes on all of this incrementally as it builds a candidate, so by
 //    the time a candidate reaches here it should always pass - this call
@@ -33,6 +34,7 @@ const { canWearTights } = require("./tightsService.js");
 const { PLAIN } = require("../constants/patternRules.js");
 const { outfitSeasonFlags } = require("./seasonalityService.js");
 const { getColorRules } = require("../utils/colorPalettes.js");
+const { pairBlock, outfitBlock } = require("./proportionRules.js");
 
 const ROLE_TYPE_TO_COUNT_FIELD = {
   top: "topCount",
@@ -111,6 +113,20 @@ function validateOutfit(items, { baselineMatrix, layeringRules, colorRules, patt
   }
 
   if (hasMismatchedPair(items)) {
+    return false;
+  }
+
+  // Proportion and fabric blocks (proportionRules.js): every pair, then the
+  // whole outfit (one colour + one fabric).
+  for (let i = 0; i < items.length; i += 1) {
+    for (let j = i + 1; j < items.length; j += 1) {
+      if (pairBlock(items[i], items[j])) {
+        return false;
+      }
+    }
+  }
+
+  if (outfitBlock(items)) {
     return false;
   }
 

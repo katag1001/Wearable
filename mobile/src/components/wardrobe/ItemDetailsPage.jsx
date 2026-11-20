@@ -1,6 +1,8 @@
 // The lower half of the item form: fabric (clothing only), tights (skirts,
-// dresses and shorts only), colours, pattern (clothing only) and tags
-// (pre-filled for a new item from its name and type).
+// dresses and shorts only), colours, pattern (clothing only), tags
+// (pre-filled for a new item from its name and type) and, collapsed under
+// "Shape", the questions the proportion rules use (length, rise, off the
+// shoulder, big sleeves - only the ones that apply to the type).
 //
 // Each field is also exported on its own, for the review after a photo
 // is analysed (AnalysedItemReview), which opens one at a time under its
@@ -11,7 +13,9 @@ import { useState } from "react";
 import {
   colorOptions,
   fabricOptions,
+  lengthOptions,
   patternOptions,
+  riseOptions,
 } from "@core/constants/optionsBank.js";
 import { visibleTagGroups } from "@core/utils/tagOptions.js";
 
@@ -23,6 +27,85 @@ const TIGHTS_ANSWERS = [
   { key: "yes", label: "Yes" },
   { key: "no", label: "No" },
 ];
+
+const YES_NO = TIGHTS_ANSWERS;
+
+// null = not known.
+const LENGTH_CHOICES = [{ value: null, label: "Not sure" }, ...lengthOptions.map((name) => ({ value: name, label: name }))];
+const RISE_CHOICES = [{ value: null, label: "Not sure" }, ...riseOptions.map((name) => ({ value: name, label: name }))];
+
+// One chip per choice; the current value is selected.
+const ChoiceChips = ({ choices, value, onChoose }) => (
+  <ChipRow>
+    {choices.map((choice) => (
+      <Chip
+        key={choice.label}
+        label={choice.label}
+        selected={(value ?? null) === choice.value}
+        onPress={() => onChoose(choice.value)}
+      />
+    ))}
+  </ChipRow>
+);
+
+export const LengthField = ({ form, titled = true }) => (
+  <>
+    {titled ? <SectionTitle title="Where it ends" field /> : null}
+    <ChoiceChips choices={LENGTH_CHOICES} value={form.formData.length} onChoose={form.setLength} />
+  </>
+);
+
+export const RiseField = ({ form, titled = true }) => (
+  <>
+    {titled ? <SectionTitle title="Where it sits on the waist" field /> : null}
+    <ChoiceChips choices={RISE_CHOICES} value={form.formData.rise} onChoose={form.setRise} />
+  </>
+);
+
+export const OffShoulderField = ({ form, titled = true }) => (
+  <>
+    {titled ? <SectionTitle title="Does it sit off the shoulder?" field /> : null}
+    <SegmentedControl
+      options={YES_NO}
+      value={form.formData.offShoulder ? "yes" : "no"}
+      onChange={(key) => form.setOffShoulder(key === "yes")}
+    />
+  </>
+);
+
+export const BigSleevesField = ({ form, titled = true }) => (
+  <>
+    {titled ? <SectionTitle title="Big, full sleeves?" field /> : null}
+    <SegmentedControl
+      options={YES_NO}
+      value={form.formData.bigSleeves ? "yes" : "no"}
+      onChange={(key) => form.setBigSleeves(key === "yes")}
+    />
+  </>
+);
+
+// The shape questions, hidden until "Show" is pressed.
+const ShapeFields = ({ form }) => {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <SectionTitle
+        title="Shape"
+        field
+        right={<TextAction label={open ? "Hide" : "Show"} onPress={() => setOpen(!open)} />}
+      />
+      {open ? (
+        <>
+          {form.asksLength ? <LengthField form={form} /> : null}
+          {form.asksRise ? <RiseField form={form} /> : null}
+          {form.asksShoulderAndSleeves ? <OffShoulderField form={form} /> : null}
+          {form.asksShoulderAndSleeves ? <BigSleevesField form={form} /> : null}
+        </>
+      ) : null}
+    </>
+  );
+};
 
 // "" = not known.
 const FABRIC_CHOICES = [{ value: "", label: "Not sure" }, ...fabricOptions.map((name) => ({ value: name, label: name }))];
@@ -128,5 +211,6 @@ export const ItemDetailsPage = ({ form }) => (
     <ColoursField form={form} />
     {form.asksPattern ? <PatternField form={form} /> : null}
     <TagsField form={form} />
+    {form.asksShape ? <ShapeFields form={form} /> : null}
   </>
 );

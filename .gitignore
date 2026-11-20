@@ -26,3 +26,7 @@ dist-ssr
 
 # Photo analysis check reports (server/scripts/evaluateItemAnalysis.js)
 server/scripts/reports/
+
+# Test photos and the test script that analyses + matches them (temporary)
+server/scripts/test-wardrobe/
+server/scripts/compareTest/

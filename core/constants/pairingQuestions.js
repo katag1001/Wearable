@@ -26,7 +26,6 @@ import shirtUnderDress from "../assets/pairing/shirt-under-dress.jpg";
 import smartCasual from "../assets/pairing/smart-casual.jpg";
 import tUnderDress from "../assets/pairing/t-under-dress.jpg";
 import tUnderShirt from "../assets/pairing/t-under-shirt.jpg";
-import tUnderT from "../assets/pairing/t-under-t.jpg";
 
 export const pairingQuestionGenders = ["woman", "unisex"];
 
@@ -41,7 +40,6 @@ export const layeringOptions = [
   { key: "topsUnderDresses", label: "Tops under dresses", image: tUnderDress },
   { key: "shirtsUnderDresses", label: "Shirts under dresses", image: shirtUnderDress },
   { key: "linenWithSummerDresses", label: "Linen shirts with summer dresses", image: shirtSummerDress },
-  { key: "tshirtsOverLongSleeves", label: "T-shirts over long-sleeve tops", image: tUnderT },
 ];
 
 export const smartCasualOption = {

@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const { clothesKey } = require("../utils/clothesKey.js");
 const { PATTERNS, PLAIN } = require("../constants/patternRules.js");
 const FABRICS = require("../../shared/fabrics.json").map(({ name }) => name);
+const { LENGTHS, RISES } = require("../constants/proportions.js");
 
 /* -------------------- ITEM ANALYSIS -------------------- */
 
@@ -220,6 +221,14 @@ favourite: { type: Boolean, default: false },
 // Stored on both items; automatic matching never pairs them
 // (server/services/mismatchService.js). Outfits the user builds ignore it.
 mismatchedWith: [{ type: mongoose.Schema.Types.ObjectId, ref: "Clothes" }],
+
+// Where the piece ends and sits, and two yes/no answers, from the photo
+// analysis - used by the proportion rules (services/proportionRules.js).
+// Unset on items analysed before they existed (no rule applies then).
+length: { type: String, enum: [...LENGTHS, null], default: undefined },
+rise: { type: String, enum: [...RISES, null], default: undefined },
+offShoulder: { type: Boolean },
+bigSleeves: { type: Boolean },
 
 // "Would you wear this with tights?" from the item form - only asked for
 // the skirts, dresses and shorts in shared/tights.json. Unset means that

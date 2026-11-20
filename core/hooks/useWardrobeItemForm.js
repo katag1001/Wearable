@@ -7,6 +7,7 @@ import {
   formatMissingFields,
   suggestSubtypesFromName,
 } from "../clothes/uploadHelpers.js";
+import { typeLengths } from "../constants/optionsBank.js";
 import { asksAboutTights, wearsWithTights } from "../matches/tights.js";
 import { WARDROBE_KINDS } from "../wardrobe/itemKinds.js";
 import { validateItem, validateItemPage } from "../wardrobe/itemValidation.js";
@@ -109,6 +110,23 @@ export const useWardrobeItemForm = ({
   // its outfits belong to. "" = not known.
   const asksFabric = kind === "clothing";
   const setFabric = (value) => updateField("fabric", value);
+
+  // Clothing's shape, for the matching's proportion rules
+  // (server/services/proportionRules.js). Only the questions that apply to
+  // the type: where it ends (tops, outerwear and dresses whose type doesn't
+  // already decide it), where it sits (bottoms), and off the shoulder / big
+  // sleeves (tops and dresses). null = not known.
+  const asksLength =
+    kind === "clothing" &&
+    ["top", "outer", "onepiece"].includes(formData.type) &&
+    !typeLengths[formData.subtype];
+  const asksRise = kind === "clothing" && formData.type === "bottom";
+  const asksShoulderAndSleeves = kind === "clothing" && ["top", "onepiece"].includes(formData.type);
+  const asksShape = asksLength || asksRise || asksShoulderAndSleeves;
+  const setLength = (value) => updateField("length", value);
+  const setRise = (value) => updateField("rise", value);
+  const setOffShoulder = (value) => updateField("offShoulder", value);
+  const setBigSleeves = (value) => updateField("bigSleeves", value);
 
   const subtypeSuggestions = suggestSubtypesFromName(
     formData.name,
@@ -256,6 +274,15 @@ export const useWardrobeItemForm = ({
 
     asksFabric,
     setFabric,
+
+    asksShape,
+    asksLength,
+    setLength,
+    asksRise,
+    setRise,
+    asksShoulderAndSleeves,
+    setOffShoulder,
+    setBigSleeves,
 
     selectedImage,
     setSelectedImage,

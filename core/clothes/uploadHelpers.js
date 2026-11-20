@@ -13,6 +13,12 @@ export const getInitialState = () => ({
   pattern: "Plain",
   // Clothing only - shared/fabrics.json, "" until known.
   fabric: "",
+  // Clothing only - the item's shape (shared/proportions.json), null until
+  // known; the two yes/no answers start at no.
+  length: null,
+  rise: null,
+  offShoulder: false,
+  bigSleeves: false,
   type: "",
   subtype: "",
   tags: [],
@@ -132,9 +138,15 @@ const SUBTYPE_SYNONYMS = {
   "long turtleneck": ["polo neck", "roll neck"],
   "thick turtleneck jumper": ["polo neck jumper", "roll neck jumper", "turtleneck sweater", "chunky turtleneck"],
   "thin turtleneck jumper": ["fine knit turtleneck", "thin turtleneck", "turtleneck jumper"],
+  "turtleneck jumper": ["polo neck jumper", "roll neck jumper", "turtleneck sweater", "turtleneck"],
+  "turtleneck t-shirt": ["polo neck", "roll neck top", "mock neck", "turtleneck top", "turtleneck"],
   "fancy top": ["dressy top", "smart top"],
   "party top": ["going out top", "night out top", "sparkly top", "sequin top", "glitter top"],
   "shacket": ["shirt jacket", "overshirt"],
+  "short-sleeve buttondown": ["short-sleeve shirt", "short sleeve shirt", "short sleeved shirt", "camp collar shirt", "cuban collar shirt", "hawaiian shirt", "holiday shirt", "bowling shirt"],
+  "quarter-zip jumper": ["quarter zip", "1/4 zip", "half zip", "half-zip jumper", "zip neck jumper", "quarter-zip sweater"],
+  "polo shirt": ["polo", "pique shirt", "golf shirt", "tennis shirt", "polo top"],
+  "corduroy shirt": ["cord shirt", "cords shirt", "corduroy overshirt", "needlecord shirt"],
   "oversized shirt": ["boyfriend shirt", "long shirt", "big shirt"],
   "floaty trousers": ["palazzo", "palazzo pants", "flowy trousers", "wide leg pants"],
   "tailored wide leg trousers": [

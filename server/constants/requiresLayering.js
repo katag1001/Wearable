@@ -13,6 +13,12 @@
 //
 // REQUIRES_OUTER - items that must always be worn with an outer (e.g.
 // Ski/snow pants), so they only appear in shapes with an outer.
+//
+// REQUIRES_SHIRT_WITH_TROUSERS - tops that can't be worn with full-length
+// bottoms (anything but SHORTS) unless one of SHIRTS is in the outfit too
+// (e.g. a man's vest: fine with shorts, with trousers only under a shirt).
+// Checked on the finished outfit only - adding a shirt can fix it, so it
+// can't prune a partial one.
 
 const REQUIRES_LAYERING = {
   man: ["Warm cardigan", "Chunky knit jumper", "Waistcoat"],
@@ -32,6 +38,22 @@ const REQUIRES_OUTER = {
   unisex: ["Ski/snow pants"],
 };
 
+const REQUIRES_SHIRT_WITH_TROUSERS = {
+  man: ["Vest"],
+  woman: [],
+  unisex: [],
+};
+
+const SHIRTS = [
+  "Buttondown shirt", "Oversized shirt", "Linen shirt", "Denim shirt",
+  "Short-sleeve buttondown", "Corduroy shirt",
+];
+
+const SHORTS = [
+  "Shorts", "Casual shorts", "Denim shorts", "Linen shorts", "Cargo shorts",
+  "Skater shorts", "Fancy Shorts",
+];
+
 function getRequiresLayeringSet(gender) {
   return new Set(REQUIRES_LAYERING[gender] || []);
 }
@@ -44,12 +66,13 @@ function getRequiresOuterSet(gender) {
   return new Set(REQUIRES_OUTER[gender] || []);
 }
 
-// Both rule sets for one gender, in the shape matrixService expects.
+// All the rule sets for one gender, in the shape matrixService expects.
 function getLayeringRules(gender) {
   return {
     requiresLayeringSet: getRequiresLayeringSet(gender),
     requiresTopSet: getRequiresTopSet(gender),
     requiresOuterSet: getRequiresOuterSet(gender),
+    requiresShirtWithTrousersSet: new Set(REQUIRES_SHIRT_WITH_TROUSERS[gender] || []),
   };
 }
 
@@ -57,6 +80,9 @@ module.exports = {
   REQUIRES_LAYERING,
   REQUIRES_TOP,
   REQUIRES_OUTER,
+  REQUIRES_SHIRT_WITH_TROUSERS,
+  SHIRTS,
+  SHORTS,
   getRequiresLayeringSet,
   getRequiresTopSet,
   getRequiresOuterSet,

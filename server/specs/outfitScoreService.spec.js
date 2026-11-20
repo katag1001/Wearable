@@ -151,7 +151,12 @@ test("computePairBlend is null for an outfit with no scoreable pairs", () => {
   assert.equal(computePairBlend([item("A")], baseline, null), null);
 });
 
-test("combineScores weights the pair blend and the colour score 50% each, rounded", () => {
+test("combineScores weights pair blend 45%, colour 45% and texture 10%, rounded", () => {
+  assert.equal(combineScores(80, 70, 95), 77); // 36 + 31.5 + 9.5
+  assert.equal(combineScores(80, 70, 20), 70); // 36 + 31.5 + 2
+});
+
+test("combineScores without a texture score splits the weight between pair blend and colour", () => {
   assert.equal(combineScores(80, 70), 75);
   assert.equal(combineScores(67, 72.5), 70);
 });
@@ -168,8 +173,9 @@ test("computeOutfitScore scores a whole outfit from the matching context", () =>
     colorRules: rules("mid", [palette("common", ["Cream", "Navy"])]),
   };
 
-  // pair 85; 2 colours at mid: count 65, common 85 -> 75; 0.5 * 85 + 0.5 * 75 = 80
-  assert.equal(computeOutfitScore([item("A", ["Cream"]), item("B", ["Navy"])], context), 80);
+  // pair 85; 2 colours at mid: count 65, common 85 -> 75; no fabrics, so
+  // texture 70: 0.45 * 85 + 0.45 * 75 + 0.1 * 70 = 79
+  assert.equal(computeOutfitScore([item("A", ["Cream"]), item("B", ["Navy"])], context), 79);
 });
 
 test("computeOutfitScore gives a single item the fixed single-item score, whatever its colours", () => {

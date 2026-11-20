@@ -6,7 +6,9 @@
 // matching reads has changed - renaming an item does nothing here.
 //
 // A change to a field that decides the outfits (REMATCH_ITEM_FIELDS:
-// type, subtype, colours, tags, pattern) rematches the item: every
+// type, subtype, colours, tags, pattern, fabric and the shape fields -
+// length, rise, offShoulder, bigSleeves - which the proportion rules and
+// texture score read) rematches the item: every
 // one of its outfits that isn't protected is deleted, and the search that
 // follows builds them again with new scores (it skips the protected ones,
 // which still exist). Any other change (the tights answer) only re-checks
@@ -46,13 +48,21 @@ const ITEM_FIELD_TO_OUTFIT_FIELDS = {
   tags: ["tags"],
   subtype: ["min_temp", "max_temp", "tights", ...SEASON_FLAGS],
   wearWithTights: ["tights"],
+  // Shape fields (services/proportionRules.js): no outfit field of their own.
+  length: [],
+  rise: [],
+  offShoulder: [],
+  bigSleeves: [],
   type: ["min_temp", "max_temp", "tights", ...ROLE_COUNT_FIELDS, ...SEASON_FLAGS],
 };
 
 const MATCHING_ITEM_FIELDS = Object.keys(ITEM_FIELD_TO_OUTFIT_FIELDS);
 
 // Item fields whose change rematches the item from scratch.
-const REMATCH_ITEM_FIELDS = ["type", "subtype", "colors", "tags", "pattern"];
+const REMATCH_ITEM_FIELDS = [
+  "type", "subtype", "colors", "tags", "pattern", "fabric",
+  "length", "rise", "offShoulder", "bigSleeves",
+];
 
 const needsRematch = (changedItemFields) =>
   changedItemFields.some((field) => REMATCH_ITEM_FIELDS.includes(field));

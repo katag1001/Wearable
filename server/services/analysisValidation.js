@@ -17,6 +17,7 @@ const { PATTERNS, PLAIN } = require("../constants/patternRules.js");
 const { OCCASION_TAGS } = require("../constants/occasionTags.js");
 const { MAX_COLOURS, MAX_NAME_LENGTH } = require("../constants/itemAnalysis.js");
 const { COLOURS, FABRICS, OCCASION_KEYS, subtypeIndex } = require("./analysisPrompt.js");
+const { LENGTHS, RISES } = require("../constants/proportions.js");
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -65,6 +66,29 @@ function nameCandidates(answer, colors, subtype) {
   return [...new Set(names)];
 }
 
+// The proportion fields (services/proportionRules.js) a clothing item of
+// this role gets - only the ones that apply, and only known values:
+// length (tops, outerwear, one-pieces), rise (bottoms), offShoulder and
+// bigSleeves (tops, one-pieces).
+function proportionFields(answer, role) {
+  const fields = {};
+
+  if (["top", "outer", "onepiece"].includes(role) && LENGTHS.includes(answer.length)) {
+    fields.length = answer.length;
+  }
+
+  if (role === "bottom" && RISES.includes(answer.rise)) {
+    fields.rise = answer.rise;
+  }
+
+  if (role === "top" || role === "onepiece") {
+    fields.offShoulder = answer.offShoulder === true;
+    fields.bigSleeves = answer.bigSleeves === true;
+  }
+
+  return fields;
+}
+
 // Footwear has no pattern - its style is Patterned when it has more than
 // one colour, as the item form sets it.
 const footwearStyle = (colors) => (colors.length > 1 ? "Patterned" : "Plain");
@@ -97,7 +121,12 @@ function parseAnalysis(answer, gender) {
     colors,
     tags,
     ...(found.kind === "clothing"
-      ? { type: found.type, pattern: cleanPattern(answer.pattern), fabric: cleanFabric(answer.fabric) }
+      ? {
+          type: found.type,
+          pattern: cleanPattern(answer.pattern),
+          fabric: cleanFabric(answer.fabric),
+          ...proportionFields(answer, found.type),
+        }
       : { styles: footwearStyle(colors) }),
   };
 

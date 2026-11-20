@@ -27,10 +27,12 @@ const LOWEST_PAIR_WEIGHT = 0.3;
 // drops an outfit the moment such a pair appears (matchService.js).
 const MIN_PAIR_SCORE = 50;
 
-// Automatic outfits with 2+ items: the pair blend above counts for 50% of the
-// final score, and the colour score (computeColourScore) for 50%.
-const PAIR_SCORE_WEIGHT = 0.5;
-const COLOUR_SCORE_WEIGHT = 0.5;
+// Automatic outfits with 2+ items: the pair blend above counts for 45% of the
+// final score, the colour score (computeColourScore) for 45% and the texture
+// score (services/textureScoreService.js) for 10%.
+const PAIR_SCORE_WEIGHT = 0.45;
+const COLOUR_SCORE_WEIGHT = 0.45;
+const TEXTURE_SCORE_WEIGHT = 0.1;
 
 // The colour score is the average of the colour-count score and the palette
 // tier score, plus the bright-colour adjustment and the pattern echo
@@ -144,6 +146,7 @@ module.exports = {
   LOWEST_PAIR_WEIGHT,
   PAIR_SCORE_WEIGHT,
   COLOUR_SCORE_WEIGHT,
+  TEXTURE_SCORE_WEIGHT,
   MIN_PAIR_SCORE,
   COLOUR_COUNT_SCORES,
   PALETTE_TIER_SCORES,

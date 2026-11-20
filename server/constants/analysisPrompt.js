@@ -8,11 +8,7 @@
 
 const INTRODUCTION = `You are cataloguing one piece from a person's own wardrobe, from a photo, for an outfit-matching app. The photo comes after these instructions. Fill in every field of the answer. If the piece is shown on a plain light grey background, that background is not part of it.`;
 
-const ITEM_COUNT = `itemCount - how many wearable items the photo is about:
-- "one": a single garment, or a single pair of shoes (a pair counts as one). It may be worn, on a hanger or laid flat. Ignore the person, hanger, background, and anything only partly visible at the edge.
-- "multiple": two or more separate items shown as equal subjects - e.g. a top and trousers laid out together, an outfit flat-lay, shoes from different pairs. A person wearing a whole outfit counts as "multiple" unless one piece is clearly the focus of the photo.
-- "none": no clothing or footwear.
-Fill in the other fields with your best guess either way.`;
+const ITEM_COUNT = `itemCount - "one" for a single garment or pair of shoes (worn, hung or laid flat - ignore the person, hanger and background); "multiple" for two or more separate items shown as equal subjects (a person wearing a whole outfit counts as "multiple" unless one piece is clearly the focus); "none" for no clothing or footwear. Fill in the other fields either way.`;
 
 // Written before the type: describing the shape first helps the choice
 // (and shows why when it's wrong).
@@ -23,15 +19,26 @@ subtype - the type from the lists below that matches your pieceDescription (for 
 
 const PATTERN = `pattern - one from the list below, by its definition. For footwear, "Plain" unless the shoe is clearly printed.`;
 
-const FABRIC = `fabric - the piece's main fabric, from the list below, judged by how it looks: its surface, weave or knit, sheen, drape and creasing. Choose the fabric most of the piece is made of, not trims or linings. If you can't tell, answer "Not sure".`;
+const FABRIC = `fabric - the piece's main fabric, from the list below, judged by how it looks: its surface, weave or knit, sheen, drape and creasing. Choose the fabric most of the piece is made of, not trims or linings. If you can't tell, answer "Not sure". Satin / silky needs a clear sheen or a fluid drape - don't choose it for a matte dark piece.`;
 
-// Written before `colors`: putting the colour in its own words first
-// helps the choice from the list (and shows why when it's wrong).
-const COLOUR_DESCRIPTION = `colourDescription - a few words describing the piece's colours in your own words, e.g. "warm off-white linen with grey-green embroidery".`;
+// Where the piece ends, where it sits, and two yes/no questions - used by
+// the proportion rules (services/proportionRules.js).
+const LENGTH = `length - tops, outerwear, dresses, jumpsuits and playsuits: where the piece ends on the body when worn. Cropped (above the natural waist), Waist, Hip, Thigh, Knee, Calf (below the knee), Ankle. Use the same end point you gave in pieceDescription. For bottoms and footwear, "Not applicable".`;
 
-const COLOURS = `colors - the real colours of the piece, from the list below. Count a colour once: shadows, creases, sheen, fading and texture within one fabric are all the same colour, never a second one. Add a second or third colour only for a separate part of the design: a print, stripes, a contrasting panel, or trim big enough to notice from a distance. Most plain pieces have exactly one colour. For a print or stripes, list the background colour first, then the others by how much of the piece they cover. Ignore buttons, zips, buckles, stitching and labels.
-Denim: light-wash is Light Blue, mid or dark-wash is Dark Blue, black denim is Black - never a second blue for the fading.
-The colours (each name, then what it covers):`;
+const RISE = `rise - trousers, jeans, shorts and skirts only: where the waistband sits. Low (on the hips, below the belly button), Mid (around the belly button), High (at or above the natural waist). For anything else, "Not applicable".`;
+
+const OFF_SHOULDER = `offShoulder - true only if the neckline sits below the shoulders and leaves them bare (bardot, off-the-shoulder, one-shoulder). A wide neckline that still sits on the shoulders is false. Always false for bottoms and footwear.`;
+
+const BIG_SLEEVES = `bigSleeves - true if the sleeves are big and full: puffed, balloon, bishop, billowy, bell or flutter sleeves, on a top or a dress. Fitted, regular or slightly loose sleeves are false, and so is anything sleeveless. Always false for bottoms and footwear.`;
+
+// Colours: names only (lighting causes most colour mistakes, so long
+// definitions don't help), except the two Gemini mixes up.
+const COLOURS = `colors - the piece's colours from this list, main colour first. Add a second or third only for a separate part of the design (a print, stripes, a contrasting panel or trim). Shadows, sheen, creases and fading are the same colour. Denim: light wash is Light Blue, mid or dark wash is Dark Blue.`;
+
+const COLOUR_NOTES = {
+  "Dark Red": "deep red with no purple - brick, crimson, oxblood",
+  "Burgundy": "dark red with a clear purple tint - wine, plum",
+};
 
 const OCCASIONS = `occasions - one answer for EVERY occasion below. Answer true only if this piece is a natural, typical choice for that occasion: something people there commonly wear, that you'd suggest without a second thought. Answer false if it would only work at a stretch, if it's clearly too dressy or too casual for the setting, or if you're unsure. Judge the piece in the photo, not its category: two pieces of the same type can suit different occasions. Most pieces suit a handful of occasions, not most of them. At least one must be true.
 Each occasion has its setting, pieces that fit it and pieces that don't - these are examples to judge by, not complete lists.`;
@@ -57,8 +64,12 @@ module.exports = {
   KIND_AND_SUBTYPE,
   PATTERN,
   FABRIC,
-  COLOUR_DESCRIPTION,
+  LENGTH,
+  RISE,
+  OFF_SHOULDER,
+  BIG_SLEEVES,
   COLOURS,
+  COLOUR_NOTES,
   OCCASIONS,
   OCCASION_EXAMPLES,
   NAMES,

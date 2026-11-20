@@ -90,14 +90,6 @@ test("an OFF answer takes the pair score down to 0", () => {
   assert.equal(scoreAfter(adjustments, "Hoodie/sweatshirt", "Tailored blazer"), 0);
 });
 
-test("t-shirt over a long-sleeve top: ticked is 70, unticked turns it off", () => {
-  const yes = pairingAdjustments({ tshirtsOverLongSleeves: "yes" }, "woman", woman);
-  const no = pairingAdjustments({ tshirtsOverLongSleeves: "no" }, "woman", woman);
-
-  assert.equal(scoreAfter(yes, "Short t-shirt", "Long-sleeve t-shirt"), 70);
-  assert.equal(scoreAfter(no, "Short t-shirt", "Long-sleeve t-shirt"), 40);
-});
-
 test("pairs the matrix doesn't allow are skipped", () => {
   // Denim shirt + Croptop is null in the woman matrix.
   const adjustments = pairingAdjustments({ shirtsOverTops: "yes" }, "woman", woman);

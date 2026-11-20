@@ -95,6 +95,29 @@ const typeOptionsByGender = {
     },
     {
       "type": "top",
+      "category": "Jumpers and cardigans",
+      "name": "Quarter-zip jumper",
+      "tags": [
+        "Comfy casual",
+        "Elevated everyday",
+        "Smart casual",
+        "Errands",
+        "Work from home",
+        "Business casual",
+        "Brunch / lunch",
+        "Day out",
+        "Casual dinner",
+        "Restaurant dinner",
+        "Date night",
+        "Travel day",
+        "City break",
+        "Beach / pool",
+        "Outdoor / hiking",
+        "Lounge / home"
+      ]
+    },
+    {
+      "type": "top",
       "category": "Shirts/Blouses",
       "name": "Buttondown shirt",
       "tags": [
@@ -161,7 +184,65 @@ const typeOptionsByGender = {
     {
       "type": "top",
       "category": "Tops",
-      "name": "Turtleneck",
+      "name": "Short-sleeve buttondown",
+      "tags": [
+        "Elevated everyday",
+        "Smart casual",
+        "Errands",
+        "Brunch / lunch",
+        "Day out",
+        "Garden party / daytime event",
+        "Casual dinner",
+        "Date night",
+        "Drinks / night out",
+        "Gig / concert",
+        "City break",
+        "Beach / pool",
+        "Festival"
+      ]
+    },
+    {
+      "type": "top",
+      "category": "Tops",
+      "name": "Corduroy shirt",
+      "tags": [
+        "Elevated everyday",
+        "Smart casual",
+        "Errands",
+        "Brunch / lunch",
+        "Day out",
+        "Casual dinner",
+        "Restaurant dinner",
+        "Date night",
+        "Drinks / night out",
+        "Gig / concert",
+        "Travel day",
+        "City break"
+      ]
+    },
+    {
+      "type": "top",
+      "category": "Tops",
+      "name": "Turtleneck jumper",
+      "tags": [
+        "Elevated everyday",
+        "Smart casual",
+        "Errands",
+        "Work from home",
+        "Business casual",
+        "Brunch / lunch",
+        "Day out",
+        "Casual dinner",
+        "Restaurant dinner",
+        "Date night",
+        "City break",
+        "Lounge / home"
+      ]
+    },
+    {
+      "type": "top",
+      "category": "Tops",
+      "name": "Turtleneck t-shirt",
       "tags": [
         "Elevated everyday",
         "Smart casual",
@@ -199,6 +280,23 @@ const typeOptionsByGender = {
         "Gym / sport",
         "Outdoor / hiking",
         "Lounge / home"
+      ]
+    },
+    {
+      "type": "top",
+      "category": "Tops",
+      "name": "Polo shirt",
+      "tags": [
+        "Elevated everyday",
+        "Smart casual",
+        "Errands",
+        "Business casual",
+        "Brunch / lunch",
+        "Day out",
+        "Garden party / daytime event",
+        "Casual dinner",
+        "Travel day",
+        "City break"
       ]
     },
     {
@@ -3064,6 +3162,29 @@ const typeOptionsByGender = {
     {
       "type": "top",
       "category": "Jumpers and cardigans",
+      "name": "Quarter-zip jumper",
+      "tags": [
+        "Comfy casual",
+        "Elevated everyday",
+        "Smart casual",
+        "Errands",
+        "Work from home",
+        "Business casual",
+        "Brunch / lunch",
+        "Day out",
+        "Casual dinner",
+        "Restaurant dinner",
+        "Date night",
+        "Travel day",
+        "City break",
+        "Beach / pool",
+        "Outdoor / hiking",
+        "Lounge / home"
+      ]
+    },
+    {
+      "type": "top",
+      "category": "Jumpers and cardigans",
       "name": "Light cardigan",
       "tags": [
         "Comfy casual",
@@ -3373,6 +3494,23 @@ const typeOptionsByGender = {
         "Gym / sport",
         "Outdoor / hiking",
         "Lounge / home"
+      ]
+    },
+    {
+      "type": "top",
+      "category": "Tops",
+      "name": "Polo shirt",
+      "tags": [
+        "Elevated everyday",
+        "Smart casual",
+        "Errands",
+        "Business casual",
+        "Brunch / lunch",
+        "Day out",
+        "Garden party / daytime event",
+        "Casual dinner",
+        "Travel day",
+        "City break"
       ]
     },
     {

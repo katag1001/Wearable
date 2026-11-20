@@ -66,11 +66,6 @@ const pairingQuestions = {
     ],
   },
 
-  // Baseline 50: ticked takes it to 70, unticked turns it off.
-  tshirtsOverLongSleeves: {
-    pairGroups: [{ pairs: [["Short t-shirt"], ["Long-sleeve t-shirt"]], yes: 20, no: -10 }],
-  },
-
   smartAndCasual: {
     pairGroups: [
       { pairs: [["Hoodie/sweatshirt"], ["Tailored blazer", "Longline blazer", "Classic trench"]], yes: 10, no: OFF },

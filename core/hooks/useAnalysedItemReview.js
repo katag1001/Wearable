@@ -43,6 +43,18 @@ export const useAnalysedItemReview = (form) => {
   const moreFields = [
     form.asksPattern && { key: "pattern", label: "Pattern", value: formData.pattern || "Plain" },
     form.asksFabric && { key: "fabric", label: "Fabric", value: formData.fabric || "Not sure" },
+    form.asksLength && { key: "length", label: "Length", value: formData.length || "Not sure" },
+    form.asksRise && { key: "rise", label: "Rise", value: formData.rise || "Not sure" },
+    form.asksShoulderAndSleeves && {
+      key: "offShoulder",
+      label: "Off the shoulder",
+      value: formData.offShoulder ? "Yes" : "No",
+    },
+    form.asksShoulderAndSleeves && {
+      key: "bigSleeves",
+      label: "Big sleeves",
+      value: formData.bigSleeves ? "Yes" : "No",
+    },
     form.asksTights && {
       key: "tights",
       label: "Worn with tights",

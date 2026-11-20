@@ -8,31 +8,16 @@
 // after editing.
 
 // shared/patterns.json -> what counts as that pattern.
+// Only the patterns whose edges need explaining; the rest go by name.
 const PATTERN_DEFINITIONS = {
-  "Plain":
-    "One colour all over, with no printed or woven design. Texture alone - ribbing, cable knit, waffle, crinkled linen, a satin sheen - is still Plain as long as it doesn't form a visible repeating design. Small details (a little logo badge, contrast stitching, buttons, a narrow contrast trim) don't change it. Two or more colours in flat blocks (colour-blocking) is not Plain - that's Geometric.",
-  "Stripe":
-    "Lines of colour repeating across the fabric: horizontal (Breton), vertical (pinstripe) or diagonal, thin or wide, evenly or unevenly spaced. Two sets of lines crossing each other make a check, not a stripe. Rows of tiny dots or motifs that line up are still the motif's pattern, not a stripe.",
-  "Check/plaid":
-    "Lines crossing at right angles to form squares or rectangles: gingham, tartan, windowpane, houndstooth, Prince of Wales, buffalo check. Also any woven texture that reads as a pattern from a distance - herringbone, tweed and bouclé with visible flecks or checks count here, even when they're one colour family.",
-  "Spots/dots":
-    "Round or near-round dots repeated across the fabric: polka dots, pin dots, coin spots, scattered spots of any size. If the 'spots' are clearly shapes like hearts, stars or flowers, use the matching pattern (Floral, Geometric or Abstract) instead.",
-  "Floral":
-    "Flowers, leaves, petals, vines or other plant life printed, woven or jacquard into the fabric - from tiny ditsy florals to large bold blooms and tropical leaves. Flowers that are stitched on in thread are Embroidered; flowers made from open lace are Lace/broderie.",
-  "Animal print":
-    "A print copying an animal's coat or skin: leopard, cheetah, zebra, tiger, giraffe, cow, snakeskin, crocodile. Counts whatever the colours (a pink leopard print is still Animal print). A plain leather or suede with a natural grain is Plain, not Animal print.",
-  "Paisley":
-    "Curved teardrop or comma-shaped motifs with ornate inner detail, often packed together with small flowers and swirls - the classic bandana and 70s-shirt print. If the teardrops are stitched on in thread rather than printed, use Embroidered.",
-  "Geometric":
-    "Regular, hard-edged shapes that aren't stripes, checks or dots: triangles, diamonds, chevrons, zigzags, hexagons, argyle, Aztec or tile-like designs, interlocking lines - and colour-blocking, where flat blocks of two or more colours make up the piece.",
-  "Graphic/slogan":
-    "Pictures, words, characters, band or brand artwork, or logos bigger than a small chest badge printed on the piece - usually a single large design rather than a repeating pattern. A tiny embroidered logo doesn't count (that's Plain).",
-  "Embroidered":
-    "A design stitched onto the fabric in thread - flowers, paisleys, motifs, scallops - standing slightly raised from the surface, often in a contrast colour. Choose it when the stitched design is a noticeable part of the piece, not just a small monogram. Open-work lace and broderie anglaise are Lace/broderie instead.",
-  "Lace/broderie":
-    "Open-work fabric with holes forming the design: lace (fine mesh with floral or scalloped patterns) or broderie anglaise / eyelet (cotton with stitched holes). Includes pieces where lace panels or a broad lace trim are a main feature. Usually one colour - it still counts as patterned.",
-  "Camo":
-    "Camouflage: irregular, interlocking blotches in earthy greens, browns, khakis and black (or fashion versions in other colours) designed to break up an outline. Pixel or digital camo counts too.",
+  "Plain": "One colour, no design. Texture alone (ribbing, cable, crinkle, sheen) is still Plain; small logos and trims don't count. Colour-blocking is Geometric.",
+  "Check/plaid": "Includes tweed, herringbone and bouclé that read as a pattern, even in one colour family.",
+  "Floral": "Printed or woven flowers and leaves. Stitched on = Embroidered; open lace = Lace/broderie.",
+  "Animal print": "In any colours. A plain leather grain isn't.",
+  "Geometric": "Hard-edged shapes (chevrons, argyle, Aztec) and colour-blocking.",
+  "Graphic/slogan": "Pictures, words or logos bigger than a small badge.",
+  "Embroidered": "A noticeable design stitched on in thread.",
+  "Lace/broderie": "Open-work fabric with holes forming the design. Counts as patterned even in one colour.",
 };
 
 // Every clothing subtype (shared/subtypesByGender.json, all genders) -> how
@@ -50,6 +35,8 @@ const SUBTYPE_DEFINITIONS = {
     "A thick or chunky knitted cardigan that opens down the front with buttons or no fastening - cosy, bulky, often cable or ribbed knit, worn for warmth. A thin, smooth cardigan is Light cardigan; a knee-length one worn as a coat is Knit coat.",
   "Fine-knit jumper":
     "A thin, smooth, lightweight knitted pullover (merino, cashmere, cotton or viscose knit) with a crew, V, boat or other low neckline. Small flat stitches and a neat, close fit - smart enough to wear to work. A thick, chunky pullover is Chunky knit jumper.",
+  "Quarter-zip jumper":
+    "A long-sleeved knitted jumper with a short zip at the neck (quarter-zip or half-zip), usually with a stand-up or funnel collar - fine or ribbed knit, worn as a jumper. It always has long sleeves: a short-sleeved knit with a zip or buttons at the collar is a Polo shirt. A full-length zip down the front is a cardigan or jacket; a crew or V neck with no zip is Fine-knit jumper; a high roll or turtle neck with no zip is a turtleneck jumper.",
   "Light cardigan":
     "A thin, fine-knit cardigan that opens down the front - lightweight, smooth stitches, often with small buttons, cropped or hip-length. Worn as a light layer. A thick, cosy cardigan is Warm cardigan.",
   "Buttondown shirt":
@@ -60,6 +47,10 @@ const SUBTYPE_DEFINITIONS = {
     "A collared button-front shirt cut deliberately big and boxy - dropped shoulders, wide body, long sleeves and a long, loose hem - meant to be worn loose, open as a layer, or tucked loosely. Still a top (ends around the hips or upper thigh). A crisp, fitted shirt is Buttondown shirt.",
   "Linen shirt":
     "A collared button-front shirt in linen or a linen blend - visibly textured, slightly slubby fabric that creases easily and looks airy. Often relaxed in fit. Any shirt whose fabric clearly reads as linen goes here rather than Buttondown shirt.",
+  "Short-sleeve buttondown":
+    "A collared, button-front shirt with short sleeves - casual summer shirts, camp or Cuban collar, Hawaiian or printed holiday shirts, short-sleeved oxford or linen shirts. Any short-sleeved button shirt goes here, whatever its fabric. With long sleeves it's a Buttondown, Oversized, Linen or Corduroy shirt.",
+  "Corduroy shirt":
+    "A collared, button-front shirt in corduroy - visible raised ridges (wales) running down the fabric, fine needlecord to chunky cord. Casual, often brown, tan, olive or burgundy. Any long-sleeved shirt whose fabric clearly reads as corduroy goes here. A heavy, jacket-like overshirt worn as outerwear is a Shacket.",
   "Floaty blouse":
     "A lightweight blouse in a soft, flowing fabric - chiffon, georgette, viscose, crepe or thin cotton - that drapes and moves rather than holding a structured shape. Often with loose sleeves, a soft neckline or ties. If it has a gathered or smocked neckline, billowy peasant sleeves or folk embroidery, use Peasant/boho blouse; if it's clearly a dressy occasion piece, Fancy blouse.",
   "Peasant/boho blouse":
@@ -78,6 +69,8 @@ const SUBTYPE_DEFINITIONS = {
     "A fitted top in jersey or stretch fabric (t-shirt-like, not knitted) with a high turtle, mock or funnel neck and long sleeves - a base-layer or 'skivvy' style. Smooth fabric with no visible knit stitches. A knitted version is Thin or Thick turtleneck jumper.",
   "Bodysuit":
     "A close-fitting top that continues down into a brief or thong fastening under the crotch (snaps or hooks visible between the legs when laid flat). Any sleeve length or neckline. If you can see the crotch fastening, it's a Bodysuit whatever else it looks like.",
+  "Polo shirt":
+    "A knitted or piqué top with a soft collar and a short button or zip placket at the neck that doesn't open all the way down - polo, golf or tennis shirts, including short-sleeved knitted polos with a zip collar. A shirt that buttons all the way down is a shirt type; a collarless t-shirt is a t-shirt.",
   "Short t-shirt":
     "A casual jersey top with short sleeves and a crew or V neck - plain, printed or graphic tees, including baby tees and boxy tees. Not cropped above the waist (that's Croptop) and not long-sleeved (Long-sleeve t-shirt).",
   "Long-sleeve t-shirt":
@@ -236,8 +229,10 @@ const SUBTYPE_DEFINITIONS = {
     "A long knitted layer worn as a coat - a thigh- or knee-length chunky or longline cardigan, or a knitted coat. Shorter, everyday cardigans are tops.",
   "Gilet":
     "A sleeveless outer layer - padded/quilted, fleece, shearling or knitted gilets and body warmers.",
-  "Turtleneck":
-    "Any top with a high, folded or funnel neck - knitted or jersey.",
+  "Turtleneck jumper":
+    "A knitted pullover with a high turtle, roll or funnel neck - from fine merino or cashmere to chunky wool, with visible knit stitches. Worn as a jumper. A smooth jersey (t-shirt fabric) top with a high neck is Turtleneck t-shirt.",
+  "Turtleneck t-shirt":
+    "A fitted top in jersey or stretch fabric (t-shirt-like, not knitted) with a high turtle, mock or funnel neck - a base layer worn under jumpers, shirts and jackets. Smooth fabric with no visible knit stitches. A knitted one is Turtleneck jumper.",
   "Slim jeans":
     "Jeans cut close to the leg from thigh to ankle but not skin-tight - slim and skinny fits.",
   "Tapered jeans":

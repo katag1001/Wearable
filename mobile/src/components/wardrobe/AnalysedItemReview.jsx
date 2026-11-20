@@ -22,9 +22,13 @@ import { WARDROBE_KINDS } from "@core/wardrobe/itemKinds.js";
 import { space } from "../../theme/soft";
 import { Button, FieldRow, ImageTile, Message, TextField } from "../ui";
 import {
+  BigSleevesField,
   ColoursField,
   FabricField,
+  LengthField,
+  OffShoulderField,
   PatternField,
+  RiseField,
   TagsField,
   TightsField,
 } from "./ItemDetailsPage";
@@ -110,6 +114,10 @@ export const AnalysedItemReview = ({
     colours: <ColoursField form={form} titled={false} />,
     pattern: <PatternField form={form} titled={false} />,
     fabric: <FabricField form={form} titled={false} />,
+    length: <LengthField form={form} titled={false} />,
+    rise: <RiseField form={form} titled={false} />,
+    offShoulder: <OffShoulderField form={form} titled={false} />,
+    bigSleeves: <BigSleevesField form={form} titled={false} />,
     tights: <TightsField form={form} titled={false} />,
     tags: <TagsField form={form} titled={false} />,
   };

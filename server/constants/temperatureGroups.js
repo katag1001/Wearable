@@ -20,15 +20,15 @@ const TOP_LEVELS = {
   1: [
     "Vest", "Croptop", "Off-the-shoulder top", "Halter/strappy top", "Tube top",
     "Knit vest/tank", "Short t-shirt", "Bodysuit", "Linen shirt", "Fancy top",
-    "Party top", "Tunic", "Waistcoat",
+    "Party top", "Tunic", "Waistcoat", "Short-sleeve buttondown", "Polo shirt",
   ],
   2: [
     "Long-sleeve t-shirt", "3/4 sleeve top", "Buttondown shirt", "Denim shirt",
     "Oversized shirt", "Fancy blouse", "Floaty blouse", "Peasant/boho blouse",
     "Short turtleneck",
   ],
-  3: ["Fine-knit jumper", "Light cardigan", "Long turtleneck"],
-  4: ["Thin turtleneck jumper", "Turtleneck"],
+  3: ["Fine-knit jumper", "Quarter-zip jumper", "Light cardigan", "Long turtleneck", "Turtleneck t-shirt", "Corduroy shirt"],
+  4: ["Thin turtleneck jumper", "Turtleneck jumper"],
   5: ["Hoodie/sweatshirt", "Chunky knit jumper", "Thick turtleneck jumper", "Warm cardigan"],
 };
 
@@ -83,6 +83,7 @@ const FABRIC_SHIFT_LIMIT = 3;
 // again. Any other fabric on them still does.
 const FABRIC_NAMED_SUBTYPES = {
   "Linen shirt": ["Linen"],
+  "Corduroy shirt": ["Corduroy"],
   "Linen pants": ["Linen"],
   "Linen shorts": ["Linen"],
   "Chunky knit jumper": ["Chunky knit", "Wool / felted"],
@@ -195,7 +196,8 @@ const BOTTOM_MAX_TEMPS = { 4: 25, 5: 20 };
 const SUBTYPE_MAX_TEMPS = {
   "Short turtleneck": 20,
   "Long turtleneck": 20,
-  "Turtleneck": 20,
+  "Turtleneck jumper": 20,
+  "Turtleneck t-shirt": 20,
   "Thin turtleneck jumper": 20,
   "Thick turtleneck jumper": 20,
   "Ski/snow pants": 10,

@@ -18,6 +18,11 @@ const CLOTHING_FIELDS = [
   "tags",
   "favourite",
   "wearWithTights",
+  // From the photo analysis (services/proportionRules.js uses them).
+  "length",
+  "rise",
+  "offShoulder",
+  "bigSleeves",
   // Set once, from the photo analysis of a new item.
   "analysis",
 ];

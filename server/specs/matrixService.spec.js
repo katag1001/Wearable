@@ -138,3 +138,24 @@ test("two puffer coats can never be layered together (same subtype)", () => {
   const items = [top("Short t-shirt"), bottom("Jeans"), outer("Puffer coat"), outer("Puffer coat")];
   assert.equal(isCliqueValid(items, baseline), false);
 });
+
+test("satisfiesLayeringRules: a top that needs a shirt with trousers is fine with shorts", () => {
+  const layeringRules = { requiresShirtWithTrousersSet: new Set(["Vest"]) };
+
+  assert.equal(satisfiesLayeringRules([top("Vest"), bottom("Shorts")], layeringRules), true);
+  assert.equal(satisfiesLayeringRules([top("Vest"), bottom("Linen shorts")], layeringRules), true);
+});
+
+test("satisfiesLayeringRules: with trousers, that top needs a shirt in the outfit", () => {
+  const layeringRules = { requiresShirtWithTrousersSet: new Set(["Vest"]) };
+
+  assert.equal(satisfiesLayeringRules([top("Vest"), bottom("Chinos")], layeringRules), false);
+  assert.equal(satisfiesLayeringRules([top("Vest"), bottom("Slim jeans"), outer("Bomber")], layeringRules), false);
+  assert.equal(satisfiesLayeringRules([top("Vest"), top("Linen shirt"), bottom("Chinos")], layeringRules), true);
+});
+
+test("the shirt-with-trousers rule only applies to the listed tops", () => {
+  const layeringRules = { requiresShirtWithTrousersSet: new Set(["Vest"]) };
+
+  assert.equal(satisfiesLayeringRules([top("Short t-shirt"), bottom("Chinos")], layeringRules), true);
+});

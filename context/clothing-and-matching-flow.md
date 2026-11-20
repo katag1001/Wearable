@@ -330,11 +330,12 @@ appears. Then it shows the matches, filtered to that item.
     hot / too cold, or "not with tights" for that outfit). This holds for
     all of the app's automatic rematching; the scripts in Part 11 are
     separate.
-  - **Rematch** - a change to `type`, `subtype`, `colors`, `tags` or
-    `pattern` (`REMATCH_ITEM_FIELDS`): every unprotected outfit
+  - **Rematch** - a change to `type`, `subtype`, `colors`, `tags`,
+    `pattern`, `fabric` or a shape field (`length`, `rise`, `offShoulder`,
+    `bigSleeves` - 3.13) (`REMATCH_ITEM_FIELDS`): every unprotected outfit
     with the item is deleted, valid or not, so the search below builds
     them all again with new scores.
-  - **Re-check** - any other change (the tights answer, the fabric): each
+  - **Re-check** - any other change (the tights answer): each
     outfit is re-checked against the search's rules (shape, compatibility,
     layering, colour, pattern, shared tag), and the unprotected ones
     that no longer pass are deleted.
@@ -390,7 +391,7 @@ sits at the bottom of every page:
      to 3, with Skip under the question (saves none). Saved as
      `favouriteColourFamilies` (3.10).
    - **"Do you like to layer tops?"** (`woman` and `unisex` only,
-     `LayeringStep.jsx` / mobile `PairingStep.jsx`): six pictures, tick
+     `LayeringStep.jsx` / mobile `PairingStep.jsx`): five pictures, tick
      any that apply, with Skip under the question. See 2.6.
 4. **"Do you have a regular schedule to dress for?"** (mobile
    `WeeklyStep.jsx` / `WeekTagList.jsx`, web `WeeklyTagStep.jsx`): the
@@ -523,7 +524,6 @@ points **yes** and **no** add to its pairs' baseline (limited to 0-100).
 | | | Short t-shirt × Winter, Work, Casual dress | +5 | −5 |
 | `shirtsUnderDresses` | shirt-under-dress | Buttondown, Denim, Linen shirt × Work dress | +10 | −10 |
 | `linenWithSummerDresses` | shirt-summerdress | Linen shirt × Summer dress, Strappy summer dress | +10 | −10 |
-| `tshirtsOverLongSleeves` | t-under-t | Short t-shirt × Long-sleeve t-shirt (baseline 50: yes → 70, no → 40) | +20 | −10 |
 | `smartAndCasual` | smart-casual (style images) | Hoodie × Blazer, Trench coat, the skirts; Blazer, Trench coat × Sweatpants, Leggings; Cargo pants × Fancy top, Fancy blouse, Blazer | +10 | OFF |
 
 Pairs the matrix doesn't allow (`null`) are skipped, so an answer never
@@ -532,8 +532,8 @@ changes compatibility - e.g. Denim shirt × Croptop.
 The quiz turns the pictures into yes / no answers (`buildPairingAnswers`
 in `core/styleQuiz/quizAnswers.js`):
 
-- **Layering** ("Do you like to layer tops? Tick any that apply.", six
-  pictures). Next sends all six: ticked → `yes`, not ticked → `no`.
+- **Layering** ("Do you like to layer tops? Tick any that apply.", five
+  pictures). Next sends all five: ticked → `yes`, not ticked → `no`.
   Skip sends none of them, so those pairs keep their baseline.
 - **Smart and casual.** Picked → `yes`. Not picked → nothing sent.
 
@@ -843,23 +843,36 @@ unfavouriting one of its items, 3.11):
 
 | Match | Score |
 |---|---|
-| Automatic, 2+ items | **50% × pair blend + 50% × colour score**, rounded, capped at **90** (`MAX_AUTO_SCORE`) so automatic outfits always rank below user-made ones. Only saved if the pair blend and the colour score are **both at least 65** (`MIN_AUTO_SCORE`, 4.5) |
+| Automatic, 2+ items | **45% × pair blend + 45% × colour score + 10% × texture score**, rounded, capped at **90** (`MAX_AUTO_SCORE`) so automatic outfits always rank below user-made ones. Only saved if the pair blend, the colour score **and the final score** are all at least 65 (`MIN_AUTO_SCORE`, 4.5) |
 | Automatic, single item (a onepiece alone) | **85** (no colour score, never dropped) |
 | User-built, or a claimed automatic match (5.3) | **95** |
 
-Because the final score is a weighted average of two numbers that are both
-at least 65, every saved automatic outfit scores at least 65.
+The texture score can pull an outfit with one fabric throughout below 65,
+so the final score is checked too - every saved automatic outfit scores at
+least 65.
 
 #### Pair blend
 
 A **pair score** is the matrix baseline plus the user's personal
-adjustment (Part 6), kept between 0 and 100.
+adjustment (Part 6), plus the **proportion changes** for those two pieces
+(3.13), kept between 0 and 100.
 
 **Pair blend** = 70% × average pair score + 30% × lowest pair score - unless
 **any pair is below 50** (`MIN_PAIR_SCORE`), in which case the pair blend
 *is* that pair's score, so the outfit always fails. Without that, one bad
 pair gets diluted: pairs of 90, 90 and 45 would blend to 66 and pass. The
 search drops such an outfit the moment the bad pair appears (4.4).
+
+#### Texture score
+
+`server/services/textureScoreService.js`, lists in
+`server/constants/proportions.js`. From every piece's fabric (outerwear
+included, footwear not): **95** with a great pair (wool or knit with denim,
+suede with cotton, leather with knitwear, linen with heavier cotton,
+corduroy with smoother fabrics), **75** for fabrics that look different,
+**55** for fabrics that look alike (cotton + jersey...), **20** for one
+fabric throughout, **70** when fewer than two pieces have a fabric. A
+single piece has none.
 
 #### Colour score
 
@@ -1006,6 +1019,34 @@ isn't a neutral (`fitsFavouriteColours`, `server/utils/colorPalettes.js`).
   part of the draft and saved on Save, after the other fields.
 - Existing favourites were moved to 100 once with a one-off script
   (since deleted).
+
+### 3.13 Proportion and fabric rules
+
+`server/services/proportionRules.js`, lists in
+`server/constants/proportions.js`. The photo analysis records four extra
+fields on each clothing item: **length** (where it ends: Cropped, Waist,
+Hip, Thigh, Knee, Calf, Ankle - tops, outerwear, dresses; skirts and some
+dresses get it from their type, `TYPE_LENGTH`), **rise** (Low, Mid, High -
+bottoms), **offShoulder** and **bigSleeves** (yes/no - tops and dresses).
+Items without them (added by hand, or analysed before they existed) are
+never blocked or adjusted by them.
+
+**Blocks** (automatic outfits only - checked pair by pair during the
+search, 4.4, and again in `validateOutfit`):
+
+- off the shoulder with any outerwear, or a top over it;
+- big sleeves under a cardigan, jumper or hoodie (jackets and coats are fine);
+- a layer underneath that ends lower than the layer over it - tops by
+  `TOP_LAYER_RANK` (tees < shirts < knits), jackets under coats, no
+  exemption for short jackets;
+- a knee or calf length coat with an ankle-length skirt or dress;
+- velvet with a knit top;
+- one colour and one fabric throughout (whole outfit, checked at the end).
+
+**Pair score changes** (`PROPORTION_ADJUSTMENTS`): cropped top + high rise
++5, + low rise -5; long top + low/mid rise trousers +5; cropped top +
+midi/maxi skirt +5; long top + midi/maxi skirt -5; cropped jacket + wide
+trousers or a midi/maxi skirt or dress +5; long coat over a cropped top -5.
 
 ## Part 4 - Automatic matching (`processMatches`)
 

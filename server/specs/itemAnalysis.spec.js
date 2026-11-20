@@ -27,7 +27,10 @@ const answer = (overrides = {}) => ({
   colors: ["Cream"],
   pieceDescription: "relaxed drawstring trousers, ankle length, linen",
   fabric: "Linen",
-  colourDescription: "natural cream linen",
+  length: "Not applicable",
+  rise: "Mid",
+  offShoulder: false,
+  bigSleeves: false,
   occasions: occasions("Comfy casual", "Beach / pool"),
   name: "Cream linen trousers",
   specificName: "Cream drawstring linen trousers",
@@ -100,9 +103,30 @@ test("a good clothing answer becomes the item's fields", () => {
     colors: ["Cream"],
     tags: ["Comfy casual", "Beach / pool"],
     fabric: "Linen",
+    rise: "Mid",
   });
   assert.deepEqual(parsed.names, ["Cream linen trousers", "Cream drawstring linen trousers"]);
   assert.equal(parsed.needsOccasion, false);
+});
+
+test("a top gets its length and the two yes/no answers, but no rise", () => {
+  const parsed = parseAnalysis(
+    answer({ subtype: "Peasant/boho blouse", length: "Hip", rise: "High", bigSleeves: true }),
+    "woman"
+  );
+
+  assert.equal(parsed.fields.length, "Hip");
+  assert.equal(parsed.fields.bigSleeves, true);
+  assert.equal(parsed.fields.offShoulder, false);
+  assert.equal("rise" in parsed.fields, false);
+});
+
+test("a 'Not applicable' or unknown length or rise isn't saved", () => {
+  const top = parseAnalysis(answer({ subtype: "Short t-shirt", length: "Not applicable" }), "woman");
+  const bottom = parseAnalysis(answer({ rise: "Somewhere" }), "woman");
+
+  assert.equal("length" in top.fields, false);
+  assert.equal("rise" in bottom.fields, false);
 });
 
 test("footwear gets a style from its colours and no type or pattern", () => {

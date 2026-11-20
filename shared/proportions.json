@@ -1,0 +1,16 @@
+{
+  "lengths": ["Cropped", "Waist", "Hip", "Thigh", "Knee", "Calf", "Ankle"],
+  "rises": ["Low", "Mid", "High"],
+  "typeLength": {
+    "Mini skirt": "Thigh",
+    "Winter mini skirt": "Thigh",
+    "Smart skirt": "Knee",
+    "Midi-skirt": "Calf",
+    "Floaty maxi skirt": "Ankle",
+    "Fitted maxi skirt": "Ankle",
+    "Maxi dress": "Ankle",
+    "Evening dress": "Ankle",
+    "Jumpsuit": "Ankle",
+    "Playsuit": "Thigh"
+  }
+}
