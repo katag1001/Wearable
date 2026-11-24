@@ -5,23 +5,22 @@ import { getErrorMessage } from "../api/errors.js";
 import { emptyWeeklyTags } from "../constants/weekDays.js";
 import { layeringOptions } from "../constants/pairingQuestions.js";
 import {
-  DEFAULT_PATTERN_ANSWER,
   DEFAULT_SEASONALITY_ANSWER,
   DEFAULT_TEMPERATURE_ANSWER,
   DEFAULT_TRENDS_ANSWER,
-  patternLevels,
 } from "../constants/styleQuizOptions.js";
 import { buildQuizPreferences } from "../styleQuiz/quizAnswers.js";
 import { colourFamilies, resolveColourLevel, toggleColourFamily } from "../utils/colourPalettes.js";
+import { resolvePatternLevel } from "../utils/patternLevels.js";
 import { getQuizSteps } from "../styleQuiz/quizSteps.js";
 
 /*
- * The style quiz a new user takes: gender → temperature (1-5) → how much
- * colour (1-5) → how much pattern (min / mid / max) → mixing smart and
- * casual (yes / no, some genders only) → favourite colour families (up to
- * 3, optional) → layering (some genders only) → weekly tags → seasonality
- * (1-5) → trends (1-5, optional), whose Finish (or Skip) saves everything. `onComplete` runs
- * once the answers are saved, with the server's answer (its
+ * The style quiz a new user takes: gender → temperature (1-5) → the style
+ * grid (colour and pattern, 1-5 each) → mixing smart and casual (yes / no,
+ * some genders only) → favourite colour families (up to 3, optional) →
+ * layering (some genders only) → weekly tags → seasonality (1-5) → trends
+ * (1-5, optional), whose Finish (or Skip) saves everything. `onComplete`
+ * runs once the answers are saved, with the server's answer (its
  * `outfitRebuild` and `refreshToday` - see updatePreferences on the server).
  *
  * `retake`: Style Preferences' retake, starting from the `saved`
@@ -41,9 +40,13 @@ export const useStyleQuiz = ({
 
   const [step, setStep] = useState("gender");
   const [gender, setGender] = useState(start.gender ?? null);
-  // A saved old min / mid / max shows as its 1-5 level.
-  const [colourLevel, setColourLevel] = useState(resolveColourLevel(start.colour));
-  const [pattern, setPattern] = useState(start.pattern ?? DEFAULT_PATTERN_ANSWER);
+  // The style grid's square: nothing picked on a new user's quiz; on a
+  // retake the saved levels (an old min / mid / max shows as its 1-5 level).
+  const savedStyle = retake
+    ? { colour: resolveColourLevel(start.colour), pattern: resolvePatternLevel(start.pattern) }
+    : { colour: null, pattern: null };
+  const [colourLevel, setColourLevel] = useState(savedStyle.colour);
+  const [patternLevel, setPatternLevel] = useState(savedStyle.pattern);
   const [favouriteColourFamilies, setFavouriteColourFamilies] = useState(
     start.favouriteColourFamilies ?? []
   );
@@ -85,11 +88,14 @@ export const useStyleQuiz = ({
     setError("");
   };
 
-  /* -------------------- Colour, pattern, smart and casual -------------------- */
+  /* -------------------- Style grid, smart and casual -------------------- */
 
-  // The pattern slider's points are 1-3 (patternLevels' order).
-  const patternPoint = patternLevels.indexOf(pattern) + 1;
-  const choosePatternPoint = (point) => setPattern(patternLevels[point - 1] ?? DEFAULT_PATTERN_ANSWER);
+  // One square picks both levels.
+  const chooseStyle = (colour, pattern) => {
+    setColourLevel(colour);
+    setPatternLevel(pattern);
+    setError("");
+  };
 
   const chooseSmartCasual = (value) => {
     setSmartCasual(value);
@@ -157,13 +163,9 @@ export const useStyleQuiz = ({
     goToNextStep();
   };
 
-  const skipColourLevel = () => {
-    setColourLevel(resolveColourLevel(start.colour));
-    goToNextStep();
-  };
-
-  const skipPattern = () => {
-    setPattern(start.pattern ?? DEFAULT_PATTERN_ANSWER);
+  const skipStyle = () => {
+    setColourLevel(savedStyle.colour);
+    setPatternLevel(savedStyle.pattern);
     goToNextStep();
   };
 
@@ -196,7 +198,7 @@ export const useStyleQuiz = ({
         buildQuizPreferences({
           gender,
           colourLevel,
-          pattern,
+          patternLevel,
           smartCasual,
           favouriteColourFamilies,
           layeredTops,
@@ -230,8 +232,7 @@ export const useStyleQuiz = ({
     retake,
     skipGender,
     skipTemperature,
-    skipColourLevel,
-    skipPattern,
+    skipStyle,
     skipSmartCasual,
     skipSeasonality,
 
@@ -239,10 +240,8 @@ export const useStyleQuiz = ({
     chooseGender,
 
     colourLevel,
-    setColourLevel,
-
-    patternPoint,
-    choosePatternPoint,
+    patternLevel,
+    chooseStyle,
 
     smartCasual,
     chooseSmartCasual,

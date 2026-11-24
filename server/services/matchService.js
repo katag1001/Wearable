@@ -83,6 +83,7 @@ const {
   combineScores,
 } = require("./outfitScoreService.js");
 const { passesPatternCheck, passesColorCheck } = require("./styleColorService.js");
+const { resolvePatternLevel } = require("./patternLevelService.js");
 const { describeOutfit, validateOutfit } = require("./outfitEvaluator.js");
 const { pairBlock } = require("./proportionRules.js");
 const { computeTextureScore } = require("./textureScoreService.js");
@@ -152,7 +153,7 @@ function buildMatchingContext({
     adjustments,
     layeringRules: getLayeringRules(gender),
     colorRules: getColorRules(colour),
-    patternLevel: pattern || DEFAULT_PATTERN_LEVEL,
+    patternLevel: resolvePatternLevel(pattern),
     temperaturePreference: temperature,
   };
 }

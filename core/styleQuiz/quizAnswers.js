@@ -16,13 +16,13 @@ export const buildPairingAnswers = ({ layeredTops, layeringAnswered, smartCasual
   ...(smartCasual && { [smartCasualOption.key]: smartCasual }),
 });
 
-// `colourLevel` is 1-5 (Preferences.colour), `pattern` min / mid / max. On a
-// retake both start from the saved answers, and skipping puts them back,
-// so they're always sent.
+// `colourLevel` and `patternLevel` are 1-5 (Preferences.colour and
+// .pattern), picked together on the style grid. On a retake both start from
+// the saved answers, and skipping puts them back, so they're always sent.
 export const buildQuizPreferences = ({
   gender,
   colourLevel,
-  pattern,
+  patternLevel,
   smartCasual,
   favouriteColourFamilies,
   layeredTops,
@@ -34,7 +34,7 @@ export const buildQuizPreferences = ({
 }) => ({
   gender,
   colour: colourLevel,
-  pattern,
+  pattern: patternLevel,
   favouriteColourFamilies,
   seasonality,
   temperature,

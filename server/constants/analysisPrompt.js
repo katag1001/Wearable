@@ -17,7 +17,7 @@ const PIECE_DESCRIPTION = `pieceDescription - before choosing its type, describe
 const KIND_AND_SUBTYPE = `kind - "clothing" or "footwear".
 subtype - the type from the lists below that matches your pieceDescription (for footwear, from the footwear list). Read each type's definition and pick the one that fits best; where two are close, the definitions say how to tell them apart.`;
 
-const PATTERN = `pattern - one from the list below, by its definition. For footwear, "Plain" unless the shoe is clearly printed.`;
+const PATTERN = `pattern - one from the list below, by its definition. For footwear, "Plain" unless the shoe is clearly printed. Where two look alike, size decides: a pin stripe is fine and a bold stripe wide; a small dot or floral is small and close-set, a bold one large; a check is small and regular, a plaid large or multi-coloured, and houndstooth is the jagged check. Name the animal print by its animal.`;
 
 const FABRIC = `fabric - the piece's main fabric, from the list below, judged by how it looks: its surface, weave or knit, sheen, drape and creasing. Choose the fabric most of the piece is made of, not trims or linings. If you can't tell, answer "Not sure". Satin / silky needs a clear sheen or a fluid drape - don't choose it for a matte dark piece.`;
 

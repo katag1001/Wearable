@@ -20,7 +20,7 @@
 // after any of these (todayChanged).
 
 const { ROLES } = require("../constants/outfitShapes.js");
-const { DEFAULT_PATTERN_LEVEL } = require("../constants/scoring.js");
+const { resolvePatternLevel } = require("./patternLevelService.js");
 const { DEFAULT_SEASONALITY } = require("../constants/seasonality.js");
 const { DEFAULT_TRENDS_LEVEL } = require("../constants/trends.js");
 const { getColorRules } = require("../utils/colorPalettes.js");
@@ -37,7 +37,7 @@ const FULL_REBUILD_SHARE = 0.8;
 const resolved = (preferences = {}) => ({
   gender: preferences.gender || DEFAULT_GENDER,
   colour: getColorRules(preferences.colour).level,
-  pattern: preferences.pattern || DEFAULT_PATTERN_LEVEL,
+  pattern: resolvePatternLevel(preferences.pattern),
   temperatureShift: preferenceShiftOf(preferences.temperature),
   favouriteColourFamilies: [...(preferences.favouriteColourFamilies || [])].sort().join(","),
   seasonality: preferences.seasonality || DEFAULT_SEASONALITY,

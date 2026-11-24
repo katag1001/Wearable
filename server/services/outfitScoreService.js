@@ -27,13 +27,12 @@ const {
   COLOUR_SCORE_WEIGHT,
   TEXTURE_SCORE_WEIGHT,
   BLACK_WHITE_SCORE,
-  PATTERN_ECHO_ADJUSTMENTS,
   DEFAULT_PATTERN_LEVEL,
   SINGLE_ITEM_SCORE,
   MAX_AUTO_SCORE,
 } = require("../constants/scoring.js");
 const { colourFit } = require("./colourLevelService.js");
-const { isPatterned } = require("./styleColorService.js");
+const { computePatternEchoAdjustment } = require("./patternLevelService.js");
 const { pairAdjustmentTotal } = require("./proportionRules.js");
 const { computeTextureScore } = require("./textureScoreService.js");
 
@@ -75,34 +74,6 @@ function getItemPairScore(baselineMatrix, adjustments, itemA, itemB) {
   }
 
   return clampScore(score + pairAdjustmentTotal(itemA, itemB));
-}
-
-function distinctColours(items) {
-  return [...new Set(items.flatMap((item) => item.colors || []))];
-}
-
-// The entry for `count` in a per-level list, using the last entry for
-// anything past the end.
-function entryFor(list, count) {
-  return list[Math.min(count, list.length - 1)];
-}
-
-// Pattern echo: the change for how many distinct colours the outfit's other
-// items add that aren't in its patterned item. 0 for an outfit with no
-// patterned item (the pattern check allows at most one).
-function computePatternEchoAdjustment(items, patternLevel = DEFAULT_PATTERN_LEVEL) {
-  const patterned = items.find(isPatterned);
-
-  if (!patterned) {
-    return 0;
-  }
-
-  const patternColours = new Set(patterned.colors || []);
-  const newColourCount = distinctColours(items.filter((item) => item !== patterned)).filter(
-    (colour) => !patternColours.has(colour)
-  ).length;
-
-  return entryFor(PATTERN_ECHO_ADJUSTMENTS[patternLevel], newColourCount);
 }
 
 // The colour score before the pattern echo, from colourLevelService's

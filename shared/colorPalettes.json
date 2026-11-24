@@ -18,6 +18,20 @@
     {"id": "earth", "name": "Earth tones", "colours": ["Camel", "Tan", "Brown"]},
     {"id": "warm-brights", "name": "Warm brights", "colours": ["Orange", "Peach", "Bright Yellow", "Butter Yellow"]}
   ],
+  "patternColourFamilies": [
+    {"id": "monochrome", "name": "Monochrome", "colours": ["Black", "White", "Grey", "Silver"]},
+    {"id": "earth", "name": "Earth and warm neutrals", "colours": ["Brown", "Tan", "Camel", "Cream", "Copper", "Gold"]},
+    {"id": "light-warm", "name": "Light warm neutrals", "colours": ["Cream", "Tan", "Camel"]},
+    {"id": "greens", "name": "Greens", "colours": ["Green", "Forest Green", "Olive Green"]},
+    {"id": "blues", "name": "Blues", "colours": ["Navy", "Dark Blue", "Light Blue", "Bright Blue"]},
+    {"id": "aquas", "name": "Aquas", "colours": ["Teal", "Turquoise", "Bright Blue", "Light Blue"]},
+    {"id": "reds", "name": "Reds", "colours": ["Dark Red", "Burgundy"]},
+    {"id": "hot-pinks", "name": "Hot pinks and purples", "colours": ["Purple", "Bright Pink"]},
+    {"id": "pastels", "name": "Pastels", "colours": ["Baby Pink", "Lilac", "Light Blue", "Butter Yellow", "Peach"]},
+    {"id": "warm-yellows", "name": "Warm yellows and oranges", "colours": ["Peach", "Orange", "Bright Yellow", "Butter Yellow"]},
+    {"id": "rust", "name": "Rust", "colours": ["Orange", "Copper", "Brown"]},
+    {"id": "metallics", "name": "Metallics", "colours": ["Gold", "Silver", "Copper"]}
+  ],
   "palettes": [
     {"id": "lime-green-light-blue-dark-blue", "tier": "common", "mark": "bright", "levels": [3, 4, 5], "colours": ["Lime Green", "Light Blue", "Dark Blue", "White"], "seasons": ["spring", "summer"]},
     {"id": "black-red-white", "tier": "classic", "mark": "bright", "levels": [1, 2, 3, 4, 5], "colours": ["Black", "Bright Red", "White", "Grey"], "seasons": []},

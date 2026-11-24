@@ -10,14 +10,12 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { layeringQuestion } from "@core/constants/pairingQuestions.js";
 import {
-  colourLevelQuestion,
   coloursQuestion,
   genderQuestionOptions,
-  patternLevels,
-  patternQuestion,
   seasonalityQuestion,
   smartCasualAnswers,
   smartCasualQuestion,
+  styleGridQuestion,
   temperatureQuestion,
   trendsQuestion,
   weeklyQuestion,
@@ -29,19 +27,16 @@ import { ColoursStep } from "./ColoursStep";
 import { PairingStep } from "./PairingStep";
 import { PointScale } from "./PointScale";
 import { QuizActions } from "./QuizActions";
+import { StyleGrid } from "./StyleGrid";
 import { SubtitleWithSkip } from "./SubtitleWithSkip";
 import { WeeklyStep } from "./WeeklyStep";
-
-// The pattern slider's points, one per saved pattern level.
-const PATTERN_POINTS = patternLevels.map((_, index) => index + 1);
 
 const STEP_TITLES = {
   // The single questions have no page title: the question sits with its
   // answers in the middle of the screen.
   gender: {},
   temperature: {},
-  colourLevel: {},
-  pattern: {},
+  style: {},
   smartCasual: {},
   seasonality: {},
   trends: {},
@@ -109,40 +104,19 @@ export const StyleQuizSteps = ({ quiz, edges, pageTitle, onBack, children }) => 
         </>
       )}
 
-      {quiz.step === "colourLevel" && (
+      {quiz.step === "style" && (
         <>
           <View style={styles.questionSpace}>
-            <Text style={styles.centredQuestion}>{colourLevelQuestion.title}</Text>
-            <RetakeSkip quiz={quiz} onSkip={quiz.skipColourLevel} />
+            <Text style={styles.centredQuestion}>{styleGridQuestion.title}</Text>
+            <RetakeSkip quiz={quiz} onSkip={quiz.skipStyle} />
           </View>
-          <PointScale
-            question={colourLevelQuestion}
-            smooth
-            run={scaleRun}
-            value={quiz.colourLevel}
-            onChange={quiz.setColourLevel}
-          />
+          <StyleGrid colour={quiz.colourLevel} pattern={quiz.patternLevel} onChoose={quiz.chooseStyle} />
           <View style={styles.questionSpace} />
-          <QuizActions onBack={quiz.goBack} onNext={quiz.goToNextStep} />
-        </>
-      )}
-
-      {quiz.step === "pattern" && (
-        <>
-          <View style={styles.questionSpace}>
-            <Text style={styles.centredQuestion}>{patternQuestion.title}</Text>
-            <RetakeSkip quiz={quiz} onSkip={quiz.skipPattern} />
-          </View>
-          <PointScale
-            question={patternQuestion}
-            smooth
-            run={scaleRun}
-            points={PATTERN_POINTS}
-            value={quiz.patternPoint}
-            onChange={quiz.choosePatternPoint}
+          <QuizActions
+            onBack={quiz.goBack}
+            onNext={quiz.goToNextStep}
+            nextDisabled={!quiz.colourLevel || !quiz.patternLevel}
           />
-          <View style={styles.questionSpace} />
-          <QuizActions onBack={quiz.goBack} onNext={quiz.goToNextStep} />
         </>
       )}
 

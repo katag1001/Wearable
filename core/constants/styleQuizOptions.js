@@ -85,42 +85,68 @@ export const coloursQuestion = {
 };
 
 /* --------------------------------------------------------------------
-   COLOUR QUESTION
+   STYLE GRID (colour and pattern)
 
-   A 5-point scale, 1 (mostly neutrals) to 5 (lots of bold colour),
-   written straight to preferences.colour. It picks the colour palettes
-   and colour scores outfits are matched with (shared/colorPalettes.json,
-   server/constants/scoring.js).
+   One 5 x 5 grid: pattern across (1 plain ... 5 lots), colour down
+   (1 neutrals ... 5 bold). One tap writes both preferences.colour and
+   preferences.pattern (1-5). They pick the colour palettes and scores
+   (shared/colorPalettes.json) and the pattern rules
+   (server/constants/patternRules.js). A message above the grid says what
+   the picked square means.
 -------------------------------------------------------------------- */
 
-export const colourLevelQuestion = {
-  title: "How much colour do you like to wear?",
-  lowLabel: "Mostly neutrals",
-  highLabel: "Lots of bold colour",
+export const styleGridQuestion = {
+  title: "How do you like to dress?",
+  prompt: "Tap the square that feels most like you.",
+  pattern: { label: "Pattern", low: "Plain", high: "Lots" },
+  colour: { label: "Colour", low: "Neutrals", high: "Bold" },
 };
 
-export const DEFAULT_COLOUR_ANSWER = 3;
+// The grid's levels, in order.
+export const styleGridLevels = [1, 2, 3, 4, 5];
 
-/* --------------------------------------------------------------------
-   PATTERN QUESTION
+// STYLE_GRID_MESSAGES[colour - 1][pattern - 1].
+export const STYLE_GRID_MESSAGES = [
+  [
+    "Clean, calm and timeless. Neutrals and simple pieces are your thing.",
+    "Quiet neutrals with the odd subtle pattern. Understated and polished.",
+    "Neutral colours, but you're happy to play with pattern.",
+    "Simple colours, plenty of pattern. Monochrome with a twist.",
+    "You love a fun style with simple colours but lots of pattern.",
+  ],
+  [
+    "Soft, muted colours and clean lines. Effortlessly put together.",
+    "Muted colours and a touch of pattern. Relaxed and refined.",
+    "Gentle colours with a good mix of pattern. Classic with character.",
+    "Soft colours, bold patterns. You let the prints do the talking.",
+    "A muted palette with all the pattern. Prints are your signature.",
+  ],
+  [
+    "A bit of colour, no fuss. Simple pieces in colours you love.",
+    "Balanced and easy: some colour, the occasional pattern.",
+    "Right in the middle: colour and pattern in good measure.",
+    "Pattern-led with a balanced palette. You like to mix it up.",
+    "Balanced colours, all the pattern. Print mixing is your playground.",
+  ],
+  [
+    "Colour is your thing, kept clean and simple.",
+    "Colourful outfits with just a hint of pattern.",
+    "Bright and playful, with a fair share of pattern.",
+    "Colourful and pattern-happy. You dress to be noticed.",
+    "Lots of colour and lots of pattern. Bold and fearless.",
+  ],
+  [
+    "Bold colour, no pattern needed. Colour-blocking is your thing.",
+    "Big, bright colours with the odd pattern. Colour comes first.",
+    "Bold colour with a confident mix of pattern.",
+    "Vivid colours and bold prints. You love making a statement.",
+    "You absolutely love colour and pattern matching. Maximalist to the extreme.",
+  ],
+];
 
-   A 3-point scale - min, mid or max - written to preferences.pattern. It
-   sets how many patterned pieces an outfit can have and how strongly
-   plain pieces should echo a pattern's colours
-   (server/constants/patternRules.js, PATTERN_ECHO_ADJUSTMENTS).
--------------------------------------------------------------------- */
-
-export const patternQuestion = {
-  title: "How much pattern do you like to wear?",
-  lowLabel: "Mostly plain",
-  midLabel: "Some",
-  highLabel: "Lots of pattern",
-};
-
-// The saved values, in slider order (the slider's points are 1, 2, 3).
-export const patternLevels = ["min", "mid", "max"];
-
-export const DEFAULT_PATTERN_ANSWER = "mid";
+// The message for a picked square, or the prompt before one is picked.
+export const styleGridMessage = (colour, pattern) =>
+  colour && pattern ? STYLE_GRID_MESSAGES[colour - 1][pattern - 1] : styleGridQuestion.prompt;
 
 /* --------------------------------------------------------------------
    SMART AND CASUAL QUESTION

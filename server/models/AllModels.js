@@ -335,7 +335,9 @@ const preferencesSchema = new mongoose.Schema({
   // How much colour they like: 1 (mostly neutrals) to 5 (lots of bold
   // colour) - picks the palettes and colour scores (utils/colorPalettes.js).
   colour: { type: Number, min: 1, max: 5, default: null },
-  pattern: { type: String, enum: ["max", "mid", "min"], default: null },
+  // How much pattern they like: 1 (mostly plain) to 5 (lots) - picks the
+  // pattern rules (constants/patternRules.js).
+  pattern: { type: Number, min: 1, max: 5, default: null },
   // 1 (always too cold) to 5 (always too hot) - shifts every saved outfit
   // temperature range (TEMPERATURE_PREFERENCE_SHIFT).
   temperature: { type: Number, min: 1, max: 5, default: null },

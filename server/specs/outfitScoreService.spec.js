@@ -104,30 +104,31 @@ test("computeColourScore has no favourite-palette bonus (that's Today only)", ()
   assert.equal(computeColourScore(items, real), 85);
 });
 
-const patterned = (subtype, colors) => ({ subtype, colors, pattern: "Floral" });
+const patterned = (subtype, colors) => ({ subtype, colors, pattern: "Bold floral" });
 
-test("computePatternEchoAdjustment rewards plain pieces that only use the pattern's colours", () => {
-  const skirt = patterned("B", ["Black", "White"]);
+test("computePatternEchoAdjustment at levels 1-3 is only the bonus, counting colour families", () => {
+  const skirt = patterned("B", ["Black", "Brown"]);
 
-  assert.equal(computePatternEchoAdjustment([item("A", ["Black"]), skirt], "min"), 6);
-  assert.equal(computePatternEchoAdjustment([item("A", ["White"]), item("C", ["Black"]), skirt], "mid"), 4);
-  assert.equal(computePatternEchoAdjustment([item("A", ["Black"]), skirt], "max"), 2);
+  // Black alone repeats the pattern: the full bonus.
+  assert.equal(computePatternEchoAdjustment([item("A", ["Black"]), skirt], 1), 6);
+  // Camel is in Brown's family, so it still counts as matching.
+  assert.equal(computePatternEchoAdjustment([item("A", ["Camel"]), skirt], 2), 5);
+  // A colour outside the families: no bonus, and no penalty.
+  assert.equal(computePatternEchoAdjustment([item("A", ["Bright Red"]), skirt], 3), 0);
 });
 
-test("computePatternEchoAdjustment penalises each new colour, by pattern level", () => {
+test("computePatternEchoAdjustment at levels 4-5 penalises each new colour", () => {
   const skirt = patterned("B", ["Black", "White"]);
 
-  // Red is new
-  assert.equal(computePatternEchoAdjustment([item("A", ["Red"]), skirt], "min"), -3);
-  assert.equal(computePatternEchoAdjustment([item("A", ["Red"]), skirt], "mid"), -2);
-  // Red and Navy are new; the last entry covers 2+
-  assert.equal(computePatternEchoAdjustment([item("A", ["Red"]), item("C", ["Navy"]), skirt], "min"), -10);
-  assert.equal(computePatternEchoAdjustment([item("A", ["Red"]), item("C", ["Navy"]), item("D", ["Grey"]), skirt], "max"), -3);
+  assert.equal(computePatternEchoAdjustment([item("A", ["Black"]), skirt], 4), 3);
+  assert.equal(computePatternEchoAdjustment([item("A", ["Bright Red"]), skirt], 4), -1);
+  assert.equal(computePatternEchoAdjustment([item("A", ["Bright Red"]), item("C", ["Navy"]), skirt], 4), -4);
+  assert.equal(computePatternEchoAdjustment([item("A", ["Bright Red"]), item("C", ["Navy"]), skirt], 5), -3);
 });
 
-test("computePatternEchoAdjustment is 0 with no patterned item, and defaults to mid", () => {
-  assert.equal(computePatternEchoAdjustment([item("A", ["Red"]), item("B", ["Navy"])], "min"), 0);
-  assert.equal(computePatternEchoAdjustment([item("A", ["Red"]), patterned("B", ["Black", "White"])]), -2);
+test("computePatternEchoAdjustment is 0 with no patterned item, and defaults to level 3", () => {
+  assert.equal(computePatternEchoAdjustment([item("A", ["Red"]), item("B", ["Navy"])], 1), 0);
+  assert.equal(computePatternEchoAdjustment([item("A", ["Black"]), patterned("B", ["Black", "White"])]), 4);
 });
 
 test("computeColourScore adds the pattern echo adjustment", () => {
@@ -135,8 +136,8 @@ test("computeColourScore adds the pattern echo adjustment", () => {
   const real = rules(1, [palette("classic", ["Navy", "White"], "neutral")]);
 
   // 2 colours at level 1, neutral: count 75, classic 95 -> 85; echo +6 at
-  // pattern min = 91.
-  assert.equal(computeColourScore(items, real, "min"), 91);
+  // pattern level 1 = 91.
+  assert.equal(computeColourScore(items, real, 1), 91);
 });
 
 test("computePairBlend blends 70% average with 30% lowest pair, unrounded", () => {

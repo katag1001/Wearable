@@ -370,7 +370,7 @@ If any of `gender`, `colour`, `pattern` or `temperature` is missing, or no
 preferences exist yet (404), `StyleQuizGate` redirects every gated page to
 `/style-quiz`.
 
-The quiz has seven steps, plus pairing questions for women and unisex.
+The quiz has six steps, plus pairing questions for women and unisex.
 Every step has Back / Next (the first has only Next, centred), and Log out
 sits at the bottom of every page:
 
@@ -381,13 +381,15 @@ sits at the bottom of every page:
    always too cold" to "I'm always too hot", "Neutral" in the middle
    (starts at 3). Saved as `temperature`; it shifts outfit temperature
    ranges by +1 … −1 (temperature-ranges.md 1.5).
-3. **"How much colour do you like to wear?"**: a 1-5 slider, "Mostly
-   neutrals" to "Lots of bold colour" (starts at 3). Saved as `colour`
-   (2.2).
-4. **"How much pattern do you like to wear?"**: a 3-point slider, "Mostly
-   plain" / "Some" / "Lots of pattern" (starts at Some). Saved as
-   `pattern`: min / mid / max.
-5. **"Do you like mixing smart and casual?"** (`woman` and `unisex`
+3. **"How do you like to dress?"**: the style grid (`StyleGrid.jsx`), 5 × 5
+   squares - pattern across ("Plain" to "Lots"), colour down ("Neutrals"
+   to "Bold"). One tap picks both, saved as `colour` and `pattern`
+   (1-5 each, 2.2). A message above the grid says what the square means
+   (`STYLE_GRID_MESSAGES`, 25 of them, in `core/constants/styleQuizOptions.js`);
+   its box keeps the same height, so the grid never moves. Nothing is
+   picked at first and Next waits for a square; a retake starts on the
+   saved one.
+4. **"Do you like mixing smart and casual?"** (`woman` and `unisex`
    only): Yes / No, one must be picked. A pairing answer (2.6).
    - **"Which colours do you love?"** (`ColoursStep.jsx`, both apps):
      the 8 colour families as pie charts (`ColourFamilyPicker`), pick up
@@ -396,7 +398,7 @@ sits at the bottom of every page:
    - **"Do you like to layer tops?"** (`woman` and `unisex` only,
      `LayeringStep.jsx` / mobile `PairingStep.jsx`): five pictures, tick
      any that apply, with Skip under the question. See 2.6.
-6. **"Do you have a regular schedule to dress for?"** (mobile
+5. **"Do you have a regular schedule to dress for?"** (mobile
    `WeeklyStep.jsx` / `WeekTagList.jsx`, web `WeeklyTagStep.jsx`): the
    days down the side, each with a tag box that opens every tag; a "Set
    weekdays the same" switch copies Monday to Tuesday-Friday
@@ -404,22 +406,23 @@ sits at the bottom of every page:
    are saved, so retaking the quiz never clears a day set on the Weekly
    Preferences page (which uses the same list on mobile). Skip saves no
    days. Saved as `monday` … `sunday`.
-7. **"How much does the season affect what you wear?"**: a 1-5 scale.
+6. **"How much does the season affect what you wear?"**: a 1-5 scale.
    Saved as `seasonality`. Then trends (1-5, optional), whose Finish saves
    the whole quiz.
 
 ### 2.2 Colour and pattern levels
 
-Both are answered directly on sliders (until November 2026 they came from
-a majority vote over style pictures; the pictures are still in
-`core/assets/styles`, unused).
+Both are picked on the style grid (2.1). Until November 2026 they came from
+a majority vote over style pictures (the pictures are still in
+`core/assets/styles`, unused), then briefly from two sliders.
 
 - **colour**: 1 (mostly neutrals) to 5 (lots of bold colour). It picks
   the palettes and colour scores (3.6, 3.10). Values saved before 1-5
   (min / mid / max) read as 2 / 3 / 5 (`resolveColourLevel`, server and
   core).
-- **pattern**: min / mid / max (the slider's points 1-3). See 3.7 and the
-  pattern echo in 3.10.
+- **pattern**: 1 (mostly plain) to 5 (lots). It picks the pattern rules
+  (3.7) and the pattern echo (3.10). Values saved before 1-5 read as
+  min 1, mid 3, max 5 (`resolvePatternLevel`, server and core).
 
 `PUT /preferences` is sent with `{ gender, colour, pattern, seasonality,
 temperature, favouriteColourFamilies }`, plus `trends` if answered,
@@ -457,7 +460,7 @@ mobile app carries the rebuild out.
 | `gender` | man / woman / unisex | Which subtype list the add form shows. Which matrix is used. Which layering lists are used. | `typeOptions.jsx`, `getBaselineMatrix`, `getLayeringRules` |
 | `colour` | 1-5 | Which palettes are used, the colour caps, the bright-piece rule and the colour score (3.6, 3.10) | `getColorRules`, `colourLevelService.js` |
 | `favouriteColourFamilies` | up to 3 colour family ids | Outfits in them get +4 on Today (7.1). Unknown ids and any past 3 are dropped on save (`cleanFavouriteColourFamilies`) | `fitsFavouriteColours` |
-| `pattern` | min / mid / max | The pattern rules (3.7) and how strongly the pattern echo adjustment rewards/penalises colours added to a patterned item (3.10). Missing → mid. | `patternFailure`, `computePatternEchoAdjustment` |
+| `pattern` | 1-5 | The pattern rules (3.7) and the pattern echo (3.10). Missing → 3. | `patternLevelService.js` |
 | `temperature` | cold / normal / hot | Shifts every new match's temperature range ±2° | `temperature-ranges.md` |
 | `pairingAnswers` (quiz only, not stored) | question key → yes / sometimes / no | Sets the starting personal adjustment of the question's pairs (2.6) | `pairingQuizService.js` |
 | `monday` … `sunday` | a tag name | That day's tag is used to put matching outfits first on the Today page | `server/services/todayRankingService.js` |
@@ -470,6 +473,8 @@ the single place the server reads these:
 - gender missing → `unisex`
 - colour missing or unknown → level 3 (`DEFAULT_COLOUR_LEVEL`); an old
   min / mid / max reads as 2 / 3 / 5
+- pattern missing or unknown → level 3 (`DEFAULT_PATTERN_LEVEL`); an old
+  min / mid / max reads as 1 / 3 / 5
 - temperature missing → treated as 3 (neutral, no shift)
 
 `getBaselineMatrix(gender)` falls back to the **unisex** matrix for an
@@ -796,12 +801,68 @@ test batches: the Brown + Grey, Olive + Brown + Grey, Black + denim + Grey,
 Baby Pink + Brown/denim and Green + Brown/Olive/denim palettes came from
 outfits marked "should pass" there.
 
-### 3.7 The pattern rule
+### 3.7 The pattern rules
 
-`passesPatternCheck`: **at most one patterned item per outfit.** "Patterned"
-means the item has 2 or more colours (1.4). This is the same for every user.
-The `pattern` preference doesn't change it - it only sets the strength of
-the pattern echo adjustment in the colour score (3.10).
+`server/services/patternLevelService.js`, numbers and lists in
+`server/constants/patternRules.js`. A piece is patterned when its
+`pattern` isn't Plain. Pass/fail only, by the user's `pattern` level
+(1-5); every rule only gets stricter as pieces are added, so the search
+drops a failing partial outfit straight away.
+
+**The patterns** (`shared/patterns.json`, 23 plus Plain, each with a
+group, family and size in `PATTERN_META`):
+
+| Group | Patterns | Size |
+|---|---|---|
+| Not really a pattern | Lace/broderie, Embroidered, Graphic/slogan | – |
+| Classic | Pin stripe, Small dot, Check, Houndstooth | small |
+| | Bold stripe, Bold dot, Plaid, Argyle | large |
+| Bold | Small floral | small |
+| | Bold floral, Leopard, Tiger, Zebra, Cow, Giraffe, Fawn, Snake, Folk print, Geometric, Camo | large |
+
+Names from before November 2026 read as the closest new one
+(`LEGACY_PATTERNS`: Stripe → Bold stripe, Animal print → Leopard...).
+
+**Which two patterns can go together** (`pairMinLevel`, the lowest level):
+
+| Pair | From level |
+|---|---|
+| Lace, embroidery or a slogan + anything | 2 |
+| Two classics, different families, different sizes | 3 |
+| Two classics of the same size, or the same family (pin + bold stripe, check + houndstooth/plaid) | 4 |
+| Dots with check/plaid: different sizes / same size | 4 / 5 |
+| Bold + small classic | 4 |
+| Bold + large classic, bold + bold | 5 |
+| The same pattern twice | never (except lace, embroidery, slogans) |
+
+**Per level:**
+
+| Level | Patterned pieces | Colour rule |
+|---|---|---|
+| 1 | 1 (lace, embroidery and slogans count) | pattern colours |
+| 2 | 1 pattern + 1 lace/embroidery/slogan | pattern colours |
+| 3 | 2 in all | pattern colours; no two busy patterns |
+| 4 | 2 in all | main-colour match; no two busy patterns |
+| 5 | 2 patterns + 1 lace/embroidery/slogan | share a colour family; no two busy patterns |
+
+- **Pattern colours** (levels 1-3): every other piece, patterned pieces
+  included, may only use colours from each pattern's **colour families**
+  (`patternColourFamilies` in `shared/colorPalettes.json` - Monochrome,
+  Earth and warm neutrals, Light warm neutrals, Greens, Blues, Aquas, Reds,
+  Hot pinks and purples, Pastels, Warm yellows and oranges, Rust,
+  Metallics; a colour can be in several, and Black and White only in
+  Monochrome). Light and Dark Blue are always fine on a denim piece; a
+  one-colour pattern sets no limit; untagged outers (coats) are left out.
+- **Main-colour match** (level 4): plain pieces can be any colour; two
+  patterns pass if either one's main colour (listed first) is in the
+  other, counting families.
+- **Share a colour family** (level 5): two patterns need at least one
+  colour family in common.
+- **No two busy patterns** (levels 3-5): two patterns with 3+ colours each
+  never go together (lace, embroidery and slogans aside).
+
+Batch 12 (27 women's pieces, relabelled to the new patterns) at levels
+1-5 gave 35 / 39 / 40 / 87 / 57 outfits.
 
 ### 3.8 Season and tag rules
 
@@ -949,21 +1010,22 @@ fine at 4 and 5. White + Cream + Tan + Camel at level 1 (neutral,
 classic): (70 + 95) / 2 = 82.5.
 
 **Pattern echo adjustment** (`PATTERN_ECHO_ADJUSTMENTS`,
-`computePatternEchoAdjustment`). Only for an outfit with a patterned item.
-Counts the distinct colours the *other* items add that aren't already in
-the patterned item - plain pieces that only echo the pattern's colours are
-rewarded, new colours are penalised. Every colour counts the same (black
-and white included). Strength depends on the user's `pattern` level
-(missing → mid):
+`computePatternEchoAdjustment` in `patternLevelService.js`). Only for an
+outfit with a patterned piece. Counts the distinct colours the plain pieces
+add that aren't in any patterned piece - plain pieces that only echo the
+pattern are rewarded, new colours are penalised. By the user's `pattern`
+level:
 
-| New colours | min | mid | max |
-|---|---|---|---|
-| 0 | +6 | +4 | +2 |
-| 1 | −3 | −2 | −1 |
-| 2+ | −10 | −6 | −3 |
+| New colours | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| 0 | +6 | +5 | +4 | +3 | +2 |
+| 1 | 0 | 0 | 0 | −1 | −1 |
+| 2+ | 0 | 0 | 0 | −4 | −3 |
 
-Example at min: Spotty skirt (Black, White) + a black top adds nothing new
-→ +6. Spotty skirt + a red top adds Bright Red → −3.
+At levels 1-3 (`ECHO_BONUS_ONLY_LEVELS`) the pattern rules already keep the
+plain pieces to the pattern's colour families, so there's only the bonus,
+and a colour in those families counts as matching (camel with a brown
+print still gets it).
 
 On two men's test batches (25 and 26 pieces, `compareTest`) levels 1-5
 gave 109 / 147 / 192 / 192 / 104 and 44 / 81 / 97 / 97 / 60 outfits.
@@ -1840,7 +1902,7 @@ the backfill script, then be deleted.
 | Name → colour/season/tag detection | `detectFromName` in `uploadHelpers.jsx` |
 | Other words for a colour ("beige" → Cream) | `COLOR_NAME_ALIASES` in `uploadHelpers.jsx` |
 | Plain/Patterned rule | the `styles` effect in `addUpdateClothes.jsx` |
-| Style quiz questions (colour 1-5, pattern, smart and casual...) | `core/constants/styleQuizOptions.js`, steps in `core/styleQuiz/quizSteps.js` |
+| Style quiz questions (the colour and pattern grid, smart and casual...) | `core/constants/styleQuizOptions.js`, steps in `core/styleQuiz/quizSteps.js` |
 | Role rules (never / always / decided) | `server/constants/compatibilityRules.js` |
 | Pair compatibility and baseline scores | `server/constants/matrices/<gender>.js` |
 | Tops that need layering / onepieces that need a top | `server/constants/requiresLayering.js` |
@@ -1850,7 +1912,10 @@ the backfill script, then be deleted.
 | Colour palettes, their tiers, marks and levels (1-5), colour caps per mark, bright and quiet colours | `shared/colorPalettes.json` (loaded by `server/utils/colorPalettes.js` and `core/utils/colourPalettes.js`) |
 | Colour families and neutrals | `colourFamilies` / `neutralColours` in `shared/colorPalettes.json` |
 | Favourite colours picker (pie charts) | `ColourFamilyPicker.jsx` (web: `src/components/preferences/`, app: `mobile/src/components/styleQuiz/`, with `ColourPie.jsx`) |
-| Patterned-item limit | `passesPatternCheck` in `server/services/styleColorService.js` |
+| Pattern list | `shared/patterns.json` (the item form and the analysis read it); definitions for the photo analysis in `server/constants/analysisDefinitions.js` |
+| Pattern groups, pair levels, piece limits, colour-rule levels | `server/constants/patternRules.js` (rules in `server/services/patternLevelService.js`) |
+| Colour families for the pattern rules | `patternColourFamilies` in `shared/colorPalettes.json` |
+| Style grid messages | `STYLE_GRID_MESSAGES` in `core/constants/styleQuizOptions.js` |
 | Search limits and best-N | `MAX_POOL_SIZE_PER_ROLE`, `MAX_COMBINATIONS_EXPLORED`, `SEARCH_TIME_LIMIT_MS`, `MAX_NEW_MATCHES_PER_ITEM` in `matchService.js` |
 | Lowest pair blend / colour score an automatic outfit is saved at, lowest single pair | `MIN_AUTO_SCORE` / `MIN_PAIR_SCORE` in `server/constants/scoring.js` |
 | Time kept for saving / save chunk size | `SAVE_RESERVE_MS`, `INSERT_CHUNK_SIZE`, `INSERT_STOP_MARGIN_MS` in `matchService.js` |

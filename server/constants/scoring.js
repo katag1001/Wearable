@@ -101,18 +101,23 @@ const BRIGHT_COLOUR_ADJUSTMENTS = {
 // scores above.
 const BLACK_WHITE_SCORE = 85;
 
-// Pattern echo: in an outfit with a patterned item, the change for the
-// number of distinct colours the other items add that aren't already in
-// the pattern, per pattern level (Preferences.pattern). Entry 0 is no new
-// colours (the plain pieces only echo the pattern), entry 1 is one; the
-// last entry is used for anything more. Users with no pattern level get
-// DEFAULT_PATTERN_LEVEL.
+// Pattern echo (services/patternLevelService.js): in an outfit with a
+// patterned piece, the change for the number of distinct colours the plain
+// pieces add that aren't in any patterned piece, per pattern level
+// (Preferences.pattern, 1-5). Entry 0 is no new colours (the plain pieces
+// only echo the pattern), entry 1 is one; the last entry is used for
+// anything more. At ECHO_BONUS_ONLY_LEVELS the plain pieces already have to
+// keep to the patterns' colour families (constants/patternRules.js), so
+// only the bonus is given - when every added colour is in those families.
 const PATTERN_ECHO_ADJUSTMENTS = {
-  min: [6, -3, -10],
-  mid: [4, -2, -6],
-  max: [2, -1, -3],
+  1: [6],
+  2: [5],
+  3: [4],
+  4: [3, -1, -4],
+  5: [2, -1, -3],
 };
-const DEFAULT_PATTERN_LEVEL = "mid";
+const ECHO_BONUS_ONLY_LEVELS = [1, 2, 3];
+const { DEFAULT_PATTERN_LEVEL } = require("./patternRules.js");
 
 // Outfits with no pairs to score (a onepiece on its own). Not affected by
 // the colour score, and never dropped by MIN_AUTO_SCORE.
@@ -186,6 +191,7 @@ module.exports = {
   BRIGHT_COLOUR_ADJUSTMENTS,
   BLACK_WHITE_SCORE,
   PATTERN_ECHO_ADJUSTMENTS,
+  ECHO_BONUS_ONLY_LEVELS,
   DEFAULT_PATTERN_LEVEL,
   SINGLE_ITEM_SCORE,
   MIN_AUTO_SCORE,

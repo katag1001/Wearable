@@ -282,24 +282,24 @@ test("isStillViable fails on colour or pattern the same way the final checks wou
   assert.equal(isStillViable(velvetAndLinen, colorRules), true);
 });
 
-test("isStillViable uses the pattern level: one pattern at min, two at mid", () => {
+test("isStillViable uses the pattern level: one pattern at level 1, two at level 3", () => {
   const colorRules = getColorRules(3);
-  const stripe = clothes({ subtype: "A", pattern: "Stripe" });
-  const floral = clothes({ subtype: "B", pattern: "Floral" });
+  const stripe = clothes({ subtype: "A", pattern: "Pin stripe" });
+  const dots = clothes({ subtype: "B", pattern: "Bold dot" });
 
-  assert.equal(isStillViable([stripe, floral], colorRules, "min"), false);
-  assert.equal(isStillViable([stripe, floral], colorRules, "mid"), true);
+  assert.equal(isStillViable([stripe, dots], colorRules, 1), false);
+  assert.equal(isStillViable([stripe, dots], colorRules, 3), true);
 });
 
 test("dropPatternClashes removes every item that can never be worn with the new item's pattern", () => {
-  const newTop = clothes({ subtype: "Short t-shirt", type: "top", pattern: "Stripe" });
+  const newTop = clothes({ subtype: "Short t-shirt", type: "top", pattern: "Pin stripe" });
   const plainJeans = clothes({ subtype: "Jeans", type: "bottom", pattern: "Plain" });
-  const floralSkirt = clothes({ subtype: "Midi-skirt", type: "bottom", pattern: "Floral" });
-  const stripeSkirt = clothes({ subtype: "Mini skirt", type: "bottom", pattern: "Stripe" });
-  const pools = { top: [], bottom: [plainJeans, floralSkirt, stripeSkirt], onepiece: [], outer: [] };
+  const dotSkirt = clothes({ subtype: "Midi-skirt", type: "bottom", pattern: "Bold dot" });
+  const stripeSkirt = clothes({ subtype: "Mini skirt", type: "bottom", pattern: "Pin stripe" });
+  const pools = { top: [], bottom: [plainJeans, dotSkirt, stripeSkirt], onepiece: [], outer: [] };
 
-  assert.deepEqual(dropPatternClashes(pools, newTop, "min").bottom, [plainJeans]);
-  assert.deepEqual(dropPatternClashes(pools, newTop, "mid").bottom, [plainJeans, floralSkirt]);
+  assert.deepEqual(dropPatternClashes(pools, newTop, 1).bottom, [plainJeans]);
+  assert.deepEqual(dropPatternClashes(pools, newTop, 3).bottom, [plainJeans, dotSkirt]);
 });
 
 test("findShapeCombinations prunes a colour-incompatible candidate during the search", () => {
