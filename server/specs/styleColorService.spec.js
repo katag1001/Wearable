@@ -9,7 +9,7 @@ const {
 } = require("../services/styleColorService.js");
 const { getColorRules } = require("../utils/colorPalettes.js");
 
-const colorRules = getColorRules("mid");
+const colorRules = getColorRules(3);
 
 const worn = (...patterns) => patterns.map((pattern) => ({ pattern }));
 
@@ -64,37 +64,47 @@ test("passesColorCheck fails when no single palette covers every colour", () => 
   assert.equal(passesColorCheck(items, colorRules), false);
 });
 
-test("passesColorCheck fails when the distinct colour count exceeds the level's cap, even though they'd fit a palette", () => {
-  // These 8 colours are all present in one real palette (verified below via
-  // the "max" test, which has no cap) - "mid" still rejects it purely for
-  // having more than 7 distinct colours.
-  const items = [
-    { colors: ["Cream", "Camel", "Tan", "White"] },
-    { colors: ["Gold", "Olive Green", "Brown", "Green"] },
-  ];
+const piece = (...colors) => ({ colors });
 
-  assert.equal(passesColorCheck(items, colorRules), false);
+test("passesColorCheck caps by the calmest palette mark: 4 neutral colours at level 1, 5 at level 2", () => {
+  const four = [piece("Cream", "Camel"), piece("Tan", "White")];
+  const five = [piece("Cream", "Camel"), piece("Tan", "White", "Brown")];
+
+  assert.equal(passesColorCheck(four, getColorRules(1)), true);
+  assert.equal(passesColorCheck(five, getColorRules(1)), false);
+  assert.equal(passesColorCheck(five, getColorRules(2)), true);
 });
 
-test("passesColorCheck: 'max' level has no colour-count cap", () => {
-  const maxRules = getColorRules("max");
+test("passesColorCheck: level 5 has no colour-count cap", () => {
+  // 8 distinct colours, all from one real palette (a colour palette).
+  const items = [piece("Cream", "Camel", "Tan", "Peach"), piece("Gold", "Olive Green", "Brown", "White")];
 
-  const items = [
-    { colors: ["Cream", "Camel", "Tan", "White", "Gold", "Olive Green", "Brown", "Peach"] },
-  ];
-
-  // 8 distinct colours, all from one real palette - should pass under
-  // "max" (no cap) even though it would fail "mid" (cap of 6).
-  assert.equal(passesColorCheck(items, maxRules), true);
-  assert.equal(passesColorCheck(items, colorRules), false);
+  assert.equal(passesColorCheck(items, getColorRules(5)), true);
+  assert.equal(passesColorCheck(items, getColorRules(3)), false);
 });
 
-test("passesColorCheck: 'min' level caps at 4 distinct colours", () => {
-  const minRules = getColorRules("min");
+test("passesColorCheck: at levels 1-2 two bright pieces are rejected, even the same colour twice", () => {
+  const tonal = [piece("Turquoise"), piece("Turquoise")];
+  const withNavy = [piece("Turquoise"), piece("Navy")];
 
-  const withinCap = [{ colors: ["Cream", "Camel", "Tan", "White"] }];
-  assert.equal(passesColorCheck(withinCap, minRules), true);
+  [1, 2].forEach((level) => {
+    assert.equal(passesColorCheck(tonal, getColorRules(level)), false);
+    assert.equal(passesColorCheck(withNavy, getColorRules(level)), true);
+  });
 
-  const overCap = [{ colors: ["Cream", "Camel", "Tan", "White", "Gold"] }];
-  assert.equal(passesColorCheck(overCap, minRules), false);
+  // From level 3 two bright pieces only change the score.
+  assert.equal(passesColorCheck(tonal, getColorRules(3)), true);
+  // Bright Red counts too.
+  assert.equal(passesColorCheck([piece("Bright Red"), piece("Bright Red")], getColorRules(1)), false);
+});
+
+test("passesColorCheck: Black and White alone pass at every level; Black with Navy only at 1-2", () => {
+  [1, 2, 3, 4, 5].forEach((level) => {
+    assert.equal(passesColorCheck([piece("Black"), piece("White")], getColorRules(level)), true);
+    assert.equal(passesColorCheck([piece("Black"), piece("Navy")], getColorRules(level)), level <= 2);
+  });
+});
+
+test("passesColorCheck: a single piece (a one-piece on its own) always passes", () => {
+  assert.equal(passesColorCheck([piece("Fuchsia", "Orange", "Lime Green")], getColorRules(1)), true);
 });

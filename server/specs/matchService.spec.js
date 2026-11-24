@@ -57,15 +57,18 @@ function context(baselineMatrix, overrides = {}) {
   };
 }
 
-// One made-up "mid" palette of the given tier, so scores don't depend on
-// the real palette file. At mid, common scores 85 and bold 65; 1 or 2
-// colours score 65. So 1 Cream item in a common palette has a colour score
-// of (65 + 85) / 2 = 75.
+// No colour cap, for made-up palettes.
+const NO_CAPS = { neutral: null, colour: null, bright: null };
+
+// One made-up level 3 "colour" palette of the given tier, so scores don't
+// depend on the real palette file. At level 3, common scores 85 and bold
+// 65; 1 or 2 colours score 65. So 1 Cream item in a common palette has a
+// colour score of (65 + 85) / 2 = 75.
 function testColourRules(tier = "common") {
   return {
-    palettes: [{ id: "test", tier, levels: ["mid"], colours: ["Cream", "Camel", "Tan"] }],
-    maxColors: 6,
-    level: "mid",
+    palettes: [{ id: "test", tier, mark: "colour", levels: [3], colours: ["Cream", "Camel", "Tan"] }],
+    maxColors: NO_CAPS,
+    level: 3,
   };
 }
 
@@ -230,7 +233,7 @@ test("the search stops once the budget's time limit has passed", () => {
 });
 
 test("isStillViable fails when the items share no tag, or one is untagged", () => {
-  const colorRules = getColorRules("mid");
+  const colorRules = getColorRules(3);
 
   assert.equal(isStillViable([
     clothes({ subtype: "A", tags: ["Work", "Everyday"] }),
@@ -258,7 +261,7 @@ test("findShapeCombinations prunes a candidate with no tag in common", () => {
 });
 
 test("isStillViable fails on colour or pattern the same way the final checks would - never on season", () => {
-  const colorRules = getColorRules("mid");
+  const colorRules = getColorRules(3);
   const cream = clothes({ subtype: "A", colors: ["Cream"], pattern: "Plain" });
 
   assert.equal(isStillViable([cream], colorRules), true);
@@ -280,7 +283,7 @@ test("isStillViable fails on colour or pattern the same way the final checks wou
 });
 
 test("isStillViable uses the pattern level: one pattern at min, two at mid", () => {
-  const colorRules = getColorRules("mid");
+  const colorRules = getColorRules(3);
   const stripe = clothes({ subtype: "A", pattern: "Stripe" });
   const floral = clothes({ subtype: "B", pattern: "Floral" });
 
@@ -313,7 +316,7 @@ test("findShapeCombinations prunes a colour-incompatible candidate during the se
 
 test("findShapeCombinations prunes a candidate that pushes the outfit's distinct colour count over the level's cap", () => {
   // Both items' colours fit comfortably within a single real palette, but
-  // combined they total 8 distinct colours - over "mid"'s cap of 6.
+  // combined they total 8 distinct colours - over level 3's cap of 5.
   const newTop = clothes({
     subtype: "Short t-shirt", type: "top",
     colors: ["Cream", "Camel", "Tan", "White"], pattern: "Plain",
@@ -327,12 +330,12 @@ test("findShapeCombinations prunes a candidate that pushes the outfit's distinct
   const baseline = openBaseline(["Short t-shirt", "Jeans"]);
 
   const midResults = findShapeCombinations(
-    newTop, topBottomShape, pools, context(baseline, { colorRules: getColorRules("mid") }), createBudget()
+    newTop, topBottomShape, pools, context(baseline, { colorRules: getColorRules(3) }), createBudget()
   );
   assert.equal(midResults.length, 0);
 
   const maxResults = findShapeCombinations(
-    newTop, topBottomShape, pools, context(baseline, { colorRules: getColorRules("max") }), createBudget()
+    newTop, topBottomShape, pools, context(baseline, { colorRules: getColorRules(5) }), createBudget()
   );
   assert.equal(maxResults.length, 1);
 });
@@ -373,17 +376,20 @@ test("findCandidateMatches drops outfits whose pair blend is below the minimum, 
 });
 
 test("findCandidateMatches drops outfits whose colour score is below the minimum, however good their pairs", () => {
-  // Cream alone: colour (65 + 85) / 2 = 75, kept. Cream + Orange + Bright Yellow:
-  // (70 + 85) / 2 - 15 for two bright colours = 62.5, dropped even with a
-  // pair of 90.
+  // Cream alone: colour (65 + 85) / 2 = 75, kept. Cream + Orange + Bright Yellow
+  // (a bright palette): (72 + 85) / 2 - 15 for two bright pieces = 63.5,
+  // dropped even with a pair of 90.
   const newTop = clothes({ subtype: "Short t-shirt", type: "top" });
   const creamJeans = clothes({ subtype: "Jeans", type: "bottom" });
   const brightChinos = clothes({ subtype: "Chinos", type: "bottom", colors: ["Orange", "Bright Yellow"] });
 
   const colorRules = {
-    palettes: [{ id: "common", tier: "common", levels: ["mid"], colours: ["Cream", "Orange", "Bright Yellow"] }],
-    maxColors: 6,
-    level: "mid",
+    palettes: [
+      { id: "cream", tier: "common", mark: "colour", levels: [3], colours: ["Cream"] },
+      { id: "brights", tier: "common", mark: "bright", levels: [3], colours: ["Cream", "Orange", "Bright Yellow"] },
+    ],
+    maxColors: NO_CAPS,
+    level: 3,
   };
 
   const results = findCandidateMatches(
@@ -425,8 +431,8 @@ test("scoreItemSet is null when the pair blend or colour score is below MIN_AUTO
   const top = clothes({ subtype: "Short t-shirt", type: "top" });
   const jeans = clothes({ subtype: "Jeans", type: "bottom", colors: ["Camel"] });
 
-  // 2 colours, bold, at min: colour (70 + 30) / 2 = 50
-  const minBold = { ...testColourRules("bold"), level: "min" };
+  // 2 colours, bold, at level 1: colour (70 + 25) / 2 = 47.5
+  const minBold = { ...testColourRules("bold"), level: 1 };
   assert.equal(scoreItemSet([top, jeans], context(openBaseline(["Short t-shirt", "Jeans"], 90), { colorRules: minBold })), null);
   // 2 colours, common: colour (65 + 85) / 2 = 75; pair 64
   assert.equal(scoreItemSet([top, jeans], scoringContext(openBaseline(["Short t-shirt", "Jeans"], 64))), null);

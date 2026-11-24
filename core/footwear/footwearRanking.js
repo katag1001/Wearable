@@ -3,7 +3,7 @@ import footwearScoring from "../../shared/footwearScoring.json";
 import colorPalettes from "../../shared/colorPalettes.json";
 import { FOOTWEAR_UNSUITABLE_RULES, FOOTWEAR_WEATHER_RULES } from "../constants/footwearWeather.js";
 import { NOT_WITH_TIGHTS, TIGHTS_POINTS } from "../constants/footwearTights.js";
-import { palettesForLevel, resolveColourLevel } from "../utils/colourPalettes.js";
+import { fitsColourLevel, palettesForLevel, resolveColourLevel } from "../utils/colourPalettes.js";
 import {
   ADD_COLOUR_UP_TO,
   COLOUR_POINTS,
@@ -11,6 +11,7 @@ import {
   OUTER_COLOUR_FROM,
   OUTER_COLOUR_POINTS,
   PATTERN_POINTS,
+  SHOE_COLOUR_KEY,
 } from "../constants/footwearColour.js";
 
 /*
@@ -129,7 +130,7 @@ const fitsAPalette = (colors, palettes) =>
 const colourPointsFor = (outfitColors, outerColors, level) => {
   const count = outfitColors.length;
 
-  if (count > ADD_COLOUR_UP_TO[level]) return COLOUR_POINTS.matchColours;
+  if (count > ADD_COLOUR_UP_TO[SHOE_COLOUR_KEY[level]]) return COLOUR_POINTS.matchColours;
 
   return outerColors.length > 0 && count >= OUTER_COLOUR_FROM
     ? OUTER_COLOUR_POINTS
@@ -145,19 +146,19 @@ export const getColourResult = (
   outerColors = []
 ) => {
   const palettes = palettesForLevel(level);
-  const maxColors = colorPalettes.maxColors[level];
+  // The plain "colour" palette cap, for outfits that fit no palette.
+  const maxColors = colorPalettes.maxColors.colour[level];
 
   const shoeColors = item.colors || [];
   const combined = [...new Set([...outfitColors, ...shoeColors])];
   const addsColour = combined.length > outfitColors.length;
 
-  // An outfit that already fits no palette (e.g. one the user built) is
-  // judged on the colour cap only.
-  const paletteOk =
-    !fitsAPalette(outfitColors, palettes) || fitsAPalette(combined, palettes);
-  const capOk = maxColors === null || combined.length <= maxColors;
-
-  const fits = paletteOk && capOk;
+  // Outfit + shoe must fit the level's palettes and the cap of the calmest
+  // palette mark they fit (fitsColourLevel). An outfit that already fits no
+  // palette (e.g. one the user built) is judged on the colour cap only.
+  const fits = fitsAPalette(outfitColors, palettes)
+    ? fitsColourLevel(combined, level)
+    : maxColors === null || combined.length <= maxColors;
 
   const points = colourPointsFor(outfitColors, outerColors, level);
 
@@ -187,7 +188,7 @@ export const getPatternPoints = (item, outfitPatterned, level) => {
   if (!isShoePatterned(item)) return 0;
 
   return outfitPatterned
-    ? PATTERN_POINTS.patternedOutfit[level]
+    ? PATTERN_POINTS.patternedOutfit[SHOE_COLOUR_KEY[level]]
     : PATTERN_POINTS.plainOutfit;
 };
 

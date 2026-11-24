@@ -116,10 +116,14 @@ shoe order made with or without tights is ranked again if that changes.
 
 ### Colour and pattern
 
-`src/constants/footwearColour.js`, using the user's colour level and the
-same palettes and caps as outfits (`shared/colorPalettes.json`, which
-`server/utils/colorPalettes.js` also reads). Every colour on the shoe
-counts. The outfit's colours are the match's combined `colors`.
+`core/constants/footwearColour.js`, using the user's colour level (1-5)
+and the same palettes and caps as outfits (`shared/colorPalettes.json`,
+which `server/utils/colorPalettes.js` also reads). Every colour on the
+shoe counts. The outfit's colours are the match's combined `colors`.
+
+The shoe numbers below are still per old level (min / mid / max) until the
+shoe box is reworked: levels 1-2 use min, 3-4 mid and 5 max
+(`SHOE_COLOUR_KEY`).
 
 The outfit's colour count before the shoes picks the mode:
 
@@ -129,9 +133,11 @@ The outfit's colour count before the shoes picks the mode:
 | mid | 1-3 | 4+ |
 | max | 1-4 | 5+ |
 
-"Fits" means outfit + shoe colours fit one of the level's palettes and stay
-within its cap (min 4, mid 6, max none). An outfit that itself fits no
-palette (e.g. user-made) is judged on the cap only.
+"Fits" means outfit + shoe colours fit one of the level's (1-5) palettes
+and stay within the cap of the calmest palette mark they fit
+(`fitsColourLevel`, the outfit rule without its bright-piece part). An
+outfit that itself fits no palette (e.g. user-made) is judged on the
+"colour" mark's cap only.
 
 | Mode | Shoe | Points |
 |---|---|---|

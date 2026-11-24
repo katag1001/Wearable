@@ -36,37 +36,70 @@ const TEXTURE_SCORE_WEIGHT = 0.1;
 
 // The colour score is the average of the colour-count score and the palette
 // tier score, plus the bright-colour adjustment and the pattern echo
-// adjustment, kept between 0 and 100. (Favourite palettes and items only add
-// points on Today - FAVOURITE_*_BONUS in constants/todayOutfits.js.)
+// adjustment, kept between 0 and 100 (services/colourLevelService.js).
+// (Favourite palettes and items only add points on Today -
+// FAVOURITE_*_BONUS in constants/todayOutfits.js.)
 
-// Score for the number of distinct colours in an outfit, per colour level
-// (Preferences.colour). Entry 0 is 1 colour, entry 1 is 2 colours, and so
-// on; the last entry is used for anything more. Each level's colour cap is
-// in shared/colorPalettes.json (maxColors).
+// Score for the number of distinct colours in an outfit, per palette mark
+// (the calmest palette the outfit fits - shared/colorPalettes.json) and
+// colour level (Preferences.colour, 1-5). Entry 0 is 1 colour, entry 1 is 2
+// colours, and so on; the last entry is used for anything more. The caps
+// are in shared/colorPalettes.json (maxColors), so a list only runs to its
+// cap.
 const COLOUR_COUNT_SCORES = {
-  min: [65, 70, 70, 65],
-  mid: [65, 65, 70, 70, 60, 50],
-  max: [20, 40, 65, 70, 70, 60, 60],
+  neutral: {
+    1: [70, 75, 75, 70],
+    2: [65, 72, 75, 72, 65],
+    3: [60, 68, 72, 72, 68, 62],
+    4: [45, 58, 65, 68, 68, 66, 64],
+    5: [20, 35, 50, 62, 66, 66, 66],
+  },
+  colour: {
+    1: [70, 70, 65],
+    2: [65, 70, 70, 65],
+    3: [65, 65, 70, 70, 60],
+    4: [45, 60, 70, 70, 65, 60],
+    5: [20, 40, 65, 70, 70, 60, 60],
+  },
+  bright: {
+    1: [60, 68, 65],
+    2: [60, 70, 68],
+    3: [60, 70, 72, 65],
+    4: [55, 72, 75, 72, 68, 62],
+    5: [50, 75, 78, 75, 72, 68, 65],
+  },
 };
 
 // Score for each palette tier (shared/colorPalettes.json), per colour level:
-// min favours classic combinations, max favours bold ones. An outfit that
-// fits several of its level's palettes gets the best of their scores.
+// 1 favours classic combinations, 5 bold ones. Among the palettes of the
+// outfit's mark that it fits, the best tier counts.
 const PALETTE_TIER_SCORES = {
-  min: { classic: 95, common: 70, bold: 30 },
-  mid: { classic: 80, common: 85, bold: 65 },
-  max: { classic: 65, common: 75, bold: 90 },
+  1: { classic: 95, common: 70, bold: 25 },
+  2: { classic: 90, common: 75, bold: 45 },
+  3: { classic: 80, common: 85, bold: 65 },
+  4: { classic: 70, common: 85, bold: 80 },
+  5: { classic: 65, common: 75, bold: 90 },
 };
 
-// Change for the number of bright colours in an outfit
-// (brightColours in shared/colorPalettes.json), per colour level. Entry 0 is
-// no bright colours, entry 1 is one; the last entry is used for anything
-// more.
+// Change for the number of bright pieces in an outfit, per colour level:
+// every brightColours colour (shared/colorPalettes.json, Bright Red
+// included) on every piece counts, so a turquoise top with turquoise
+// trousers is 2, and so is one piece printed in two brights. Entry 0 is no
+// bright colours, entry 1 is one; the last entry is used for anything more.
+// null = the outfit is rejected (levels 1-2: at most one bright piece, and
+// never a bright colour on its own).
 const BRIGHT_COLOUR_ADJUSTMENTS = {
-  min: [0, 0, -10, -30],
-  mid: [0, 3, -15],
-  max: [0, 0, 0],
+  1: [0, 0, null],
+  2: [0, 0, null],
+  3: [0, 3, -15],
+  4: [0, 3, 0, -10],
+  5: [0, 0, 0],
 };
+
+// Black and White on their own always look good: this colour score (plus
+// the pattern echo) at every level, skipping the palettes, caps and the
+// scores above.
+const BLACK_WHITE_SCORE = 85;
 
 // Pattern echo: in an outfit with a patterned item, the change for the
 // number of distinct colours the other items add that aren't already in
@@ -151,6 +184,7 @@ module.exports = {
   COLOUR_COUNT_SCORES,
   PALETTE_TIER_SCORES,
   BRIGHT_COLOUR_ADJUSTMENTS,
+  BLACK_WHITE_SCORE,
   PATTERN_ECHO_ADJUSTMENTS,
   DEFAULT_PATTERN_LEVEL,
   SINGLE_ITEM_SCORE,

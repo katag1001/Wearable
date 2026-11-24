@@ -1,83 +1,3 @@
-import women1 from "../assets/styles/women1.jpg";
-import women2 from "../assets/styles/women2.jpg";
-import women3 from "../assets/styles/women3.jpg";
-import women4 from "../assets/styles/women4.jpg";
-import women5 from "../assets/styles/women5.jpg";
-import women6 from "../assets/styles/women6.jpg";
-import women7 from "../assets/styles/women7.jpg";
-import women8 from "../assets/styles/women8.jpg";
-import women9 from "../assets/styles/women9.jpg";
-import women10 from "../assets/styles/women10.jpg";
-import women11 from "../assets/styles/women11.jpg";
-import men1 from "../assets/styles/men1.jpg";
-import men2 from "../assets/styles/men2.jpg";
-import men3 from "../assets/styles/men3.jpg";
-import men4 from "../assets/styles/men4.jpg";
-import men5 from "../assets/styles/men5.jpg";
-import men6 from "../assets/styles/men6.jpg";
-import men7 from "../assets/styles/men7.jpg";
-import men8 from "../assets/styles/men8.jpg";
-import men9 from "../assets/styles/men9.jpg";
-import men10 from "../assets/styles/men10.jpg";
-
-// Unisex sees 7 women's and 6 men's (see STYLE IMAGE MAPPING below). Listed in the
-// order women and men see them, mixed so neighbouring tiles differ in
-// colour level. Unisex has its own order (unisexImageOrder).
-export const styleImageOptions = [
-  { key: "women10", image: women10, colour: "max", pattern: "max", gender: ["woman", "unisex"] },
-  { key: "women11", image: women11, colour: "min", pattern: "min", gender: ["woman", "unisex"] },
-  { key: "men1", image: men1, colour: "min", pattern: "min", gender: ["man", "unisex"] },
-  { key: "men4", image: men4, colour: "mid", pattern: "min", gender: ["man"] },
-  { key: "women6", image: women6, colour: "mid", pattern: "mid", gender: ["woman", "unisex"] },
-  { key: "men8", image: men8, colour: "max", pattern: "mid", gender: ["man", "unisex"] },
-  { key: "women3", image: women3, colour: "min", pattern: "mid", gender: ["woman", "unisex"] },
-  { key: "women9", image: women9, colour: "max", pattern: "min", gender: ["woman"] },
-  { key: "men6", image: men6, colour: "mid", pattern: "max", gender: ["man", "unisex"] },
-  { key: "men2", image: men2, colour: "min", pattern: "min", gender: ["man"] },
-  { key: "men10", image: men10, colour: "mid", pattern: "min", gender: ["man"] },
-  { key: "women1", image: women1, colour: "min", pattern: "min", gender: ["woman", "unisex"] },
-  { key: "women7", image: women7, colour: "mid", pattern: "mid", gender: ["woman"] },
-  { key: "women4", image: women4, colour: "min", pattern: "mid", gender: ["woman"] },
-  { key: "men7", image: men7, colour: "max", pattern: "min", gender: ["man", "unisex"] },
-  { key: "women5", image: women5, colour: "mid", pattern: "min", gender: ["woman", "unisex"] },
-  { key: "women2", image: women2, colour: "min", pattern: "min", gender: ["woman"] },
-  { key: "men5", image: men5, colour: "mid", pattern: "mid", gender: ["man"] },
-  { key: "men3", image: men3, colour: "min", pattern: "mid", gender: ["man", "unisex"] },
-  { key: "women8", image: women8, colour: "mid", pattern: "max", gender: ["woman", "unisex"] },
-  { key: "men9", image: men9, colour: "max", pattern: "max", gender: ["man", "unisex"] },
-];
-
-// Unisex's 13 in the 2-column grid, row by row: women's and men's photos
-// on both sides, and no tile next to (or above) one at the same colour
-// level.
-const unisexImageOrder = [
-  "women10", "men1",
-  "women3", "women5",
-  "men6", "men9",
-  "men3", "women6",
-  "women8", "men8",
-  "men7", "women1",
-  "women11",
-];
-
-// The images shown for a gender, in the order shown. No gender yet shows
-// them all.
-export const styleImagesFor = (gender) => {
-  if (!gender) {
-    return styleImageOptions;
-  }
-
-  const options = styleImageOptions.filter((option) => option.gender.includes(gender));
-
-  if (gender !== "unisex") {
-    return options;
-  }
-
-  return [...options].sort(
-    (a, b) => unisexImageOrder.indexOf(a.key) - unisexImageOrder.indexOf(b.key)
-  );
-};
-
 /* --------------------------------------------------------------------
    GENDER QUESTION
 
@@ -165,38 +85,55 @@ export const coloursQuestion = {
 };
 
 /* --------------------------------------------------------------------
-   STYLE IMAGE MAPPING
+   COLOUR QUESTION
 
-   "Select all that apply" — multi-select grid built from every image
-   in core/assets/styles. Each entry says what colour level and
-   pattern level that image represents. Edit the colour and pattern
-   values here to change what a picture means — nothing else in the
-   app needs to change.
-
-   colour:  "max" | "mid" | "min"
-   pattern: "max" | "mid" | "min"
-   gender:  array of one or more of "woman" | "unisex" | "man" — an
-            image is only shown when the gender picked in question 1
-            is included in this list. "unisex" is its own category:
-            it is not implied by "woman" or "man" and vice versa.
-
-   Mix (colour rows × pattern columns, min / mid / max):
-
-     woman (11)   min: 1,2,11 | 3,4 | -     unisex (13)  min: w1,w11,m1 | w3,m3 | -
-                  mid: 5      | 6,7 | 8                  mid: w5        | w6    | w8,m6
-                  max: 9      | -   | 10                 max: m7        | m8    | w10,m9
-
-     man (10)     min: 1,2    | 3   | -
-                  mid: 4,10   | 5   | 6
-                  max: 7      | 8   | 9
+   A 5-point scale, 1 (mostly neutrals) to 5 (lots of bold colour),
+   written straight to preferences.colour. It picks the colour palettes
+   and colour scores outfits are matched with (shared/colorPalettes.json,
+   server/constants/scoring.js).
 -------------------------------------------------------------------- */
 
+export const colourLevelQuestion = {
+  title: "How much colour do you like to wear?",
+  lowLabel: "Mostly neutrals",
+  highLabel: "Lots of bold colour",
+};
+
+export const DEFAULT_COLOUR_ANSWER = 3;
 
 /* --------------------------------------------------------------------
-   TIE-BREAK PRIORITY
+   PATTERN QUESTION
 
-   When a majority vote across selected images ends in a tie, the
-   option that appears first in these lists wins.
+   A 3-point scale - min, mid or max - written to preferences.pattern. It
+   sets how many patterned pieces an outfit can have and how strongly
+   plain pieces should echo a pattern's colours
+   (server/constants/patternRules.js, PATTERN_ECHO_ADJUSTMENTS).
 -------------------------------------------------------------------- */
 
-export const levelPriority = ["min", "mid", "max"];
+export const patternQuestion = {
+  title: "How much pattern do you like to wear?",
+  lowLabel: "Mostly plain",
+  midLabel: "Some",
+  highLabel: "Lots of pattern",
+};
+
+// The saved values, in slider order (the slider's points are 1, 2, 3).
+export const patternLevels = ["min", "mid", "max"];
+
+export const DEFAULT_PATTERN_ANSWER = "mid";
+
+/* --------------------------------------------------------------------
+   SMART AND CASUAL QUESTION
+
+   Yes / No, only for the genders asked the pairing questions. Sent as the
+   smartAndCasual pairing answer (core/constants/pairingQuestions.js).
+-------------------------------------------------------------------- */
+
+export const smartCasualQuestion = {
+  title: "Do you like mixing smart and casual?",
+};
+
+export const smartCasualAnswers = [
+  { label: "Yes", value: "yes" },
+  { label: "No", value: "no" },
+];

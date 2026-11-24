@@ -26,15 +26,13 @@ const {
   PAIR_SCORE_WEIGHT,
   COLOUR_SCORE_WEIGHT,
   TEXTURE_SCORE_WEIGHT,
-  COLOUR_COUNT_SCORES,
-  PALETTE_TIER_SCORES,
-  BRIGHT_COLOUR_ADJUSTMENTS,
+  BLACK_WHITE_SCORE,
   PATTERN_ECHO_ADJUSTMENTS,
   DEFAULT_PATTERN_LEVEL,
   SINGLE_ITEM_SCORE,
   MAX_AUTO_SCORE,
 } = require("../constants/scoring.js");
-const { paletteFits, BRIGHT_COLOURS } = require("../utils/colorPalettes.js");
+const { colourFit } = require("./colourLevelService.js");
 const { isPatterned } = require("./styleColorService.js");
 const { pairAdjustmentTotal } = require("./proportionRules.js");
 const { computeTextureScore } = require("./textureScoreService.js");
@@ -89,28 +87,6 @@ function entryFor(list, count) {
   return list[Math.min(count, list.length - 1)];
 }
 
-// Score for the outfit's number of distinct colours at the user's colour
-// level.
-function computeColourCountScore(colours, level) {
-  return entryFor(COLOUR_COUNT_SCORES[level], Math.max(colours.length, 1) - 1);
-}
-
-// Best tier score among the level's palettes the colours fit. 0 if they fit
-// none (the palette check means an automatic outfit always fits one).
-function computePaletteTierScore(colours, colorRules) {
-  const tierScores = PALETTE_TIER_SCORES[colorRules.level];
-
-  return colorRules.palettes
-    .filter((palette) => paletteFits(palette, colours))
-    .reduce((best, palette) => Math.max(best, tierScores[palette.tier]), 0);
-}
-
-function computeBrightAdjustment(colours, level) {
-  const brightCount = colours.filter((colour) => BRIGHT_COLOURS.includes(colour)).length;
-
-  return entryFor(BRIGHT_COLOUR_ADJUSTMENTS[level], brightCount);
-}
-
 // Pattern echo: the change for how many distinct colours the outfit's other
 // items add that aren't in its patterned item. 0 for an outfit with no
 // patterned item (the pattern check allows at most one).
@@ -129,23 +105,29 @@ function computePatternEchoAdjustment(items, patternLevel = DEFAULT_PATTERN_LEVE
   return entryFor(PATTERN_ECHO_ADJUSTMENTS[patternLevel], newColourCount);
 }
 
-// Average of the colour-count and palette tier scores, plus the
-// bright-colour and pattern echo adjustments, kept between 0 and 100. Not
-// rounded. `colorRules` is the user's resolved level
+// The colour score before the pattern echo, from colourLevelService's
+// colourFit: Black and White alone get BLACK_WHITE_SCORE; anything else the
+// average of the colour-count and palette tier scores plus the
+// bright-colour adjustment. 0 for items that fail the colour rules (or a
+// single piece, which has no colour score).
+function colourScoreBeforeEcho(fit) {
+  if (!fit.passes || fit.single) return 0;
+
+  if (fit.blackWhite) return BLACK_WHITE_SCORE + fit.brightAdjustment;
+
+  return (fit.countScore + fit.tierScore) / 2 + fit.brightAdjustment;
+}
+
+// The colour score plus the pattern echo adjustment, kept between 0 and 100.
+// Not rounded. `colorRules` is the user's resolved level
 // (utils/colorPalettes.js getColorRules); `patternLevel` is
 // Preferences.pattern.
 function computeColourScore(items, colorRules, patternLevel = DEFAULT_PATTERN_LEVEL) {
-  const colours = distinctColours(items);
-  const { level } = colorRules;
+  const fit = colourFit(items, colorRules);
 
-  const average =
-    (computeColourCountScore(colours, level) + computePaletteTierScore(colours, colorRules)) / 2;
+  if (!fit.passes || fit.single) return 0;
 
-  return clampScore(
-    average +
-      computeBrightAdjustment(colours, level) +
-      computePatternEchoAdjustment(items, patternLevel)
-  );
+  return clampScore(colourScoreBeforeEcho(fit) + computePatternEchoAdjustment(items, patternLevel));
 }
 
 // 70% average + 30% lowest of every scoreable pair, not rounded - unless a
@@ -212,10 +194,8 @@ module.exports = {
   clampAdjustment,
   getPairScore,
   getItemPairScore,
-  computeColourCountScore,
-  computePaletteTierScore,
-  computeBrightAdjustment,
   computePatternEchoAdjustment,
+  colourScoreBeforeEcho,
   computeColourScore,
   computePairBlend,
   combineScores,

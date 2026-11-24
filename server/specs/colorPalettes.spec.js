@@ -3,41 +3,53 @@ const assert = require("node:assert/strict");
 
 const {
   colorPalettesByLevel,
-  maxColorsByLevel,
+  maxColorsByMark,
   getColorRules,
+  resolveColourLevel,
+  COLOUR_LEVELS,
   DEFAULT_COLOUR_LEVEL,
 } = require("../utils/colorPalettes.js");
 
-test("all three levels exist and are non-empty", () => {
-  ["min", "mid", "max"].forEach((level) => {
+test("all five levels exist and are non-empty", () => {
+  assert.deepEqual(COLOUR_LEVELS, [1, 2, 3, 4, 5]);
+  COLOUR_LEVELS.forEach((level) => {
     assert.ok(Array.isArray(colorPalettesByLevel[level]));
     assert.ok(colorPalettesByLevel[level].length > 0);
   });
 });
 
-test("maxColorsByLevel matches the agreed caps: min 4, mid 6, max unlimited", () => {
-  assert.equal(maxColorsByLevel.min, 4);
-  assert.equal(maxColorsByLevel.mid, 6);
-  assert.equal(maxColorsByLevel.max, null);
+test("the colour caps per palette mark match the agreed numbers", () => {
+  assert.deepEqual(COLOUR_LEVELS.map((level) => maxColorsByMark.neutral[level]), [4, 5, 6, 7, null]);
+  assert.deepEqual(COLOUR_LEVELS.map((level) => maxColorsByMark.colour[level]), [3, 4, 5, 6, null]);
+  assert.deepEqual(COLOUR_LEVELS.map((level) => maxColorsByMark.bright[level]), [3, 3, 4, 6, null]);
 });
 
-test("getColorRules returns the matching level's palettes and cap together", () => {
-  assert.deepEqual(getColorRules("min"), { palettes: colorPalettesByLevel.min, maxColors: 4, level: "min" });
-  assert.deepEqual(getColorRules("mid"), { palettes: colorPalettesByLevel.mid, maxColors: 6, level: "mid" });
-  assert.deepEqual(getColorRules("max"), { palettes: colorPalettesByLevel.max, maxColors: null, level: "max" });
+test("getColorRules returns the level's palettes and its caps per mark together", () => {
+  assert.deepEqual(getColorRules(1), {
+    palettes: colorPalettesByLevel[1],
+    maxColors: { neutral: 4, colour: 3, bright: 3 },
+    level: 1,
+  });
+  assert.deepEqual(getColorRules(5).maxColors, { neutral: null, colour: null, bright: null });
 });
 
 test("getColorRules falls back to the default level for null/unknown input", () => {
-  const fallback = getColorRules(null);
+  assert.equal(DEFAULT_COLOUR_LEVEL, 3);
 
-  assert.equal(fallback.palettes, colorPalettesByLevel[DEFAULT_COLOUR_LEVEL]);
-  assert.equal(fallback.maxColors, maxColorsByLevel[DEFAULT_COLOUR_LEVEL]);
-  assert.equal(fallback.level, DEFAULT_COLOUR_LEVEL);
+  [null, undefined, "not-a-real-level", 0, 6].forEach((input) => {
+    const rules = getColorRules(input);
 
-  const unknown = getColorRules("not-a-real-level");
+    assert.equal(rules.palettes, colorPalettesByLevel[DEFAULT_COLOUR_LEVEL]);
+    assert.equal(rules.level, DEFAULT_COLOUR_LEVEL);
+  });
+});
 
-  assert.equal(unknown.palettes, colorPalettesByLevel[DEFAULT_COLOUR_LEVEL]);
-  assert.equal(unknown.maxColors, maxColorsByLevel[DEFAULT_COLOUR_LEVEL]);
+test("resolveColourLevel reads numbers, numeric strings and the old min / mid / max", () => {
+  assert.equal(resolveColourLevel(4), 4);
+  assert.equal(resolveColourLevel("2"), 2);
+  assert.equal(resolveColourLevel("min"), 2);
+  assert.equal(resolveColourLevel("mid"), 3);
+  assert.equal(resolveColourLevel("max"), 5);
 });
 
 /* -------------------- Palette file -------------------- */
@@ -45,6 +57,7 @@ test("getColorRules falls back to the default level for null/unknown input", () 
 const {
   allPalettes,
   BRIGHT_COLOURS,
+  QUIET_COLOURS,
   checkPalettes,
   cleanFavouriteColourFamilies,
   favouriteFamilyPalettes,
@@ -54,36 +67,108 @@ const {
 // The colours the user can pick (core's colorOptions reads the same file).
 const colourOptionNames = new Set(require("../../shared/colors.json").map(({ name }) => name));
 
-test("every palette and bright colour is one the user can pick", () => {
+test("every palette, bright and quiet colour is one the user can pick", () => {
   allPalettes.forEach((palette) => {
     palette.colours.forEach((colour) => assert.ok(colourOptionNames.has(colour), `${palette.id}: ${colour}`));
   });
   BRIGHT_COLOURS.forEach((colour) => assert.ok(colourOptionNames.has(colour), colour));
+  QUIET_COLOURS.forEach((colour) => assert.ok(colourOptionNames.has(colour), colour));
 });
 
-test("the levels only grow: every min palette fits in a mid one, every mid in a max one", () => {
+// Black with Navy (and nothing else) is only allowed at levels 1 and 2.
+const LEVELS_THAT_STOP = ["black-navy"];
+
+test("the levels only grow: every palette fits in one at the next level up", () => {
   const fitsIn = (palette, level) =>
     colorPalettesByLevel[level].some((other) => palette.colours.every((c) => other.colours.includes(c)));
 
-  colorPalettesByLevel.min.forEach((palette) => assert.ok(fitsIn(palette, "mid"), palette.id));
-  colorPalettesByLevel.mid.forEach((palette) => assert.ok(fitsIn(palette, "max"), palette.id));
+  [1, 2, 3, 4].forEach((level) => {
+    colorPalettesByLevel[level]
+      .filter((palette) => !LEVELS_THAT_STOP.includes(palette.id))
+      .forEach((palette) => assert.ok(fitsIn(palette, level + 1), `${palette.id} at ${level + 1}`));
+  });
 });
 
-test("checkPalettes rejects a duplicate id, an unknown tier, level or season, and a palette with no colours", () => {
-  const file = (palette) => ({
-    defaultLevel: "mid",
-    maxColors: { min: 4, mid: 6, max: null },
+test("every colour is in some palette at every level", () => {
+  const everyColour = new Set(allPalettes.flatMap((palette) => palette.colours));
+
+  COLOUR_LEVELS.forEach((level) => {
+    const atLevel = new Set(colorPalettesByLevel[level].flatMap((palette) => palette.colours));
+
+    everyColour.forEach((colour) => assert.ok(atLevel.has(colour), `${colour} at ${level}`));
+  });
+});
+
+test("Black with Navy fits a palette only at levels 1 and 2", () => {
+  const fits = (level) =>
+    colorPalettesByLevel[level].some((palette) => ["Black", "Navy"].every((c) => palette.colours.includes(c)));
+
+  assert.deepEqual(COLOUR_LEVELS.map(fits), [true, true, false, false, false]);
+});
+
+test("Light Blue never sits with Burgundy at level 1", () => {
+  colorPalettesByLevel[1].forEach((palette) =>
+    assert.ok(!(palette.colours.includes("Light Blue") && palette.colours.includes("Burgundy")), palette.id)
+  );
+});
+
+test("a neutral palette is only quiet colours, and a bright one has a bright colour", () => {
+  allPalettes.forEach((palette) => {
+    if (palette.mark === "neutral") {
+      assert.ok(palette.colours.every((c) => QUIET_COLOURS.includes(c)), palette.id);
+    }
+
+    if (palette.mark === "bright") {
+      assert.ok(palette.colours.some((c) => BRIGHT_COLOURS.includes(c)), palette.id);
+    }
+  });
+});
+
+// Caps for made-up palette files.
+const CAPS = Object.fromEntries(
+  ["neutral", "colour", "bright"].map((mark) => [mark, { 1: 3, 2: 4, 3: 5, 4: 6, 5: null }])
+);
+
+test("checkPalettes rejects a colour missing at a level, a missing cap or an unknown default level", () => {
+  const file = (fields) => ({
+    defaultLevel: 3,
+    maxColors: CAPS,
     brightColours: [],
+    quietColours: [],
+    neutralColours: ["White"],
+    colourFamilies: [{ id: "reds", name: "Reds", colours: ["Red"] }],
+    palettes: [
+      { id: "a", tier: "classic", mark: "colour", levels: [1, 2, 3, 4, 5], colours: ["White"], seasons: [] },
+      { id: "b", tier: "bold", mark: "colour", levels: [4, 5], colours: ["Red"], seasons: [] },
+    ],
+    ...fields,
+  });
+
+  assert.throws(() => checkPalettes(file({})), /no level 1 palette has Red/);
+  assert.throws(() => checkPalettes(file({ maxColors: { ...CAPS, bright: { 1: 3 } } })), /maxColors\.bright/);
+  assert.throws(() => checkPalettes(file({ defaultLevel: "mid" })), /defaultLevel/);
+});
+
+test("checkPalettes rejects a duplicate id, an unknown tier, mark, level or season, and a palette with no colours", () => {
+  const file = (palette) => ({
+    defaultLevel: 3,
+    maxColors: CAPS,
+    brightColours: [],
+    quietColours: ["Navy"],
     neutralColours: ["White"],
     colourFamilies: [{ id: "blues", name: "Blues", colours: ["Navy"] }, { id: "reds", name: "Reds", colours: ["Red"] }],
-    palettes: [{ id: "a", tier: "classic", levels: ["min"], colours: ["Navy"], seasons: [] }, palette],
+    palettes: [
+      { id: "a", tier: "classic", mark: "neutral", levels: [1, 2, 3, 4, 5], colours: ["Navy", "Red"], seasons: [] },
+      palette,
+    ],
   });
-  const palette = (fields) => ({ id: "b", tier: "bold", levels: ["max"], colours: ["Red"], seasons: ["summer"], ...fields });
+  const palette = (fields) => ({ id: "b", tier: "bold", mark: "colour", levels: [5], colours: ["Red"], seasons: ["summer"], ...fields });
 
   assert.doesNotThrow(() => checkPalettes(file(palette({}))));
   assert.throws(() => checkPalettes(file(palette({ id: "a" }))), /used twice/);
   assert.throws(() => checkPalettes(file(palette({ tier: "loud" }))), /tier/);
-  assert.throws(() => checkPalettes(file(palette({ levels: ["huge"] }))), /levels/);
+  assert.throws(() => checkPalettes(file(palette({ mark: "loud" }))), /mark/);
+  assert.throws(() => checkPalettes(file(palette({ levels: ["max"] }))), /levels/);
   assert.throws(() => checkPalettes(file(palette({ colours: [] }))), /colour/);
   assert.throws(() => checkPalettes(file(palette({ seasons: ["monsoon"] }))), /seasons/);
   assert.throws(() => checkPalettes(file(palette({ seasons: undefined }))), /seasons/);
@@ -92,9 +177,10 @@ test("checkPalettes rejects a duplicate id, an unknown tier, level or season, an
 
 test("checkPalettes rejects a colour that is in two families, or both a neutral and in a family", () => {
   const file = (colourFamilies) => ({
-    defaultLevel: "mid",
-    maxColors: { min: 4, mid: 6, max: null },
+    defaultLevel: 3,
+    maxColors: CAPS,
     brightColours: [],
+    quietColours: [],
     neutralColours: ["White"],
     colourFamilies,
     palettes: [],

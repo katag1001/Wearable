@@ -30,3 +30,10 @@ server/scripts/reports/
 # Test photos and the test script that analyses + matches them (temporary)
 server/scripts/test-wardrobe/
 server/scripts/compareTest/
+
+# Cost / pricing plans (kept locally, published as pages)
+context/cost-plan.html
+context/cost-plan.md
+context/cost-plan-free-pieces.html
+context/cost-plan-free-pieces.md
+

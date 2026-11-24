@@ -1,4 +1,5 @@
-// A 1-5 scale question (seasonality, temperature), used by the style quiz
+// A scale question (1-5 by default: seasonality, temperature, colour; 1-3
+// for pattern via `points`), used by the style quiz
 // and Style preferences. `question` gives the labels under the ends (and
 // the middle, if it has one). Any hint is shown with the question by the
 // screen using it. Numbered
@@ -13,13 +14,11 @@ import { fivePointScale } from "@core/constants/styleQuizOptions.js";
 import { space, type } from "../../theme/soft";
 import { PointSlider, SegmentedControl } from "../ui";
 
-const OPTIONS = fivePointScale.map((point) => ({ key: String(point), label: String(point) }));
-
-export const PointScale = ({ question, value, onChange, smooth = false, run }) => (
+export const PointScale = ({ question, value, onChange, smooth = false, run, points = fivePointScale }) => (
   <View style={styles.scale}>
     {smooth ? (
       <PointSlider
-        points={fivePointScale}
+        points={points}
         value={value}
         onChange={onChange}
         label={question.title}
@@ -27,7 +26,7 @@ export const PointScale = ({ question, value, onChange, smooth = false, run }) =
       />
     ) : (
       <SegmentedControl
-        options={OPTIONS}
+        options={points.map((point) => ({ key: String(point), label: String(point) }))}
         value={String(value)}
         onChange={(key) => onChange(Number(key))}
       />

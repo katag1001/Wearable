@@ -5,7 +5,7 @@
 // clique check in matrixService) make up validateOutfit's gate for
 // auto-generated candidates - never applied to user-made outfits.
 
-const { paletteFits } = require("../utils/colorPalettes.js");
+const { colourFit } = require("./colourLevelService.js");
 const { DEFAULT_PATTERN_LEVEL } = require("../constants/scoring.js");
 const {
   PLAIN,
@@ -67,19 +67,12 @@ function passesPatternCheck(items, level = DEFAULT_PATTERN_LEVEL) {
   return patternFailure(items, level) === null;
 }
 
-// `colorRules` is the caller's already-resolved { palettes, maxColors } for
-// their own Preferences.colour level (min/mid/max) - see
-// server/utils/colorPalettes.js. An outfit must both fit within one shared
-// palette AND stay within the level's distinct-colour-count cap
-// (maxColors === null means no cap).
+// `colorRules` is the caller's already-resolved { palettes, maxColors, level }
+// for their own Preferences.colour level (1-5) - see
+// server/utils/colorPalettes.js. The rules themselves (bright pieces, Black
+// and White, palettes, caps by palette mark) are in colourLevelService.js.
 function passesColorCheck(items, colorRules) {
-  const combinedColors = [...new Set(items.flatMap((item) => item.colors || []))];
-
-  if (colorRules.maxColors !== null && combinedColors.length > colorRules.maxColors) {
-    return false;
-  }
-
-  return colorRules.palettes.some((palette) => paletteFits(palette, combinedColors));
+  return colourFit(items, colorRules).passes;
 }
 
 module.exports = { isPatterned, patternFailure, passesPatternCheck, passesColorCheck };

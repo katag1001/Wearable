@@ -2,9 +2,13 @@
 //
 // How a shoe's colours and pattern move it up or down the Today page's shoe
 // box for the outfit worn today (core/footwear/footwearRanking.js). Uses
-// the user's colour level (Preferences.colour) and the same palettes and
+// the user's colour level (Preferences.colour, 1-5) and the same palettes and
 // colour caps as outfits (shared/colorPalettes.json). Every colour on the
 // shoe counts.
+
+// For now the shoe box still has one set of numbers per old colour level
+// (min / mid / max): the user's colour level 1-5 picks one of them.
+export const SHOE_COLOUR_KEY = { 1: "min", 2: "min", 3: "mid", 4: "mid", 5: "max" };
 
 // Up to this many outfit colours (before the shoes), a shoe that adds a
 // colour is preferred; above it, a shoe that reuses the outfit's colours.

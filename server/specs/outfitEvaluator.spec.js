@@ -5,7 +5,7 @@ const { describeOutfit, validateOutfit, countRoles } = require("../services/outf
 const { getColorRules } = require("../utils/colorPalettes.js");
 const { computePresetTemperatureRange } = require("../services/presetTemperatureService.js");
 
-const colorRules = getColorRules("mid");
+const colorRules = getColorRules(3);
 
 function item(overrides) {
   return {

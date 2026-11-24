@@ -3,29 +3,31 @@ import { useState } from "react";
 import { updatePreferences } from "../api/preferences.js";
 import { getErrorMessage } from "../api/errors.js";
 import { emptyWeeklyTags } from "../constants/weekDays.js";
-import { layeringOptions, smartCasualOption } from "../constants/pairingQuestions.js";
+import { layeringOptions } from "../constants/pairingQuestions.js";
 import {
+  DEFAULT_PATTERN_ANSWER,
   DEFAULT_SEASONALITY_ANSWER,
   DEFAULT_TEMPERATURE_ANSWER,
   DEFAULT_TRENDS_ANSWER,
-  styleImagesFor,
+  patternLevels,
 } from "../constants/styleQuizOptions.js";
 import { buildQuizPreferences } from "../styleQuiz/quizAnswers.js";
-import { colourFamilies, toggleColourFamily } from "../utils/colourPalettes.js";
-import { asksPairingQuestions, getQuizSteps } from "../styleQuiz/quizSteps.js";
+import { colourFamilies, resolveColourLevel, toggleColourFamily } from "../utils/colourPalettes.js";
+import { getQuizSteps } from "../styleQuiz/quizSteps.js";
 
 /*
- * The style quiz a new user takes: gender → temperature (1-5) → style
- * images → favourite colour families (up to 3, optional) → layering (some
- * genders only) → weekly tags → seasonality (1-5) → trends (1-5,
- * optional), whose Finish (or Skip) saves everything. `onComplete` runs
+ * The style quiz a new user takes: gender → temperature (1-5) → how much
+ * colour (1-5) → how much pattern (min / mid / max) → mixing smart and
+ * casual (yes / no, some genders only) → favourite colour families (up to
+ * 3, optional) → layering (some genders only) → weekly tags → seasonality
+ * (1-5) → trends (1-5, optional), whose Finish (or Skip) saves everything. `onComplete` runs
  * once the answers are saved, with the server's answer (its
  * `outfitRebuild` and `refreshToday` - see updatePreferences on the server).
  *
  * `retake`: Style Preferences' retake, starting from the `saved`
  * preferences. There's no weekly step, and every step can be skipped -
  * Skip keeps the saved answer, so it's the same as Next on the steps that
- * start filled in. The style pictures and layering aren't saved, so they
+ * start filled in. Smart and casual and layering aren't saved, so they
  * start blank, and skipping them keeps what's saved too. Finish with a
  * new gender asks `confirmGenderChange` (resolves true to go ahead) first.
  */
@@ -39,11 +41,14 @@ export const useStyleQuiz = ({
 
   const [step, setStep] = useState("gender");
   const [gender, setGender] = useState(start.gender ?? null);
-  const [selectedImages, setSelectedImages] = useState([]);
+  // A saved old min / mid / max shows as its 1-5 level.
+  const [colourLevel, setColourLevel] = useState(resolveColourLevel(start.colour));
+  const [pattern, setPattern] = useState(start.pattern ?? DEFAULT_PATTERN_ANSWER);
   const [favouriteColourFamilies, setFavouriteColourFamilies] = useState(
     start.favouriteColourFamilies ?? []
   );
-  const [likesSmartCasual, setLikesSmartCasual] = useState(false);
+  // "yes" / "no", or null until answered.
+  const [smartCasual, setSmartCasual] = useState(null);
   const [layeredTops, setLayeredTops] = useState([]);
   const [layeringAnswered, setLayeringAnswered] = useState(false);
   const [weeklyTags, setWeeklyTags] = useState(emptyWeeklyTags);
@@ -69,40 +74,26 @@ export const useStyleQuiz = ({
 
   /* -------------------- Gender -------------------- */
 
-  // Picking selects; Next moves on. A different gender shows different
-  // style images, so any picked under the old one are dropped.
+  // Picking selects; Next moves on. Smart and casual is only asked for
+  // some genders, so a new gender drops its answer.
   const chooseGender = (value) => {
     if (value !== gender) {
-      setSelectedImages([]);
-      setLikesSmartCasual(false);
+      setSmartCasual(null);
     }
 
     setGender(value);
     setError("");
   };
 
-  /* -------------------- Style images -------------------- */
+  /* -------------------- Colour, pattern, smart and casual -------------------- */
 
-  // Only the images for the chosen gender.
-  const imageOptions = styleImagesFor(gender);
+  // The pattern slider's points are 1-3 (patternLevels' order).
+  const patternPoint = patternLevels.indexOf(pattern) + 1;
+  const choosePatternPoint = (point) => setPattern(patternLevels[point - 1] ?? DEFAULT_PATTERN_ANSWER);
 
-  const toggleImage = (key) => {
-    setSelectedImages((current) =>
-      current.includes(key)
-        ? current.filter((selectedKey) => selectedKey !== key)
-        : [...current, key]
-    );
-
+  const chooseSmartCasual = (value) => {
+    setSmartCasual(value);
     setError("");
-  };
-
-  // The smart-and-casual tile sits with the style images for the genders
-  // asked pairing questions. It's a pairing answer, not a style image, so
-  // it never counts towards colour or pattern.
-  const showSmartCasual = asksPairingQuestions(gender);
-
-  const toggleSmartCasual = () => {
-    setLikesSmartCasual((current) => !current);
   };
 
   /* -------------------- Favourite colours -------------------- */
@@ -166,9 +157,20 @@ export const useStyleQuiz = ({
     goToNextStep();
   };
 
-  const skipImages = () => {
-    setSelectedImages([]);
-    setLikesSmartCasual(false);
+  const skipColourLevel = () => {
+    setColourLevel(resolveColourLevel(start.colour));
+    goToNextStep();
+  };
+
+  const skipPattern = () => {
+    setPattern(start.pattern ?? DEFAULT_PATTERN_ANSWER);
+    goToNextStep();
+  };
+
+  // Not saved, so skipping sends nothing and keeps the effect of any
+  // earlier answer.
+  const skipSmartCasual = () => {
+    setSmartCasual(null);
     goToNextStep();
   };
 
@@ -193,16 +195,16 @@ export const useStyleQuiz = ({
       const result = await updatePreferences(
         buildQuizPreferences({
           gender,
-          selectedImages,
+          colourLevel,
+          pattern,
+          smartCasual,
           favouriteColourFamilies,
-          likesSmartCasual,
           layeredTops,
           layeringAnswered,
           weeklyTags,
           seasonality,
           temperature,
           trends: withTrends ? trends : undefined,
-          retake,
         })
       );
 
@@ -228,25 +230,27 @@ export const useStyleQuiz = ({
     retake,
     skipGender,
     skipTemperature,
-    skipImages,
+    skipColourLevel,
+    skipPattern,
+    skipSmartCasual,
     skipSeasonality,
 
     gender,
     chooseGender,
 
-    imageOptions,
-    selectedImages,
-    toggleImage,
+    colourLevel,
+    setColourLevel,
+
+    patternPoint,
+    choosePatternPoint,
+
+    smartCasual,
+    chooseSmartCasual,
 
     colourFamilies,
     favouriteColourFamilies,
     toggleColourFamily: pickColourFamily,
     skipColours,
-
-    showSmartCasual,
-    smartCasualOption,
-    likesSmartCasual,
-    toggleSmartCasual,
 
     layeringOptions,
     layeredTops,

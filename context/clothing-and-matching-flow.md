@@ -52,8 +52,8 @@ In short:
   changes it - except **Mismatch** on the Today page, which stops two
   specific items ever being matched together (7.3).
 - The **matrix** used depends on the user's gender. The **colour palettes**,
-  colour cap and colour score depend on their colour level. Both come
-  from the style quiz, as do the user's favourite colour families
+  colour caps, bright-piece rule and colour score depend on their colour
+  level (1-5). Both come from the style quiz, as do the user's favourite colour families
   (which only add Today points, 7.1).
 - User-made outfits are **never rejected** and always score 95. Building
   one (+3) or favouriting (+3) adjusts the user's personal score for every
@@ -358,7 +358,7 @@ appears. Then it shows the matches, filtered to that item.
 ## Part 2 - The user's preferences
 
 Files: `src/components/styleQuiz/StyleQuizForm.jsx`,
-`src/constants/styleQuizOptions.js`, `src/utils/resolveStyleQuiz.js`,
+`core/constants/styleQuizOptions.js`, `core/hooks/useStyleQuiz.js`,
 `src/components/preferences/stylePreferences.jsx`,
 `server/models/AllModels.js` (`Preferences`),
 `updatePreferences` in `server/controllers/allControllers.js`.
@@ -370,22 +370,25 @@ If any of `gender`, `colour`, `pattern` or `temperature` is missing, or no
 preferences exist yet (404), `StyleQuizGate` redirects every gated page to
 `/style-quiz`.
 
-The quiz has five steps, plus pairing questions for women and unisex.
+The quiz has seven steps, plus pairing questions for women and unisex.
 Every step has Back / Next (the first has only Next, centred), and Log out
 sits at the bottom of every page:
 
 1. **"How do you prefer to dress?"**: More feminine → `woman`, More unisex →
    `unisex`, More masculine → `man`. Saved as `gender`. Changing it
-   drops any style images already picked.
+   drops the smart-and-casual answer.
 2. **"Do you generally feel too cold or too hot?"**: a 1-5 scale, "I'm
    always too cold" to "I'm always too hot", "Neutral" in the middle
    (starts at 3). Saved as `temperature`; it shifts outfit temperature
    ranges by +1 … −1 (temperature-ranges.md 1.5).
-3. **"Select all that apply"**: a grid of style images. Only images whose
-   `gender` list includes the chosen gender are shown. At least one image
-   must be picked. For `woman` and `unisex` a **smart-and-casual** tile
-   sits at the end - a pairing answer (2.6), never counted for colour or
-   pattern.
+3. **"How much colour do you like to wear?"**: a 1-5 slider, "Mostly
+   neutrals" to "Lots of bold colour" (starts at 3). Saved as `colour`
+   (2.2).
+4. **"How much pattern do you like to wear?"**: a 3-point slider, "Mostly
+   plain" / "Some" / "Lots of pattern" (starts at Some). Saved as
+   `pattern`: min / mid / max.
+5. **"Do you like mixing smart and casual?"** (`woman` and `unisex`
+   only): Yes / No, one must be picked. A pairing answer (2.6).
    - **"Which colours do you love?"** (`ColoursStep.jsx`, both apps):
      the 8 colour families as pie charts (`ColourFamilyPicker`), pick up
      to 3, with Skip under the question (saves none). Saved as
@@ -393,7 +396,7 @@ sits at the bottom of every page:
    - **"Do you like to layer tops?"** (`woman` and `unisex` only,
      `LayeringStep.jsx` / mobile `PairingStep.jsx`): five pictures, tick
      any that apply, with Skip under the question. See 2.6.
-4. **"Do you have a regular schedule to dress for?"** (mobile
+6. **"Do you have a regular schedule to dress for?"** (mobile
    `WeeklyStep.jsx` / `WeekTagList.jsx`, web `WeeklyTagStep.jsx`): the
    days down the side, each with a tag box that opens every tag; a "Set
    weekdays the same" switch copies Monday to Tuesday-Friday
@@ -401,46 +404,26 @@ sits at the bottom of every page:
    are saved, so retaking the quiz never clears a day set on the Weekly
    Preferences page (which uses the same list on mobile). Skip saves no
    days. Saved as `monday` … `sunday`.
-5. **"How much does the season affect what you wear?"**: a 1-5 scale.
-   Saved as `seasonality`. Finish saves the whole quiz.
+7. **"How much does the season affect what you wear?"**: a 1-5 scale.
+   Saved as `seasonality`. Then trends (1-5, optional), whose Finish saves
+   the whole quiz.
 
-### 2.2 How the images become colour and pattern
+### 2.2 Colour and pattern levels
 
-Each image in `styleImageOptions` carries a colour and a pattern level.
-Each image is `women1`–`women11` or `men1`–`men10`
-(`core/assets/styles`). Colour rows × pattern columns:
+Both are answered directly on sliders (until November 2026 they came from
+a majority vote over style pictures; the pictures are still in
+`core/assets/styles`, unused).
 
-| woman (11) | pattern min | pattern mid | pattern max |
-|---|---|---|---|
-| colour min | women1, women2, women11 | women3, women4 | - |
-| colour mid | women5 | women6, women7 | women8 |
-| colour max | women9 | - | women10 |
-
-| man (10) | pattern min | pattern mid | pattern max |
-|---|---|---|---|
-| colour min | men1, men2 | men3 | - |
-| colour mid | men4, men10 | men5 | men6 |
-| colour max | men7 | men8 | men9 |
-
-**unisex** sees 13: six from each set picked so colour and pattern were
-4 / 4 / 4, plus women11 (min/min) - women1, women3, women5, women6, women8,
-women10, women11, men1, men3, men6, men7, men8, men9.
-
-`resolveStyleQuiz(selectedKeys)` takes a **majority vote** across the
-selected images, separately for each label:
-
-- **colour.** The most common `colour`. Ties go to the first in
-  `levelPriority = ["min", "mid", "max"]`, so ties lean towards fewer
-  colours.
-- **pattern.** Same as colour.
-
-Example: a woman picks women10, women3 and women8.
-
-- colour: max 1, min 1, mid 1 → tie → **min**
-- pattern: max 2, mid 1 → **max**
+- **colour**: 1 (mostly neutrals) to 5 (lots of bold colour). It picks
+  the palettes and colour scores (3.6, 3.10). Values saved before 1-5
+  (min / mid / max) read as 2 / 3 / 5 (`resolveColourLevel`, server and
+  core).
+- **pattern**: min / mid / max (the slider's points 1-3). See 3.7 and the
+  pattern echo in 3.10.
 
 `PUT /preferences` is sent with `{ gender, colour, pattern, seasonality,
-temperature }`, plus `pairingAnswers` and any weekly days picked.
+temperature, favouriteColourFamilies }`, plus `trends` if answered,
+`pairingAnswers` (women and unisex) and any weekly days picked.
 
 ### 2.3 Changing preferences later
 
@@ -449,28 +432,14 @@ quiz** - the same screens (`StyleQuizSteps.jsx`) minus the weekly step
 (days only change on Weekly Preferences). It starts from the saved
 answers (`useStyleQuiz({ retake: true, saved })`) and every step has a
 Skip that keeps the saved answer, so Skip and Next do the same on the
-steps that start filled in. The style pictures and layering aren't stored,
-so they start blank: skipping the pictures keeps the saved colour and
-pattern levels and smart-and-casual answer; answering them sends
-smart-and-casual as `no` when it's left unpicked (the first quiz sends
-nothing). Nothing is saved until Finish. Leaving before then asks first,
+steps that start filled in (the colour and pattern sliders start on the
+saved levels). Smart and casual and layering aren't stored, so they start
+blank, and skipping them sends nothing for them. Nothing is saved until
+Finish. Leaving before then asks first,
 and finishing with a new gender warns that every outfit is rebuilt and
 the learned pairings reset. What the save then does to the outfits: 2.7.
 
-**Web:** `stylePreferences.jsx` (on the user page) lets the user change gender and
-temperature, and optionally re-pick images. Colour and pattern are only
-re-calculated and sent **if at least one image is selected**. Otherwise
-they stay as they were. Like the quiz, it only shows the images for the
-gender currently chosen on the page (`styleImagesFor`).
-
-It also shows the **favourite colour families** ("Colours you love", up to
-3), loaded from the saved preferences. The whole list is sent on every save.
-
-For `woman` and `unisex` (the gender currently picked on the page) it
-also shows the pairing questions (2.6) under their section headings,
-without pictures (`PairingPreferences.jsx`). Answers aren't stored, so
-they always start unanswered; only the questions answered are sent, and
-clicking the selected answer again clears it.
+**Web:** the web app no longer has a Style Preferences page.
 
 In `updatePreferences`, if the **gender actually changes**, all of the
 user's personal score adjustments are deleted (`wipeUserScores`). Scoring
@@ -486,9 +455,9 @@ mobile app carries the rebuild out.
 | Preference | Values | Used for | Where |
 |---|---|---|---|
 | `gender` | man / woman / unisex | Which subtype list the add form shows. Which matrix is used. Which layering lists are used. | `typeOptions.jsx`, `getBaselineMatrix`, `getLayeringRules` |
-| `colour` | min / mid / max | Which colour palette list is used, the colour-count cap, and the colour score (3.10) | `getColorRules`, `computeColourScore` |
+| `colour` | 1-5 | Which palettes are used, the colour caps, the bright-piece rule and the colour score (3.6, 3.10) | `getColorRules`, `colourLevelService.js` |
 | `favouriteColourFamilies` | up to 3 colour family ids | Outfits in them get +4 on Today (7.1). Unknown ids and any past 3 are dropped on save (`cleanFavouriteColourFamilies`) | `fitsFavouriteColours` |
-| `pattern` | min / mid / max | How strongly the pattern echo adjustment rewards/penalises colours added to a patterned item (3.10). Missing → mid. The pattern rule itself is the same for everyone (3.7). | `computePatternEchoAdjustment` |
+| `pattern` | min / mid / max | The pattern rules (3.7) and how strongly the pattern echo adjustment rewards/penalises colours added to a patterned item (3.10). Missing → mid. | `patternFailure`, `computePatternEchoAdjustment` |
 | `temperature` | cold / normal / hot | Shifts every new match's temperature range ±2° | `temperature-ranges.md` |
 | `pairingAnswers` (quiz only, not stored) | question key → yes / sometimes / no | Sets the starting personal adjustment of the question's pairs (2.6) | `pairingQuizService.js` |
 | `monday` … `sunday` | a tag name | That day's tag is used to put matching outfits first on the Today page | `server/services/todayRankingService.js` |
@@ -499,7 +468,8 @@ mobile app carries the rebuild out.
 the single place the server reads these:
 
 - gender missing → `unisex`
-- colour missing → `mid` palettes (`DEFAULT_COLOUR_LEVEL`)
+- colour missing or unknown → level 3 (`DEFAULT_COLOUR_LEVEL`); an old
+  min / mid / max reads as 2 / 3 / 5
 - temperature missing → treated as 3 (neutral, no shift)
 
 `getBaselineMatrix(gender)` falls back to the **unisex** matrix for an
@@ -524,7 +494,7 @@ points **yes** and **no** add to its pairs' baseline (limited to 0-100).
 | | | Short t-shirt × Winter, Work, Casual dress | +5 | −5 |
 | `shirtsUnderDresses` | shirt-under-dress | Buttondown, Denim, Linen shirt × Work dress | +10 | −10 |
 | `linenWithSummerDresses` | shirt-summerdress | Linen shirt × Summer dress, Strappy summer dress | +10 | −10 |
-| `smartAndCasual` | smart-casual (style images) | Hoodie × Blazer, Trench coat, the skirts; Blazer, Trench coat × Sweatpants, Leggings; Cargo pants × Fancy top, Fancy blouse, Blazer | +10 | OFF |
+| `smartAndCasual` | (its own quiz step, no picture) | Hoodie × Blazer, Trench coat, the skirts; Blazer, Trench coat × Sweatpants, Leggings; Cargo pants × Fancy top, Fancy blouse, Blazer | +10 | OFF |
 
 Pairs the matrix doesn't allow (`null`) are skipped, so an answer never
 changes compatibility - e.g. Denim shirt × Croptop.
@@ -720,28 +690,66 @@ can't change:
 
 `shared/colorPalettes.json` (read by `server/utils/colorPalettes.js` and,
 in the browser and app, `core/utils/colourPalettes.js`) holds one list of
-palettes. Each is `{ id, tier, levels, colours }`:
+palettes. Each is `{ id, tier, mark, levels, colours, seasons }`:
 
 - `id`: stable name.
 - `tier`: `classic`, `common` or `bold` - only affects the score (3.10).
-- `levels`: which colour levels use it.
+- `mark`: `neutral` (only `quietColours`), `colour` or `bright` (has a
+  `brightColours` colour). Set by hand. Decides the colour cap and the
+  colour-count score (below, 3.10).
+- `levels`: which colour levels (1-5) use it.
 - `colours`: names from `colorOptions`.
 
-| Level | Palettes | Max distinct colours in an outfit |
-|---|---|---|
-| min | 53 | 4 |
-| mid | 104 | 6 |
-| max | 122 | no cap |
+`quietColours`: White, Cream, Grey, Black, Silver, Gold, Copper, Navy,
+Dark Blue, Light Blue, Olive Green, Camel, Tan, Brown (Light Blue and Dark
+Blue count as denim, Olive as khaki). `brightColours`: Fuchsia, Lime
+Green, Orange, Bright Yellow, Turquoise, Bright Blue, Bright Pink, Bright
+Red.
 
-An outfit passes if **all of its colours together fit inside at least one
-of its level's palettes**, and the number of distinct colours is within
-the cap. This is pass/fail; the tiers only rank outfits that pass.
+Max distinct colours in an outfit, by the mark of the palette it's judged
+by (`maxColors`):
 
-A palette can be bigger than its level's cap. The cap limits how many of
-its colours one outfit uses, not the size of the palette.
+| Level | Palettes | 2-colour pairs allowed | neutral | colour | bright |
+|---|---|---|---|---|---|
+| 1 | 74 | 171 | 4 | 3 | 3 |
+| 2 | 105 | 212 | 5 | 4 | 3 |
+| 3 | 132 | 278 | 6 | 5 | 4 |
+| 4 | 160 | 304 | 7 | 6 | 6 |
+| 5 | 146 | 330 | no cap | no cap | no cap |
 
-The levels only grow: every `min` palette fits inside some `mid` palette,
-and every `mid` palette fits inside some `max` palette. No palette has
+The colour check (`colourFit` in `server/services/colourLevelService.js`,
+used by `passesColorCheck` and the colour score), in order:
+
+1. **A single piece** (a one-piece on its own) always passes.
+2. **Bright pieces**: every bright colour on every piece counts - a
+   turquoise top with turquoise trousers is 2, and so is one piece printed
+   in two brights. At levels 1-2 two or more rejects the outfit, so a
+   bright colour always comes with something muted. From level 3 it's a
+   score change (3.10).
+3. **Black and White on their own** always pass, at every level.
+4. **All of the outfit's colours together must fit inside one of its
+   level's palettes.** The calmest mark among the palettes they fit
+   (neutral, then colour, then bright) is the one it's judged by: its cap
+   must not be passed, and it picks the colour-count score. So four quiet
+   colours pass at level 1 through a neutral palette, but swap one for
+   Turquoise and only the bright palettes fit, where the cap is 3.
+
+This is pass/fail; the tiers only rank outfits that pass. A palette can
+be bigger than its level's cap. The cap limits how many of its colours one
+outfit uses, not the size of the palette.
+
+**Every colour is in some palette at every level**, so anything in a
+wardrobe can pair with something (the server checks this on start).
+Colours that aren't part of level 1's normal set (pastels, mid colours,
+brights) come in at levels 1-2 through small **accent palettes**
+(`*-accent`, tier common): the colour with two neutrals, e.g. Turquoise +
+Navy + White. At level 1 Light Blue never sits next to Burgundy, and
+Bright Red only in Black/Red/White/Grey and Navy/Red/White. **Black with
+Navy** (and nothing else) is allowed at levels 1 and 2 only - the one
+palette that doesn't carry on to the next level (`black-navy`).
+
+The levels otherwise only grow: every palette at one level fits inside
+some palette at the next. No palette has
 all its colours inside another palette that's used at all of its levels,
 whatever the tiers - one like that is deleted. The classic combinations
 (Burgundy + Cream/Tan + Grey, Burgundy + Black + Grey,
@@ -773,13 +781,20 @@ Peach/Baby Pink/Cream and Teal/Cream/Brown (bold) at mid and max; and Forest Gre
 Turquoise/White/Navy (bold) at max only.
 
 The server refuses to start if a palette has a duplicate id, an unknown
-tier or level, or no colours (`checkPalettes`). The tests also check every
-colour is in `colorOptions` and the levels only grow.
+tier, mark or level, or no colours, if a cap is missing, or if a colour is
+missing at some level (`checkPalettes`). The tests also check every colour
+is in `colorOptions`, the levels only grow, and the marks match the
+colours.
 
 Colours don't need to be close to each other. They just need to appear
-together in some palette. For example, Bright Red + Orange isn't allowed at `min`,
-but is allowed at `mid` and `max`. Black + Purple is allowed from `mid`.
-Black + Navy isn't allowed at any level.
+together in some palette. For example, Bright Red + Orange isn't allowed at
+levels 1-2, but is from level 3. Black + Navy is only allowed at levels
+1-2, on their own.
+
+The palettes were reworked in November 2026 (levels 1-5) from two men's
+test batches: the Brown + Grey, Olive + Brown + Grey, Black + denim + Grey,
+Baby Pink + Brown/denim and Green + Brown/Olive/denim palettes came from
+outfits marked "should pass" there.
 
 ### 3.7 The pattern rule
 
@@ -876,54 +891,62 @@ single piece has none.
 
 #### Colour score
 
-`computeColourScore`. A colour on several items counts once.
+`computeColourScore` (the parts come from `colourFit`,
+`server/services/colourLevelService.js`, 3.6). A colour on several items
+counts once, except for the bright pieces.
 
 **colour score = (colour-count score + palette tier score) / 2
-+ favourite bonus + bright-colour adjustment + pattern echo adjustment**,
-kept between 0 and 100.
++ bright-colour adjustment + pattern echo adjustment**, kept between 0
+and 100. **Black and White on their own** get 85 + the pattern echo at
+every level instead (`BLACK_WHITE_SCORE`).
 
 **Colour-count score** (`COLOUR_COUNT_SCORES`) - the outfit's number of
-distinct colours against the user's colour level:
+distinct colours, by the mark of the palette it's judged by (3.6) and the
+colour level:
 
-| Colours | min | mid | max |
-|---|---|---|---|
-| 1 | 65 | 65 | 20 |
-| 2 | 70 | 65 | 40 |
-| 3 | 70 | 70 | 65 |
-| 4 | 65 | 70 | 70 |
-| 5 | - | 60 | 70 |
-| 6 | - | 50 | 60 |
-| 7+ | - | - | 60 |
+| Colours | neutral 1 | 2 | 3 | 4 | 5 | colour 1 | 2 | 3 | 4 | 5 | bright 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 70 | 65 | 60 | 45 | 20 | 70 | 65 | 65 | 45 | 20 | 60 | 60 | 60 | 55 | 50 |
+| 2 | 75 | 72 | 68 | 58 | 35 | 70 | 70 | 65 | 60 | 40 | 68 | 70 | 70 | 72 | 75 |
+| 3 | 75 | 75 | 72 | 65 | 50 | 65 | 70 | 70 | 70 | 65 | 65 | 68 | 72 | 75 | 78 |
+| 4 | 70 | 72 | 72 | 68 | 62 | - | 65 | 70 | 70 | 70 | - | - | 65 | 72 | 75 |
+| 5 | - | 65 | 68 | 68 | 66 | - | - | 60 | 65 | 70 | - | - | - | 68 | 72 |
+| 6 | - | - | 62 | 66 | 66 | - | - | - | 60 | 60 | - | - | - | 62 | 68 |
+| 7+ | - | - | - | 64 | 66 | - | - | - | - | 60 | - | - | - | - | 65 |
 
-`-` is over that level's colour cap (3.6), so it never reaches scoring.
+`-` is over that cap (3.6), so it never reaches scoring. Quiet outfits
+score well at the low levels and poorly at 5; bright ones the other way
+round, and at 4-5 two or three bright colours score best (a clash like
+Fuchsia + Bright Yellow isn't marked down for being only two colours).
 
 **Palette tier score** (`PALETTE_TIER_SCORES`) - the best tier among the
-level's palettes the outfit's colours fit. Minimal-colour users are pushed
-to classic combinations, max-colour users to bold ones:
+palettes of that mark the outfit fits. Level 1 is pushed to classic
+combinations, level 5 to bold ones:
 
-| Tier | min | mid | max |
-|---|---|---|---|
-| classic | 95 | 80 | 60 |
-| common | 60 | 85 | 75 |
-| bold | 30 | 65 | 90 |
+| Tier | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| classic | 95 | 90 | 80 | 70 | 65 |
+| common | 70 | 75 | 85 | 85 | 75 |
+| bold | 25 | 45 | 65 | 80 | 90 |
 
-**Bright-colour adjustment** (`BRIGHT_COLOUR_ADJUSTMENTS`), by how many of
-the outfit's colours are in `brightColours` (Fuchsia, Lime Green, Orange,
-Bright Yellow, Turquoise, Bright Blue, Bright Pink - in
-`shared/colorPalettes.json`). Bright Red isn't
-one - it's treated like a classic colour. At mid, one
-bright colour is best:
+**Bright-colour adjustment** (`BRIGHT_COLOUR_ADJUSTMENTS`), by the number
+of **bright pieces**: every `brightColours` colour (Bright Red included)
+on every piece counts, so two turquoise pieces are 2:
 
-| Bright colours | min | mid | max |
-|---|---|---|---|
-| 0 | 0 | 0 | 0 |
-| 1 | 0 | +3 | 0 |
-| 2 | −10 | −15 | 0 |
-| 3+ | −30 | −15 | 0 |
+| Bright pieces | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 | 0 |
+| 1 | 0 | 0 | +3 | +3 | 0 |
+| 2 | rejected | rejected | −15 | 0 | 0 |
+| 3+ | rejected | rejected | −15 | −10 | 0 |
 
-Example at mid: Navy + Cream + Orange, fitting only a common palette:
-(70 + 85) / 2 + 3 = 80.5. At min the same outfit is (70 + 60) / 2 − 5 = 60,
-so it's dropped.
+"Rejected" is part of the colour check (3.6), not a score.
+
+Examples. Navy + Cream + Orange (a bright palette, common) at level 3:
+(72 + 85) / 2 + 3 = 81.5. A turquoise top with turquoise trousers and a
+navy jumper: rejected at 1-2, (70 + 85) / 2 − 15 = 62.5 at 3 (dropped),
+fine at 4 and 5. White + Cream + Tan + Camel at level 1 (neutral,
+classic): (70 + 95) / 2 = 82.5.
 
 **Pattern echo adjustment** (`PATTERN_ECHO_ADJUSTMENTS`,
 `computePatternEchoAdjustment`). Only for an outfit with a patterned item.
@@ -942,18 +965,8 @@ and white included). Strength depends on the user's `pattern` level
 Example at min: Spotty skirt (Black, White) + a black top adds nothing new
 → +6. Spotty skirt + a red top adds Bright Red → −3.
 
-How strict the colour check is, counting every colour combination the
-palettes allow (no favourites):
-
-| Colours | min | mid | max |
-|---|---|---|---|
-| 1 | 16 of 28 pass | all 28 | **none** |
-| 2 | 88 of 112 | 163 of 167 | 149 of 221 |
-| 3 | 111 of 134 | 273 of 283 | 494 of 568 |
-| 4 | 56 of 75 | 175 of 184 | all 685 |
-
-A one-colour outfit at max can never pass, even with the favourite bonus
-((20 + 90) / 2 + 8 = 63).
+On two men's test batches (25 and 26 pieces, `compareTest`) levels 1-5
+gave 109 / 147 / 192 / 192 / 104 and 44 / 81 / 97 / 97 / 60 outfits.
 
 **Favouriting an outfit sets its stored score to 100; unfavouriting sets
 it to 85.** There's no favourite boost anywhere else - favourites are
@@ -1567,6 +1580,9 @@ its CSS and its three usages to remove it.
 have seasons, and seasons don't decide whether an outfit is made (3.8).
 The rest of the example still holds.*
 
+*The colour scores in this example use the min / mid / max tables from
+before November 2026; level 3 is the closest to the old mid.*
+
 A woman, colour **mid**, temperature **normal**. Her wardrobe already has:
 
 | Item | Subtype (role) | Colours | Seasons | Tags |
@@ -1824,14 +1840,14 @@ the backfill script, then be deleted.
 | Name → colour/season/tag detection | `detectFromName` in `uploadHelpers.jsx` |
 | Other words for a colour ("beige" → Cream) | `COLOR_NAME_ALIASES` in `uploadHelpers.jsx` |
 | Plain/Patterned rule | the `styles` effect in `addUpdateClothes.jsx` |
-| Style quiz images and what they mean | `styleImageOptions` in `src/constants/styleQuizOptions.js` |
-| Tie-break order | `levelPriority` in the same file |
+| Style quiz questions (colour 1-5, pattern, smart and casual...) | `core/constants/styleQuizOptions.js`, steps in `core/styleQuiz/quizSteps.js` |
 | Role rules (never / always / decided) | `server/constants/compatibilityRules.js` |
 | Pair compatibility and baseline scores | `server/constants/matrices/<gender>.js` |
 | Tops that need layering / onepieces that need a top | `server/constants/requiresLayering.js` |
-| Outfit score blend, lowest pair score, colour-count / palette tier / bright-colour / pattern echo scores, favourite bonus, single-item / user-made scores, learning steps | `server/constants/scoring.js` |
+| Outfit score blend, lowest pair score, colour-count (per palette mark) / palette tier / bright-piece / Black-and-White / pattern echo scores, single-item / user-made scores, learning steps | `server/constants/scoring.js` |
+| The colour rules themselves (bright pieces, Black and White, calmest palette mark, caps) | `server/services/colourLevelService.js` |
 | Allowed outfit shapes | `server/constants/outfitShapes.js` |
-| Colour palettes, their tiers and levels, colour caps, bright colours | `shared/colorPalettes.json` (loaded by `server/utils/colorPalettes.js` and `core/utils/colourPalettes.js`) |
+| Colour palettes, their tiers, marks and levels (1-5), colour caps per mark, bright and quiet colours | `shared/colorPalettes.json` (loaded by `server/utils/colorPalettes.js` and `core/utils/colourPalettes.js`) |
 | Colour families and neutrals | `colourFamilies` / `neutralColours` in `shared/colorPalettes.json` |
 | Favourite colours picker (pie charts) | `ColourFamilyPicker.jsx` (web: `src/components/preferences/`, app: `mobile/src/components/styleQuiz/`, with `ColourPie.jsx`) |
 | Patterned-item limit | `passesPatternCheck` in `server/services/styleColorService.js` |

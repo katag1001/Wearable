@@ -5,8 +5,6 @@ const {
   clampScore,
   clampAdjustment,
   getPairScore,
-  computePaletteTierScore,
-  computeBrightAdjustment,
   computePatternEchoAdjustment,
   computeColourScore,
   computePairBlend,
@@ -25,8 +23,8 @@ const baseline = {
 const item = (subtype, colors = ["Cream"]) => ({ subtype, colors });
 
 // Made-up palettes, so scores don't depend on the real palette file.
-const rules = (level, palettes) => ({ palettes, maxColors: null, level });
-const palette = (tier, colours) => ({ id: `test-${tier}`, tier, levels: ["min", "mid", "max"], colours });
+const rules = (level, palettes) => ({ palettes, maxColors: { neutral: null, colour: null, bright: null }, level });
+const palette = (tier, colours, mark = "colour") => ({ id: `test-${tier}-${mark}`, tier, mark, levels: [1, 2, 3, 4, 5], colours });
 
 test("clampScore keeps a value between 0 and 100", () => {
   assert.equal(clampScore(-5), 0);
@@ -54,48 +52,56 @@ test("getPairScore is undefined for a pair that can't be matched", () => {
   assert.equal(getPairScore(baseline, null, "A", "Missing"), undefined);
 });
 
-test("computePaletteTierScore uses the best tier among the palettes the colours fit", () => {
-  const palettes = [palette("classic", ["Navy", "Cream"]), palette("bold", ["Navy", "Cream", "Fuchsia"])];
-
-  // Navy + Cream fits both: min takes classic (95), max takes bold (90).
-  assert.equal(computePaletteTierScore(["Navy", "Cream"], rules("min", palettes)), 95);
-  assert.equal(computePaletteTierScore(["Navy", "Cream"], rules("max", palettes)), 90);
-  // With Fuchsia only the bold palette fits.
-  assert.equal(computePaletteTierScore(["Navy", "Fuchsia"], rules("min", palettes)), 30);
-  assert.equal(computePaletteTierScore(["Navy", "Fuchsia"], rules("mid", palettes)), 65);
-  // Fits nothing.
-  assert.equal(computePaletteTierScore(["Red"], rules("mid", palettes)), 0);
-});
-
-test("computeBrightAdjustment depends on the number of bright colours and the level", () => {
-  const adjustments = (level) => [
-    [],
-    ["Orange"],
-    ["Orange", "Bright Yellow"],
-    ["Orange", "Bright Yellow", "Fuchsia"],
-  ].map((brights) => computeBrightAdjustment(["Navy", ...brights], level));
-
-  assert.deepEqual(adjustments("min"), [0, 0, -10, -30]);
-  assert.deepEqual(adjustments("mid"), [0, 3, -15, -15]);
-  assert.deepEqual(adjustments("max"), [0, 0, 0, 0]);
-});
-
 test("computeColourScore averages count and tier, then adds the bright adjustment", () => {
-  const palettes = [palette("common", ["Navy", "Cream", "Orange"])];
+  const palettes = [palette("common", ["Navy", "Cream", "Orange"], "bright")];
   const items = [item("A", ["Navy"]), item("B", ["Orange"]), item("C", ["Cream", "Navy"])];
 
-  // 3 colours at mid: count 70, common 85 -> 77.5; one bright colour +3 = 80.5.
-  assert.equal(computeColourScore(items, rules("mid", palettes)), 80.5);
-  // At min: count 70, common 70 -> 70; one bright colour is 0 at min = 70.
-  assert.equal(computeColourScore(items, rules("min", palettes)), 70);
+  // 3 colours at level 3, bright palette: count 72, common 85 -> 78.5; one
+  // bright piece +3 = 81.5.
+  assert.equal(computeColourScore(items, rules(3, palettes)), 81.5);
+  // At level 1: count 65, common 70 -> 67.5; one bright piece is 0.
+  assert.equal(computeColourScore(items, rules(1, palettes)), 67.5);
+});
+
+test("computeColourScore counts bright pieces, not colours: two of the same bright is two", () => {
+  const palettes = [palette("common", ["Turquoise", "Navy"], "bright")];
+  const items = [item("A", ["Turquoise"]), item("B", ["Turquoise"]), item("C", ["Navy"])];
+
+  // Rejected at levels 1-2 (score 0), -15 at 3, fine at 4.
+  assert.equal(computeColourScore(items, rules(1, palettes)), 0);
+  assert.equal(computeColourScore(items, rules(2, palettes)), 0);
+  // 2 colours at 3: count 70, common 85 -> 77.5 - 15 = 62.5.
+  assert.equal(computeColourScore(items, rules(3, palettes)), 62.5);
+  // 2 colours at 4: count 72, common 85 -> 78.5 + 0.
+  assert.equal(computeColourScore(items, rules(4, palettes)), 78.5);
+});
+
+test("computeColourScore uses the calmest palette mark the colours fit", () => {
+  const palettes = [
+    palette("bold", ["Navy", "Cream", "Fuchsia"], "bright"),
+    palette("classic", ["Navy", "Cream", "White"], "neutral"),
+  ];
+  const items = [item("A", ["Navy"]), item("B", ["Cream"])];
+
+  // Navy + Cream fits both, so it's judged as neutral even at level 5:
+  // count 35, classic 65 -> 50 (not the bright palette's bold 90).
+  assert.equal(computeColourScore(items, rules(5, palettes)), 50);
+  // With Fuchsia only the bright palette fits: count 75, bold 90 -> 82.5.
+  assert.equal(computeColourScore([item("A", ["Navy"]), item("B", ["Fuchsia"])], rules(5, palettes)), 82.5);
+});
+
+test("computeColourScore gives Black and White alone 85 at every level, palettes or not", () => {
+  const items = [item("A", ["Black"]), item("B", ["White"])];
+
+  [1, 2, 3, 4, 5].forEach((level) => assert.equal(computeColourScore(items, rules(level, [])), 85));
 });
 
 test("computeColourScore has no favourite-palette bonus (that's Today only)", () => {
   const items = [item("A", ["Navy"]), item("B", ["Cream"]), item("C", ["White"])];
-  const real = rules("min", [palette("classic", ["Navy", "Cream", "White"])]);
+  const real = rules(1, [palette("classic", ["Navy", "Cream", "White"], "neutral")]);
 
-  // 3 colours at min: count 70, classic 95 -> 82.5.
-  assert.equal(computeColourScore(items, real), 82.5);
+  // 3 colours at level 1, neutral: count 75, classic 95 -> 85.
+  assert.equal(computeColourScore(items, real), 85);
 });
 
 const patterned = (subtype, colors) => ({ subtype, colors, pattern: "Floral" });
@@ -125,11 +131,12 @@ test("computePatternEchoAdjustment is 0 with no patterned item, and defaults to 
 });
 
 test("computeColourScore adds the pattern echo adjustment", () => {
-  const items = [item("A", ["Black"]), patterned("B", ["Black", "White"])];
-  const real = rules("min", [palette("classic", ["Black", "White"])]);
+  const items = [item("A", ["Navy"]), patterned("B", ["Navy", "White"])];
+  const real = rules(1, [palette("classic", ["Navy", "White"], "neutral")]);
 
-  // 2 colours at min: count 70, classic 95 -> 82.5; echo +6 at min = 88.5.
-  assert.equal(computeColourScore(items, real, "min"), 88.5);
+  // 2 colours at level 1, neutral: count 75, classic 95 -> 85; echo +6 at
+  // pattern min = 91.
+  assert.equal(computeColourScore(items, real, "min"), 91);
 });
 
 test("computePairBlend blends 70% average with 30% lowest pair, unrounded", () => {
@@ -170,16 +177,16 @@ test("computeOutfitScore scores a whole outfit from the matching context", () =>
   const context = {
     baselineMatrix: baseline,
     adjustments: new Map([["A B", 5]]),
-    colorRules: rules("mid", [palette("common", ["Cream", "Navy"])]),
+    colorRules: rules(3, [palette("common", ["Cream", "Navy"])]),
   };
 
-  // pair 85; 2 colours at mid: count 65, common 85 -> 75; no fabrics, so
+  // pair 85; 2 colours at level 3, colour palette: count 65, common 85 -> 75; no fabrics, so
   // texture 70: 0.45 * 85 + 0.45 * 75 + 0.1 * 70 = 79
   assert.equal(computeOutfitScore([item("A", ["Cream"]), item("B", ["Navy"])], context), 79);
 });
 
 test("computeOutfitScore gives a single item the fixed single-item score, whatever its colours", () => {
-  const context = { baselineMatrix: baseline, adjustments: null, colorRules: rules("max", []) };
+  const context = { baselineMatrix: baseline, adjustments: null, colorRules: rules(5, []) };
 
   assert.equal(computeOutfitScore([item("A", ["Fuchsia", "Lime Green"])], context), SINGLE_ITEM_SCORE);
 });
