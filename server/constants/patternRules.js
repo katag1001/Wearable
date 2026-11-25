@@ -46,6 +46,7 @@ const PATTERN_META = {
   "Folk print": { kind: "bold", family: "folk", size: "large" },
   "Geometric": { kind: "bold", family: "geometric", size: "large" },
   "Camo": { kind: "bold", family: "camo", size: "large" },
+  "Tie dye": { kind: "bold", family: "tie-dye", size: "large" },
 };
 
 // Patterns saved before the November 2026 list, read as the closest new one.

@@ -809,7 +809,7 @@ outfits marked "should pass" there.
 (1-5); every rule only gets stricter as pieces are added, so the search
 drops a failing partial outfit straight away.
 
-**The patterns** (`shared/patterns.json`, 23 plus Plain, each with a
+**The patterns** (`shared/patterns.json`, 24 plus Plain, each with a
 group, family and size in `PATTERN_META`):
 
 | Group | Patterns | Size |
@@ -818,7 +818,7 @@ group, family and size in `PATTERN_META`):
 | Classic | Pin stripe, Small dot, Check, Houndstooth | small |
 | | Bold stripe, Bold dot, Plaid, Argyle | large |
 | Bold | Small floral | small |
-| | Bold floral, Leopard, Tiger, Zebra, Cow, Giraffe, Fawn, Snake, Folk print, Geometric, Camo | large |
+| | Bold floral, Leopard, Tiger, Zebra, Cow, Giraffe, Fawn, Snake, Folk print, Geometric, Camo, Tie dye | large |
 
 Names from before November 2026 read as the closest new one
 (`LEGACY_PATTERNS`: Stripe → Bold stripe, Animal print → Leopard...).

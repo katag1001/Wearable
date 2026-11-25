@@ -29,6 +29,7 @@ const PATTERN_DEFINITIONS = {
   "Fawn": "Small pale spots on a brown ground, like a fawn.",
   "Snake": "Snakeskin or python scales, in any colours. A plain leather grain isn't.",
   "Folk print": "Folk, blanket, kilim, ikat, Fair Isle or Aztec-style motifs.",
+  "Tie dye": "Soft-edged swirls, rings, streaks or blotches where dye has bled (tie dye, shibori, dip dye).",
   "Geometric": "Hard-edged shapes (chevrons, abstract shapes) and colour-blocking.",
   "Graphic/slogan": "Pictures, words or logos bigger than a small badge.",
   "Embroidered": "A noticeable design stitched on in thread.",
