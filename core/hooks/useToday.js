@@ -88,6 +88,10 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   // { level, band } when few outfits fit today's weather, else null.
   const [weatherNotice, setWeatherNotice] = useState(cachedToday?.weatherNotice ?? null);
 
+  // False when the user has no outfits at all (Today asks for a first
+  // piece instead of saying none fit).
+  const [hasOutfits, setHasOutfits] = useState(cachedToday?.hasOutfits ?? true);
+
   const [loading, setLoading] = useState(!cachedToday);
   const [checkingToday, setCheckingToday] = useState(false);
   const [message, setMessage] = useState(null);
@@ -171,18 +175,23 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   // the loading messages and without moving the user's place.
   const loadOutfits = async (silent, attempt = 0) => {
     try {
-      const { outfits: fresh, wornToday: serverWorn, notice } = await fetchTodayOutfits(
-        getTodayStartISO()
-      );
+      const {
+        outfits: fresh,
+        wornToday: serverWorn,
+        notice,
+        hasOutfits: anyOutfits,
+      } = await fetchTodayOutfits(getTodayStartISO());
 
       if (unmounted.current) return;
 
       applyServerWorn(serverWorn);
       setWeatherNotice(notice);
+      setHasOutfits(anyOutfits);
 
-      // Today is still being created.
+      // Today is still being created (not worth waiting for with no
+      // outfits at all).
       if (fresh.length === 0) {
-        if (attempt < MAX_RETRIES) {
+        if (anyOutfits && attempt < MAX_RETRIES) {
           if (!silent) setCheckingToday(true);
 
           setTimeout(() => {
@@ -254,8 +263,8 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   useEffect(() => {
     if (loading) return;
 
-    cacheToday({ todayTag: weeklyTag, pickedTag, outfits, wornToday, weatherNotice });
-  }, [outfits, weeklyTag, pickedTag, wornToday, weatherNotice, loading]);
+    cacheToday({ todayTag: weeklyTag, pickedTag, outfits, wornToday, weatherNotice, hasOutfits });
+  }, [outfits, weeklyTag, pickedTag, wornToday, weatherNotice, hasOutfits, loading]);
 
   /* -------------------- Tag filter -------------------- */
 
@@ -613,6 +622,8 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     message,
     // "Brrr! It's cold today..." (shared/todayMessages.json), or null.
     weatherNoticeText: weatherNoticeText(weatherNotice),
+    // False with no outfits at all.
+    hasOutfits,
 
     outfits,
     filteredOutfits,

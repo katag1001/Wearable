@@ -1431,7 +1431,7 @@ exports.getToday = async (req, res) => {
   try {
     const todayStart = resolveTodayStart(req.query.today_start);
 
-    const [outfits, wornMatch, preferences] = await Promise.all([
+    const [outfits, wornMatch, preferences, anyOutfit] = await Promise.all([
       // Not the ones hidden with "too hot" / "too cold".
       Today.find({ userId, hidden: { $ne: true } })
         .sort({ rank: 1, _id: 1 })
@@ -1445,12 +1445,18 @@ exports.getToday = async (req, res) => {
         .populate("clothes", TODAY_CLOTHES_FIELDS),
 
       Preferences.findOne({ userId }).select("todayNotice").lean(),
+
+      // Whether the user has any outfits at all.
+      Match.exists({ userId }),
     ]);
 
-    // Only today's list's notice (see buildToday).
+    const hasOutfits = Boolean(anyOutfit);
+
+    // Only today's list's notice (see buildToday) - and none with no
+    // outfits at all: Today asks for a first piece instead.
     const notice = preferences?.todayNotice;
     const todayNotice =
-      notice?.level && notice.builtAt && notice.builtAt >= todayStart
+      hasOutfits && notice?.level && notice.builtAt && notice.builtAt >= todayStart
         ? { level: notice.level, band: notice.band }
         : null;
 
@@ -1461,6 +1467,7 @@ exports.getToday = async (req, res) => {
       // { level: "few" | "shopping", band: "cold" | "mild" | "hot" } or
       // null - the message is picked from shared/todayMessages.json.
       notice: todayNotice,
+      hasOutfits,
     });
   } catch (err) {
     console.error(err);

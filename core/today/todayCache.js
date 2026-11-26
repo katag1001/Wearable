@@ -18,7 +18,7 @@ const getCurrentUser = () => {
    READ
 ------------------------- */
 
-// { todayTag, pickedTag, outfits, wornToday, weatherNotice } saved earlier
+// { todayTag, pickedTag, outfits, wornToday, weatherNotice, hasOutfits } saved earlier
 // today by this user, or null. todayTag is the weekly one; pickedTag the
 // one picked in its place for today (useToday's pickTag), or null.
 export const getCachedToday = () => {
@@ -42,6 +42,7 @@ export const getCachedToday = () => {
       outfits: cached.outfits,
       wornToday: cached.wornToday ?? null,
       weatherNotice: cached.weatherNotice ?? null,
+      hasOutfits: cached.hasOutfits ?? true,
     };
 
   } catch {
@@ -54,7 +55,14 @@ export const getCachedToday = () => {
    WRITE
 ------------------------- */
 
-export const cacheToday = ({ todayTag, pickedTag, outfits, wornToday, weatherNotice }) => {
+export const cacheToday = ({
+  todayTag,
+  pickedTag,
+  outfits,
+  wornToday,
+  weatherNotice,
+  hasOutfits,
+}) => {
   try {
     getStorage().setItem(
       STORAGE_KEYS.todayOutfits,
@@ -66,6 +74,7 @@ export const cacheToday = ({ todayTag, pickedTag, outfits, wornToday, weatherNot
         outfits,
         wornToday: wornToday ?? null,
         weatherNotice: weatherNotice ?? null,
+        hasOutfits: hasOutfits ?? true,
       })
     );
 

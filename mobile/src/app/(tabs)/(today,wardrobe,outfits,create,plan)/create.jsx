@@ -2,7 +2,8 @@
 // and building an outfit (build-outfit.jsx). Both screens open on top, the
 // same ones Wardrobe's + and Outfits' "Build an outfit" open. Built like
 // Profile (context/visual-language.md), with a tab page's full-size title
-// in the top panel and the two choices as house boxes in the bottom one.
+// in the top panel and the two choices as Profile's menu rows (a dot on
+// each) in the bottom one.
 
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
@@ -14,7 +15,7 @@ import {
   SoftScreen,
   TopPanel,
 } from "../../../components/soft";
-import { ActionCard, ActionCards } from "../../../components/ui";
+import { ListRow } from "../../../components/ui";
 import { choiceTints, space } from "../../../theme/soft";
 
 export default function CreateScreen() {
@@ -26,22 +27,18 @@ export default function CreateScreen() {
 
       <BottomPanel>
         <View style={styles.choices}>
-          <ActionCards>
-            <ActionCard
-              icon="camera"
-              title="Add item"
-              text="From a photo"
-              tint={choiceTints.addItem}
-              onPress={() => router.push("/item/add")}
-            />
-            <ActionCard
-              icon="layers"
-              title="Build outfit"
-              text="From your wardrobe"
-              tint={choiceTints.buildOutfit}
-              onPress={() => router.push("/build-outfit")}
-            />
-          </ActionCards>
+          <ListRow
+            label="Add item"
+            text="From a photo"
+            tint={choiceTints.addItem}
+            onPress={() => router.push("/item/add")}
+          />
+          <ListRow
+            label="Build outfit"
+            text="From your wardrobe"
+            tint={choiceTints.buildOutfit}
+            onPress={() => router.push("/build-outfit")}
+          />
         </View>
       </BottomPanel>
     </SoftScreen>
@@ -51,5 +48,6 @@ export default function CreateScreen() {
 const styles = StyleSheet.create({
   choices: {
     paddingTop: space.xs,
+    gap: space.sm,
   },
 });

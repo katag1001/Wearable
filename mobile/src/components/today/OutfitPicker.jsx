@@ -28,6 +28,7 @@ import { trendNoteText } from "@core/today/trendNote.js";
 
 import { handOverOutfit } from "../outfits/outfitHandoff";
 import { space } from "../../theme/soft";
+import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { ActionButton } from "./ActionButton";
 import { NoteBanner } from "./NoteBanner";
@@ -84,7 +85,22 @@ export const OutfitPicker = ({
   }
 
   if (!outfit) {
-    return <EmptyState bubble={false} title="No outfits saved for today" />;
+    // No outfits at all yet: start them off with a first piece.
+    return today.hasOutfits ? (
+      <EmptyState bubble={false} title="No outfits saved for today" />
+    ) : (
+      <EmptyState
+        bubble={false}
+        title="No outfits saved for today"
+        text="Add your first piece to get started"
+      >
+        <Button
+          label="Add a piece"
+          variant="secondary"
+          onPress={() => router.push("/item/add")}
+        />
+      </EmptyState>
+    );
   }
 
   const trendNote = trendNoteText(outfit.trendNote);

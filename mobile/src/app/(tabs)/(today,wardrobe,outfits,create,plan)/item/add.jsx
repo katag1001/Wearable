@@ -1,5 +1,5 @@
-// Adding an item from its photo: take or choose a photo (two big cards,
-// like the + tab's), a loading screen
+// Adding an item from its photo: take or choose a photo (two menu rows
+// with dots, like Profile's), a loading screen
 // while it's analysed (usePhotoAnalysis, shared with the web), then the
 // photo with what was found - each field with a "Change" - and Save
 // (AnalysedItemReview). Saving sends bubbles up over "View new matches" /
@@ -30,8 +30,7 @@ import { pickImage } from "../../../../platform/imagePicker";
 import { cutOutPhoto } from "../../../../platform/garmentCutout";
 import { BubbleCelebration } from "../../../../components/soft";
 import {
-  ActionCard,
-  ActionCards,
+  ListRow,
   Button,
   ImageTile,
   Loading,
@@ -213,22 +212,20 @@ export default function AddItemScreen() {
     <Screen pageTitle={TITLE} onBack={back} centered={flow.step === "pick"}>
       {flow.step === "pick" && (
         <>
-          <ActionCards>
-            <ActionCard
-              icon="camera"
-              title="Take photo"
+          <View style={styles.menu}>
+            <ListRow
+              label="Take photo"
               text="Use your camera"
               tint={choiceTints.takePhoto}
               onPress={() => choose("camera")}
             />
-            <ActionCard
-              icon="image"
-              title="Choose photo"
+            <ListRow
+              label="Choose photo"
               text="Pick one from your photos"
               tint={choiceTints.choosePhoto}
               onPress={() => choose("library")}
             />
-          </ActionCards>
+          </View>
           <Message text={flow.error} />
         </>
       )}
@@ -259,6 +256,10 @@ export default function AddItemScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Profile's menu: a dot on each row, not an icon.
+  menu: {
+    gap: space.sm,
+  },
   fill: {
     flex: 1,
   },

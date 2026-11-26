@@ -36,6 +36,7 @@ import { photoSource } from "@core/images/photoSource.js";
 import { colors } from "../../../theme/tokens";
 import { iconSizes, ink, loaderSizes, radii, space } from "../../../theme/soft";
 import {
+  Button,
   Chip,
   ChipRow,
   EmptyState,
@@ -260,7 +261,13 @@ export default function BuildOutfitScreen() {
           {builder.loading ? (
             <BubbleLoader size={loaderSizes.medium} fill={false} style={styles.rowStatus} />
           ) : builder.categoryItems.length === 0 ? (
-            <EmptyState title="No items found" compact style={styles.rowStatus} />
+            <EmptyState title="No items found" compact style={styles.rowStatus}>
+              <Button
+                label="Add an item"
+                variant="secondary"
+                onPress={() => router.push("/item/add")}
+              />
+            </EmptyState>
           ) : (
             <LoopingRow
               // Starts again on the first item when what's shown changes.
@@ -343,7 +350,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.tile,
   },
   rowStatus: {
-    height: TILE_SIZE,
+    // At least a tile tall; taller for the empty row's Add an item button.
+    minHeight: TILE_SIZE,
     justifyContent: "center",
   },
 });

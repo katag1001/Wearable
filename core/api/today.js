@@ -5,7 +5,8 @@ import { api } from "./client.js";
 // Today's outfits in today's order (ranked and capped on the server), and
 // the outfit worn today if there is one - each as { matchId: <match> } -
 // and the notice when few outfits fit the weather ({ level, band } or null;
-// core/today/weatherNotice.js).
+// core/today/weatherNotice.js), and hasOutfits: whether the user has any
+// outfits at all (true from a server too old to say).
 // `todayStart` is the user's local midnight (ISO). The list is empty
 // while the server is still building it.
 export const fetchTodayOutfits = async (todayStart) => {
@@ -17,13 +18,14 @@ export const fetchTodayOutfits = async (todayStart) => {
 
   // A server from before ranking moved there sends just the list.
   if (Array.isArray(data)) {
-    return { outfits: data, wornToday: null, notice: null };
+    return { outfits: data, wornToday: null, notice: null, hasOutfits: true };
   }
 
   return {
     outfits: Array.isArray(data?.outfits) ? data.outfits : [],
     wornToday: data?.wornToday ?? null,
     notice: data?.notice ?? null,
+    hasOutfits: data?.hasOutfits ?? true,
   };
 };
 
