@@ -62,10 +62,9 @@ as you go; tick things off when they're done.
 
       Both sources accept credits on a separate page as long as it's easy to
       find from inside the app (not only on a website). Once the screen
-      exists, remove the temporary credits: the source line on the Plan tab's
-      weather card (`mobile/src/components/plan/DayWeatherCard.jsx`,
-      `dayWeatherSource` in `core/plan/dayWeather.js`) and the credits
-      paragraph at the bottom of Profile (`profile.jsx`). (The website no
+      exists, remove the temporary credits paragraph at the bottom of
+      Profile (`profile.jsx`) - until then it is the only in-app credit (the
+      source line on the Plan tab's weather card was removed 2026-11-26). (The website no
       longer shows weather: it's a "Coming soon" page.)
 
 ## Check

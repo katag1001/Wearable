@@ -41,7 +41,7 @@ export const TOUR_STEPS = [
   {
     target: "tab-plan",
     title: "Plan ahead",
-    text: "Pick a day on the calendar to plan what you'll wear, with the weather for that day. On the day, your planned outfit is ready and waiting on Today.",
+    text: "Pick a day along the top to plan what you'll wear, with the weather for that day. Build your own or let us suggest one. On the day, your planned outfit is ready and waiting on Today.",
   },
   {
     target: "tab-create",

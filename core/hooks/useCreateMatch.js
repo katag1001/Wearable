@@ -237,6 +237,13 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
     selectedShoes,
     hasFootwear: footwear.length > 0,
 
+    // Takes everything out of the outfit (the Plan tab, on picking
+    // another day).
+    clearSelection: () => {
+      setSelected(emptyByCategory());
+      setSelectedShoes([]);
+    },
+
     submit,
     submitting,
     result,

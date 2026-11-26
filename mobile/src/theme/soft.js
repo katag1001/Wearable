@@ -118,12 +118,12 @@ export const choiceTints = {
   buildOwnOutfit: loved.wash,
 };
 
-// The Plan tab's month grid (components/plan/MonthCalendar): today's fill,
-// the dot under a planned day, and the day cells.
+// The Plan tab's date strip (components/plan/DateStrip): the day cells,
+// the picked day's fill and the dot under a planned day.
 export const calendarTints = {
-  today: accent.wash,
-  plannedDot: accent.deep,
   day: surface.white,
+  selected: accent.wash,
+  plannedDot: accent.deep,
 };
 
 // The dots on the app's notes (soft/NoteRow): Today's tights note is for
@@ -266,7 +266,7 @@ export const type = {
     lineHeight: 19,
     color: ink.soft,
   },
-  // A day's number in the Plan tab's month (plan/MonthCalendar).
+  // A day's number in the Plan tab's date strip (plan/DateStrip).
   calendarDay: {
     fontFamily: fonts.regular,
     fontSize: textSizes.xl,

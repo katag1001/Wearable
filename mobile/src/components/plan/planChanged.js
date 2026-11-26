@@ -1,23 +1,23 @@
 // mobile/src/components/plan/planChanged.js
 //
-// "A plan changed" for the screens behind the one that changed it: the
-// Plan tab's calendar and day reload their plans, and Today - when today
-// itself was planned (worn straight away on the server) - fetches its
-// list again. In memory, like outfitsChanged.js; each screen checks its
-// own flag when it comes back into view.
+// "Today itself was planned" for the Today tab: the server wore the
+// outfit straight away, so Today fetches its list again when it comes
+// back into view. In memory, like outfitsChanged.js. (The Plan tab
+// reloads its own plans.)
 
-let plansChanged = { calendar: false, day: false, today: false };
+let todayChanged = false;
 
 // `today`: today itself was planned.
 export const markPlanChanged = ({ today = false } = {}) => {
-  plansChanged = { calendar: true, day: true, today: plansChanged.today || today };
+  todayChanged = todayChanged || today;
 };
 
-// Whether `screen` ("calendar", "day" or "today") should reload - once.
+// Whether `screen` ("today") should reload - once.
 export const takePlanChanged = (screen) => {
-  const changed = plansChanged[screen];
+  if (screen !== "today") return false;
 
-  plansChanged = { ...plansChanged, [screen]: false };
+  const changed = todayChanged;
+  todayChanged = false;
 
   return changed;
 };

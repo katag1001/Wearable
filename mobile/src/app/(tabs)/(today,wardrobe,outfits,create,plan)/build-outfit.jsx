@@ -11,16 +11,13 @@
 // sideways and loops round - tap to add or remove.
 // The Shoes chip (after the clothing ones) picks shoes for the outfit,
 // shown with it - the first picked - and saved as the shoes Today shows
-// first with it.
-//
-// ?planDate=YYYY-MM-DD (the Plan tab's Build my own): building the outfit
-// for that day - its weather on top, one pair of shoes only, and saving
-// plans it (and favourites it), then goes back to the day.
+// first with it. (The Plan tab builds for a day on its own page -
+// components/plan/PlanBuilder.)
 // Logic: useCreateMatch (shared with the web's Build Outfits page).
 
 import { useEffect, useRef, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack } from "expo-router";
 import { Animated, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -29,8 +26,6 @@ import {
   ITEM_CATEGORY_LABELS,
 } from "@core/filters/filterDefaults.js";
 import { SHOES_CATEGORY, useCreateMatch } from "@core/hooks/useCreateMatch.js";
-import { useDayWeather } from "@core/hooks/useDayWeather.js";
-import { getTodayDate } from "@core/utils/dates.js";
 import { photoSource } from "@core/images/photoSource.js";
 
 import { colors } from "../../../theme/tokens";
@@ -59,9 +54,6 @@ import {
   useOutfitFollowsPanel,
 } from "../../../components/today/useOutfitFollowsPanel";
 import { showDialog } from "../../../components/soft/Dialog";
-import { DayWeatherCard } from "../../../components/plan/DayWeatherCard";
-import { markPlanChanged } from "../../../components/plan/planChanged";
-import { useLocation } from "../../../platform/useLocation";
 
 // The clothes row's tiles.
 const TILE_SIZE = 96;
@@ -76,21 +68,8 @@ const SaveButton = ({ onPress, empty, saving }) =>
     <IconButton icon="plus" label="Save this outfit" onPress={onPress} disabled={empty} />
   );
 
-// The day's weather, for building around it (planning only).
-const PlanWeather = ({ planDate }) => {
-  const location = useLocation();
-  const dayWeather = useDayWeather({
-    date: planDate,
-    latitude: location.latitude,
-    longitude: location.longitude,
-  });
-
-  return <DayWeatherCard dayWeather={dayWeather} />;
-};
-
 export default function BuildOutfitScreen() {
-  const { planDate } = useLocalSearchParams();
-  const builder = useCreateMatch({ planDate: planDate || null });
+  const builder = useCreateMatch();
   // The header is transparent: start below it.
   const headerSpace = useHeaderSpace();
   // The clothes panel's position and height, for the outfit to follow.
@@ -120,16 +99,10 @@ export default function BuildOutfitScreen() {
       markOutfitsChanged();
     }
 
-    if (result.ok && planDate) {
-      markPlanChanged({ today: planDate === getTodayDate() });
-    }
-
-    const okButtons = planDate
-      ? [{ text: "OK", onPress: () => router.back() }]
-      : [
-          { text: "Build another", onPress: builder.clearResult },
-          { text: "See outfits", onPress: () => router.back() },
-        ];
+    const okButtons = [
+      { text: "Build another", onPress: builder.clearResult },
+      { text: "See outfits", onPress: () => router.back() },
+    ];
 
     showDialog(
       result.title,
@@ -161,7 +134,7 @@ export default function BuildOutfitScreen() {
 
       <Stack.Screen
         options={{
-          title: planDate ? "Plan outfit" : "Build outfit",
+          title: "Build outfit",
           headerRight: () => (
             <SaveButton
               onPress={builder.submit}
@@ -171,12 +144,6 @@ export default function BuildOutfitScreen() {
           ),
         }}
       />
-
-      {planDate ? (
-        <View style={styles.weather}>
-          <PlanWeather planDate={planDate} />
-        </View>
-      ) : null}
 
       {/* The outfit being built - most of the page. */}
       <View style={[cardBox, styles.outfitArea]}>
@@ -230,7 +197,7 @@ export default function BuildOutfitScreen() {
               ))}
               {builder.hasFootwear ? (
                 <Chip
-                  label={planDate ? "Shoes (one pair)" : "Shoes"}
+                  label="Shoes"
                   selected={builder.category === SHOES_CATEGORY}
                   onPress={() => builder.chooseCategory(SHOES_CATEGORY)}
                 />
@@ -307,10 +274,6 @@ const styles = StyleSheet.create({
   // to the panel's tucked-away top (just the peek below it).
   fill: {
     flex: 1,
-  },
-  weather: {
-    marginHorizontal: space.gutter,
-    marginTop: space.xs,
   },
   outfitArea: {
     marginBottom: PULL_UP_PEEK + space.sm,

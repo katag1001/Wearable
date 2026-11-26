@@ -41,9 +41,6 @@ export default function TabStack() {
       <Stack.Screen name="item/add" />
       <Stack.Screen name="build-outfit" options={withHeader()} />
       <Stack.Screen name="outfit" options={withHeader()} />
-      {/* The Plan tab's day and its recommendations (app/.../plan.jsx). */}
-      <Stack.Screen name="plan-day" options={withHeader()} />
-      <Stack.Screen name="plan-outfits" options={withHeader()} />
       {/* A new item drawn by hand hides it again (a panel page). */}
       <Stack.Screen name="item/edit" options={withHeader()} />
     </Stack>

@@ -14,16 +14,15 @@ Mobile app only for now; server changes also reach the web Today page.
 | Weather | `core/weather/forecast.js` (8 days, one call to our server: `server/services/weatherService.js`), `forecastCache.js`, `typicalWeather.js`; `core/plan/dayWeather.js`, `core/hooks/useDayWeather.js` |
 | Plan logic | `core/plan/*`, `core/api/plan.js`, `core/hooks/usePlan*.js` |
 | Undo of a plan worn by the server | `core/plan/plannedWorn.js` (read by useToday / useTodayFootwear) |
-| Screens | `mobile/src/app/(tabs)/(today,wardrobe,outfits,create,plan)/plan.jsx`, `plan-day.jsx`, `plan-outfits.jsx`, `build-outfit.jsx?planDate=`; `mobile/src/components/plan/*` |
+| Screens | `mobile/src/app/(tabs)/(today,wardrobe,outfits,create,plan)/plan.jsx` (the whole tab, one page); `mobile/src/components/plan/*` (DateStrip, PlannedOutfit, PlanBuilder, PlanGenerator) |
 | Outfit shoes by hand | `PUT /match/:id/footwear`, `core/hooks/useOutfitShoes.js`, `mobile/src/components/outfits/OutfitShoes.jsx` |
 
 ## The idea
 
-A 5th tab (calendar icon). Pick a day on a calendar, then plan the outfit
-for it: **build your own** (Build Outfit, with the day's weather on top)
-or **take recommendations** (the Today algorithm run for that day's
-weather and a chosen plan or tag). On the day itself, the planned outfit
-is what Today opens on.
+A 5th tab (calendar icon). Pick a day on the date strip, then plan the
+outfit for it: **build your own** or **generate** (the Today algorithm run
+for that day's weather and a chosen plan or tag). On the day itself, the
+planned outfit is what Today opens on.
 
 ## Data: the plan lives on the match
 
@@ -145,26 +144,38 @@ plannedFor: [{ date: "2026-11-14", footwear: <Footwear id or null> }]
 
 ## Build your own for a date
 
-Reuses `build-outfit.jsx` with a `planDate` parameter: weather for the day
-on top, one shoe, and on save one server call creates the match
+`components/plan/PlanBuilder.jsx` on the Plan page (useCreateMatch with
+`planDate`): one shoe, and on save one server call creates the match
 (user-made), favourites it and sets the plan. If the outfit already exists
-(same `clothesKey`), the existing match is used instead of an error.
+(same `clothesKey`), the existing match is used instead of an error. The
+normal Build outfit screen no longer has a plan mode.
 
-## Plan tab
+## Plan tab (one page, redesigned 2026-11-26)
 
-- 5th tab, calendar icon; the route group becomes
-  `(today,wardrobe,outfits,create,plan)` so Build Outfit / Outfit are
-  reachable inside it.
-- Custom month grid in the soft look (theme roles only), not a calendar
-  library. Planned days show a marker; today highlighted; past days not
-  selectable (no worn history for now). Up to ~3 months ahead.
-- A tour step for the new tab (`mobile/src/tour`).
-- Screens: calendar (dot on planned days) + "Coming up" list; day screen
-  (weather card, plan or Recommend outfits / Build my own); recommendations
-  in Today's swipe deck, starting "By tag" on the weekday's tag, no broken
-  heart, heart = plan this. On the day Today shows the plan as a normal worn
-  outfit (no "planned" label). Planning today itself wears it at once and
-  the day screen then shows the ways to plan again (with a note).
+- 5th tab, calendar icon; the route group is
+  `(today,wardrobe,outfits,create,plan)` so Outfit / Item pages open inside it.
+- **Top milk panel:** no title. Laid out like Today's: the picked day's
+  weekday over its date on the left, weather icon + temperature over the
+  season on the right ("Estimate · " in front past the forecast). Under
+  it the **date strip** (every plannable day, today to ~3 months on,
+  scrolls sideways; weekday + number, a dot on planned days, the picked
+  one lavender, the month's short name over today and each 1st), and when
+  planning "Build your own | Generate". A handle tucks everything under the
+  day's line up (`components/soft/TuckUpPanel.jsx`).
+- **The rest of the page never scrolls.** Build your own is laid out as
+  Build outfit: the outfit in the middle (heart top right = plan it), the
+  chips / search / clothes row in a PullUpPanel at the bottom.
+- **Bottom panel, for the picked day:** its plan (outfit + shoe, Change
+  outfit / Change shoes / Remove plan), or - nothing planned, or Change
+  outfit - "Build your own | Generate", Build your own first. Generate is
+  the recommendations in Today's swipe deck ("By plan | By tag", starting
+  on the weekday's tag, no broken heart, heart = plan this). Change shoes
+  is ShoeChooser laid over the page (so Generate keeps its place). After
+  planning: bubbles, then the day shows its plan.
+- No month calendar, no "Coming up", no separate day / recommendations
+  screens (all removed 2026-11-26).
+- Planning today itself wears it at once, so today never shows a plan.
+- A tour step for the tab (`mobile/src/tour`).
 
 ## Known limits
 
@@ -173,3 +184,4 @@ on top, one shoe, and on save one server call creates the match
   worn that day" can't see the earlier wear.
 - Undoing a plan worn by the server works on the device that received it;
   another device shows it worn but can't undo it (same as Today).
+
