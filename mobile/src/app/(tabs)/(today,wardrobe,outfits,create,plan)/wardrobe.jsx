@@ -140,15 +140,17 @@ export default function WardrobeScreen() {
           ) : wardrobe.data?.total === 0 ? (
             // Nothing in this collection at all, not just nothing matching.
             <EmptyState
+              bubble={false}
               title={
                 wardrobe.isFootwear ? "No footwear yet" : "Your wardrobe is empty"
               }
               text="Add your first item - outfits are made from your clothes automatically."
             >
-              <Button label="Add item" onPress={addItem} />
+              <Button label="Add item" variant="secondary" onPress={addItem} />
             </EmptyState>
           ) : (
             <EmptyState
+              bubble={false}
               title={emptyText}
               text="Try a different search or fewer filters."
             />

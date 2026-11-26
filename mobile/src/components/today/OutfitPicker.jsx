@@ -64,7 +64,7 @@ export const OutfitPicker = ({
     const tagWords = today.pickedTag.toLowerCase();
 
     if (!filteredOutfits.length) {
-      return <EmptyState title={`No ${tagWords} outfits that fit today's weather`} />;
+      return <EmptyState bubble={false} title={`No ${tagWords} outfits that fit today's weather`} />;
     }
 
     // Still a card, so swiping back reaches the last outfit.
@@ -77,14 +77,14 @@ export const OutfitPicker = ({
           noun="outfit"
           fill
         >
-          <EmptyState title={`No more ${tagWords} outfits that fit today's weather`} />
+          <EmptyState bubble={false} title={`No more ${tagWords} outfits that fit today's weather`} />
         </SwipeDeck>
       </View>
     );
   }
 
   if (!outfit) {
-    return <EmptyState title="No outfits saved for today" />;
+    return <EmptyState bubble={false} title="No outfits saved for today" />;
   }
 
   const trendNote = trendNoteText(outfit.trendNote);

@@ -214,6 +214,7 @@ export const OutfitsList = ({ itemFilter, waitForNew, onClearItemFilter }) => {
               <BubbleLoader size={loaderSizes.medium} fill={false} style={styles.spinner} />
             ) : outfits.data?.total === 0 ? (
               <EmptyState
+                bubble={false}
                 title="No outfits yet"
                 text="Outfits are made for you when you add clothes to your Wardrobe - or build one yourself."
               >
@@ -225,6 +226,7 @@ export const OutfitsList = ({ itemFilter, waitForNew, onClearItemFilter }) => {
               </EmptyState>
             ) : (
               <EmptyState
+                bubble={false}
                 title="No outfits found"
                 text="Try a different search or fewer filters."
               />
