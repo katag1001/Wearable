@@ -72,6 +72,35 @@ export default function PlanScreen() {
   // { footwear, outfit, startShoe, onChoose } while Change shoes is open.
   const [shoeChooser, setShoeChooser] = useState(null);
   const [celebrating, setCelebrating] = useState(false);
+  // An outfit started in Build your own but not planned yet.
+  const [unsaved, setUnsaved] = useState(false);
+
+  // Does `action` - after asking first if it would throw away an outfit
+  // that hasn't been planned (another day, Generate, Keep this outfit).
+  // Leaving the tab keeps it, so that never asks.
+  const leaveBuild = (action) => {
+    if (!unsaved) {
+      action();
+      return;
+    }
+
+    showDialog(
+      "Leave without saving?",
+      "This outfit hasn't been added to the day yet, so it will be lost.",
+      [
+        { text: "Back", style: "cancel" },
+        { text: "Leave without saving", style: "destructive", onPress: action },
+      ]
+    );
+  };
+
+  const selectDate = (next) => {
+    if (next !== date) leaveBuild(() => dates.select(next));
+  };
+
+  const changeWay = (next) => {
+    if (next !== way) leaveBuild(() => setWay(next));
+  };
 
   // A new day shows its plan, if it has one (the way to plan stays).
   useEffect(() => {
@@ -150,7 +179,7 @@ export default function PlanScreen() {
     }
 
     return way === "build" ? (
-      <PlanBuilder date={date} onPlanned={planned} />
+      <PlanBuilder date={date} onPlanned={planned} onUnsavedChange={setUnsaved} />
     ) : (
       <PlanGenerator
         date={date}
@@ -197,14 +226,18 @@ export default function PlanScreen() {
         </View>
         }
       >
-        <DateStrip days={dates.days} selected={date} onSelect={dates.select} />
+        <DateStrip days={dates.days} selected={date} onSelect={selectDate} />
 
         {showWays ? (
-          <SegmentedControl options={WAYS_TO_PLAN} value={way} onChange={setWay} />
+          <SegmentedControl options={WAYS_TO_PLAN} value={way} onChange={changeWay} />
         ) : null}
 
         {showWays && changing ? (
-          <Button label="Keep this outfit" variant="text" onPress={() => setChanging(false)} />
+          <Button
+            label="Keep this outfit"
+            variant="text"
+            onPress={() => leaveBuild(() => setChanging(false))}
+          />
         ) : null}
       </TuckUpPanel>
 

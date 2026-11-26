@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import { getErrorMessage } from "../api/errors.js";
 import { changePlanShoe, removePlan } from "../api/plan.js";
+import { forgetPlanSuggestions } from "../plan/suggestionsMemory.js";
 import { usePlanFootwear } from "./usePlanFootwear.js";
 
 /*
@@ -45,6 +46,8 @@ export const usePlanDay = ({ date, plan, weather, onChange }) => {
   const remove = () =>
     run(async () => {
       await removePlan(date);
+      // The outfit can be suggested for nearby days again.
+      forgetPlanSuggestions();
       onChange(null);
     }, "Couldn't remove the plan.");
 

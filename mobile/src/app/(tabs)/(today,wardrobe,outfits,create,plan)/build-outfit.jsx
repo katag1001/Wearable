@@ -31,7 +31,6 @@ import {
   Button,
   Chip,
   ChipRow,
-  EmptyState,
   ImageTile,
   TextField,
 } from "../../../components/ui";
@@ -163,7 +162,9 @@ export default function BuildOutfitScreen() {
           </Animated.View>
           {/* Nothing picked yet: a small hanger in the middle of the space
               left above the open clothes panel. */}
-          {empty && !shownShoe ? (
+          {/* Once the panel's measured, so it never shows in the wrong spot
+              first (centred in the whole space) and jumps. */}
+          {empty && !shownShoe && panelHeight > 0 ? (
             <View
               style={[styles.emptyOutfit, { bottom: hangerBottom }]}
               pointerEvents="none"
@@ -212,13 +213,15 @@ export default function BuildOutfitScreen() {
           {builder.loading ? (
             <BubbleLoader size={loaderSizes.medium} fill={false} style={styles.rowStatus} />
           ) : builder.categoryItems.length === 0 ? (
-            <EmptyState title="No items found" compact style={styles.rowStatus}>
+            // Just the button, a row of tiles tall, so the panel stays the
+            // same height with or without items.
+            <View style={styles.rowStatus}>
               <Button
                 label="Add an item"
                 variant="secondary"
                 onPress={() => router.push("/item/add")}
               />
-            </EmptyState>
+            </View>
           ) : (
             <LoopingRow
               // Starts again on the first item when what's shown changes.
@@ -296,9 +299,10 @@ const styles = StyleSheet.create({
     padding: space.sm + 2,
     borderRadius: radii.tile,
   },
+  // Exactly a tile tall (loading, or nothing in the group).
   rowStatus: {
-    // At least a tile tall; taller for the empty row's Add an item button.
-    minHeight: TILE_SIZE,
+    height: TILE_SIZE,
+    alignItems: "center",
     justifyContent: "center",
   },
 });

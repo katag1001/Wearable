@@ -12,6 +12,7 @@ import {
   itemMatchesSearch,
 } from "../matches/buildOutfit.js";
 import { savePlannedWorn } from "../plan/plannedWorn.js";
+import { forgetPlanSuggestions } from "../plan/suggestionsMemory.js";
 import { clothingGroupsFor, isInGroup } from "../wardrobe/clothingGroups.js";
 import { useUserGender } from "./useUserGender.js";
 
@@ -180,6 +181,8 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
 
     // Today's own plan was worn straight away (core/plan/plannedWorn.js).
     if (plannedWorn) savePlannedWorn(plannedWorn);
+    // Generate's remembered searches may now include it: search again.
+    forgetPlanSuggestions();
   };
 
   const submit = async () => {

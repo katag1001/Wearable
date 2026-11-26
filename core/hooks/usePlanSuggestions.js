@@ -5,6 +5,17 @@ import { planDay, suggestOutfits } from "../api/plan.js";
 import { dayWeatherParams } from "../plan/dayWeather.js";
 import { fetchTagForDay, tagsFor } from "../plan/planOccasions.js";
 import { savePlannedWorn } from "../plan/plannedWorn.js";
+import {
+  forgetPlanSuggestions,
+  hasDayTag,
+  rememberDayTag,
+  rememberIndex,
+  rememberPick,
+  rememberResult,
+  rememberedDayTag,
+  rememberedPick,
+  rememberedResult,
+} from "../plan/suggestionsMemory.js";
 import { usePlanFootwear } from "./usePlanFootwear.js";
 
 /*
@@ -14,52 +25,112 @@ import { usePlanFootwear } from "./usePlanFootwear.js";
  * rejects. "Plan this" plans the outfit on show with its shoe (and
  * favourites it); today itself is worn straight away.
  *
- * Starts "by tag" on the weekday's tag from the weekly preferences.
+ * Starts "by tag" on the weekday's tag from the weekly preferences, or
+ * on the last plan / tag picked this session. Searches already done this
+ * session come straight back (core/plan/suggestionsMemory.js).
  * `weather`: the day's (useDayWeather), `latitude` for its season.
  */
-export const usePlanSuggestions = ({ date, weather, latitude }) => {
-  const [chooseBy, setChooseBy] = useState("tag");
-  // The tag, or the plan's name; null until picked.
-  const [choice, setChoice] = useState(null);
-  const dayTag = useRef(null);
+// One search: the day, its weather and the tags.
+const keyFor = (date, weather, tags) =>
+  [date, weather?.min, weather?.max, weather?.code, tags.join("|")].join("~");
 
-  const [outfits, setOutfits] = useState([]);
-  const [index, setIndex] = useState(0);
-  const [loading, setLoading] = useState(false);
+export const usePlanSuggestions = ({ date, weather, latitude }) => {
+  // Picks up where Generate was left (core/plan/suggestionsMemory.js).
+  const [initial] = useState(() => {
+    const pick = rememberedPick();
+    const choice = pick?.choice ?? rememberedDayTag(date);
+    const chooseBy = pick?.chooseBy ?? "tag";
+    const key = keyFor(date, weather, tagsFor(chooseBy, choice));
+
+    return {
+      chooseBy,
+      choice,
+      tagKnown: hasDayTag(date) || Boolean(pick?.choice),
+      key,
+      result: rememberedResult(key),
+    };
+  });
+
+  const [chooseBy, setChooseBy] = useState(initial.chooseBy);
+  // The tag, or the plan's name; null until picked.
+  const [choice, setChoice] = useState(initial.choice);
+  const dayTag = useRef(rememberedDayTag(date));
+
+  const [outfits, setOutfits] = useState(initial.result?.outfits ?? []);
+  const [index, setIndex] = useState(initial.result?.index ?? 0);
   const [error, setError] = useState(null);
   const [planning, setPlanning] = useState(false);
 
+  // Whether the day's own tag has come back at least once (until then
+  // there's no choice yet - but nothing to "pick" either).
+  const [tagKnown, setTagKnown] = useState(initial.tagKnown);
+  // The request whose outfits are in `outfits` (or that needed none).
+  const [doneKey, setDoneKey] = useState(initial.result ? initial.key : null);
+
   const tags = tagsFor(chooseBy, choice);
   const tagsKey = tags.join("|");
+  const requestKey = keyFor(date, weather, tags);
 
   useEffect(() => {
-    let cancelled = false;
-
-    fetchTagForDay(date).then((tag) => {
-      if (cancelled) return;
+    if (hasDayTag(date)) {
+      const tag = rememberedDayTag(date);
 
       dayTag.current = tag;
       setChoice((prev) => prev ?? tag);
-    });
+      setTagKnown(true);
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    fetchTagForDay(date)
+      .then((tag) => {
+        rememberDayTag(date, tag);
+        if (cancelled) return;
+
+        dayTag.current = tag;
+        setChoice((prev) => prev ?? tag);
+      })
+      .catch((err) => console.error("Failed to load the day's tag:", err))
+      .finally(() => {
+        if (!cancelled) setTagKnown(true);
+      });
 
     return () => {
       cancelled = true;
     };
   }, [date]);
 
+  // The pick carries over to the next visit.
+  useEffect(() => {
+    if (choice) rememberPick(chooseBy, choice);
+  }, [chooseBy, choice]);
+
   useEffect(() => {
     if (!weather || !tags.length) {
       setOutfits([]);
-      return;
+      setDoneKey(requestKey);
+      return undefined;
+    }
+
+    // Already searched this session: straight back to it, no loading.
+    const remembered = rememberedResult(requestKey);
+
+    if (remembered) {
+      setOutfits(remembered.outfits);
+      setIndex(remembered.index);
+      setDoneKey(requestKey);
+      setError(null);
+      return undefined;
     }
 
     let cancelled = false;
 
-    setLoading(true);
     setError(null);
 
     suggestOutfits({ date, ...dayWeatherParams(date, weather, latitude), tags })
       .then((found) => {
+        rememberResult(requestKey, found);
         if (cancelled) return;
 
         setOutfits(found);
@@ -70,7 +141,7 @@ export const usePlanSuggestions = ({ date, weather, latitude }) => {
         if (!cancelled) setError("Couldn't load outfits for this day.");
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setDoneKey(requestKey);
       });
 
     return () => {
@@ -79,6 +150,16 @@ export const usePlanSuggestions = ({ date, weather, latitude }) => {
     // The weather's numbers, not the object.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, weather?.min, weather?.max, weather?.code, tagsKey]);
+
+  // Where the user has swiped to, for coming back.
+  useEffect(() => {
+    if (doneKey) rememberIndex(doneKey, index);
+  }, [doneKey, index]);
+
+  // Loading until the day's tag is known and the outfits for exactly this
+  // day, weather and choice are in - so there's no moment in between that
+  // reads as "pick a plan" or "no outfits".
+  const loading = !tagKnown || doneKey !== requestKey;
 
   const footwear = usePlanFootwear({ outfits, weather, tags });
 
@@ -123,6 +204,8 @@ export const usePlanSuggestions = ({ date, weather, latitude }) => {
       });
 
       if (plannedWorn) savePlannedWorn(plannedWorn);
+      // Planned outfits are left out of nearby days: search again.
+      forgetPlanSuggestions();
 
       return true;
     } catch (err) {

@@ -26,7 +26,8 @@ const styles = StyleSheet.create({
     height: SIZE,
     borderRadius: radii.pill,
     backgroundColor: surface.white,
-    boxShadow: shadows.soft,
+    // No shadow when ticked: on a bubble this small the soft drop shadow
+    // showed as a stray circle under it.
     alignItems: "center",
     justifyContent: "center",
   },

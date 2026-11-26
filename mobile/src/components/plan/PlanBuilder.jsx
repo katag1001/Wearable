@@ -1,11 +1,11 @@
 // Build your own, on the Plan tab - laid out as Build outfit: the outfit
 // being built fills the space (tap an item to take it out), with the
-// heart in its corner to plan it; underneath, a pull-up panel (drag it
+// + in its corner to plan it (as Build outfit's save); underneath, a pull-up panel (drag it
 // down to see the outfit bigger - the outfit scales with it) with the
 // clothing group chips (Shirts, Tops, ... - as in the wardrobe), a search, and
 // those clothes in one row that scrolls sideways and loops round - tap to
 // add or remove. The Shoes chip takes one pair, which becomes the plan's
-// shoe. The heart makes the outfit (or finds the one already built from
+// shoe. The + makes the outfit (or finds the one already built from
 // these clothes), favourites it and plans it for `date`, then
 // `onPlanned()`. Picking another day empties it. Fills the space it's
 // given. Logic: useCreateMatch (as Build outfit).
@@ -19,18 +19,19 @@ import { SHOES_CATEGORY, useCreateMatch } from "@core/hooks/useCreateMatch.js";
 import { photoSource } from "@core/images/photoSource.js";
 
 import { iconSizes, ink, loaderSizes, radii, space } from "../../theme/soft";
-import { Button, Chip, ChipRow, EmptyState, ImageTile, TextField } from "../ui";
+import { Button, Chip, ChipRow, ImageTile, TextField } from "../ui";
 import { markOutfitsChanged } from "../outfits/outfitsChanged";
-import { BubbleLoader, LoopingRow, PULL_UP_PEEK, PullUpPanel } from "../soft";
+import { BubbleLoader, IconButton, LoopingRow, PULL_UP_PEEK, PullUpPanel } from "../soft";
 import { showDialog } from "../soft/Dialog";
-import { ActionButton } from "../today/ActionButton";
 import { OutfitImages } from "../today/OutfitImages";
 import { useOutfitFollowsPanel } from "../today/useOutfitFollowsPanel";
 
 const TILE_SIZE = 96;
 const TILE_GAP = space.xs;
 
-export const PlanBuilder = ({ date, onPlanned }) => {
+// `onUnsavedChange(bool)`: whether there's an outfit started but not
+// planned yet (the page asks before throwing it away).
+export const PlanBuilder = ({ date, onPlanned, onUnsavedChange }) => {
   const builder = useCreateMatch({ planDate: date });
   const { result, selectedItems, selectedShoes } = builder;
   const shownShoe = selectedShoes[0] ?? null;
@@ -48,6 +49,20 @@ export const PlanBuilder = ({ date, onPlanned }) => {
   };
   const categoryOf = (item) =>
     selectedItems.find((selected) => selected.item._id === item._id)?.category;
+
+  const started = selectedItems.length > 0 || selectedShoes.length > 0;
+
+  useEffect(() => {
+    onUnsavedChange?.(started);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started]);
+
+  // Gone (switched to Generate, or a plan on show): nothing left unsaved.
+  useEffect(
+    () => () => onUnsavedChange?.(false),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   // A new day starts empty.
   useEffect(() => {
@@ -100,7 +115,9 @@ export const PlanBuilder = ({ date, onPlanned }) => {
               itemLabel={(item) => `Remove ${item.name || "item"}`}
             />
           </Animated.View>
-          {empty && !shownShoe ? (
+          {/* Once the panel's measured, so it never shows in the wrong spot
+              first (centred in the whole space) and jumps. */}
+          {empty && !shownShoe && panelHeight > 0 ? (
             <View style={[styles.emptyOutfit, { bottom: hangerBottom }]} pointerEvents="none">
               <MaterialCommunityIcons
                 name="hanger"
@@ -112,19 +129,20 @@ export const PlanBuilder = ({ date, onPlanned }) => {
           ) : null}
         </View>
 
-        {/* Top right, clear of the panel. */}
-        {!empty ? (
-          <View style={styles.plan}>
-            <ActionButton
-              icon="heart-outline"
-              iconSet={MaterialCommunityIcons}
+        {/* Top right, clear of the panel: a plain +, as Build outfit's,
+            faded until the outfit has an item; the bubble while it saves. */}
+        <View style={styles.plan}>
+          {builder.submitting ? (
+            <BubbleLoader size={iconSizes.regular} fill={false} />
+          ) : (
+            <IconButton
+              icon="plus"
               label="Plan this outfit"
               onPress={builder.submit}
-              loading={builder.submitting}
-              small
+              disabled={empty}
             />
-          </View>
-        ) : null}
+          )}
+        </View>
       </View>
 
       {/* Drag its top down to see the outfit bigger. */}
@@ -160,13 +178,15 @@ export const PlanBuilder = ({ date, onPlanned }) => {
           {builder.loading ? (
             <BubbleLoader size={loaderSizes.medium} fill={false} style={styles.rowStatus} />
           ) : builder.categoryItems.length === 0 ? (
-            <EmptyState title="No items found" compact style={styles.rowStatus}>
+            // Just the button, a row of tiles tall, so the panel stays the
+            // same height with or without items.
+            <View style={styles.rowStatus}>
               <Button
                 label="Add an item"
                 variant="secondary"
                 onPress={() => router.push("/item/add")}
               />
-            </EmptyState>
+            </View>
           ) : (
             <LoopingRow
               // Starts again on the first item when what's shown changes.
@@ -243,8 +263,10 @@ const styles = StyleSheet.create({
     padding: space.sm + 2,
     borderRadius: radii.tile,
   },
+  // Exactly a tile tall (loading, or nothing in the group).
   rowStatus: {
-    minHeight: TILE_SIZE,
+    height: TILE_SIZE,
+    alignItems: "center",
     justifyContent: "center",
   },
 });
