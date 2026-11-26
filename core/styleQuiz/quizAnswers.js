@@ -2,18 +2,16 @@
 //
 // Turns the quiz answers into the preferences saved with PUT /preferences.
 
-import { layeringOptions, smartCasualOption } from "../constants/pairingQuestions.js";
+import { layeringOptions } from "../constants/pairingQuestions.js";
 import { asksPairingQuestions } from "./quizSteps.js";
 
 // The quiz's pairing answers. Layering, once answered: ticked → yes, not
-// ticked → no. Smart and casual: "yes" / "no" once answered, nothing when
-// it was skipped (null).
-export const buildPairingAnswers = ({ layeredTops, layeringAnswered, smartCasual = null }) => ({
+// ticked → no.
+export const buildPairingAnswers = ({ layeredTops, layeringAnswered }) => ({
   ...(layeringAnswered &&
     Object.fromEntries(
       layeringOptions.map(({ key }) => [key, layeredTops.includes(key) ? "yes" : "no"])
     )),
-  ...(smartCasual && { [smartCasualOption.key]: smartCasual }),
 });
 
 // `colourLevel` and `patternLevel` are 1-5 (Preferences.colour and
@@ -23,7 +21,7 @@ export const buildQuizPreferences = ({
   gender,
   colourLevel,
   patternLevel,
-  smartCasual,
+  formalityMixing,
   favouriteColourFamilies,
   layeredTops,
   layeringAnswered,
@@ -35,6 +33,8 @@ export const buildQuizPreferences = ({
   gender,
   colour: colourLevel,
   pattern: patternLevel,
+  // Mixing smart and casual, 1-5 (Preferences.formalityMixing).
+  formalityMixing,
   favouriteColourFamilies,
   seasonality,
   temperature,
@@ -42,7 +42,7 @@ export const buildQuizPreferences = ({
   ...(trends !== undefined && { trends }),
   // Only sent for genders that were asked the pairing questions.
   ...(asksPairingQuestions(gender) && {
-    pairingAnswers: buildPairingAnswers({ layeredTops, layeringAnswered, smartCasual }),
+    pairingAnswers: buildPairingAnswers({ layeredTops, layeringAnswered }),
   }),
   // Only the days picked, so retaking the quiz never clears a day
   // already set on the Weekly Preferences page.

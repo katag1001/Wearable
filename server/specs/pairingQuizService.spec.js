@@ -84,12 +84,6 @@ test("sometimes keeps every pair at its baseline", () => {
   adjustments.forEach((entry) => assert.equal(entry.adjustment, 0));
 });
 
-test("an OFF answer takes the pair score down to 0", () => {
-  const adjustments = pairingAdjustments({ smartAndCasual: "no" }, "woman", woman);
-
-  assert.equal(scoreAfter(adjustments, "Hoodie/sweatshirt", "Tailored blazer"), 0);
-});
-
 test("pairs the matrix doesn't allow are skipped", () => {
   // Denim shirt + Croptop is null in the woman matrix.
   const adjustments = pairingAdjustments({ shirtsOverTops: "yes" }, "woman", woman);

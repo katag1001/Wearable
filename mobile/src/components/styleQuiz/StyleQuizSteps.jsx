@@ -11,10 +11,9 @@ import { StyleSheet, Text, View } from "react-native";
 import { layeringQuestion } from "@core/constants/pairingQuestions.js";
 import {
   coloursQuestion,
+  formalityMixingQuestion,
   genderQuestionOptions,
   seasonalityQuestion,
-  smartCasualAnswers,
-  smartCasualQuestion,
   styleGridQuestion,
   temperatureQuestion,
   trendsQuestion,
@@ -37,7 +36,7 @@ const STEP_TITLES = {
   gender: {},
   temperature: {},
   style: {},
-  smartCasual: {},
+  formalityMixing: {},
   seasonality: {},
   trends: {},
   // The optional steps show their subtitle themselves, on one line with
@@ -120,28 +119,22 @@ export const StyleQuizSteps = ({ quiz, edges, pageTitle, onBack, children }) => 
         </>
       )}
 
-      {quiz.step === "smartCasual" && (
+      {quiz.step === "formalityMixing" && (
         <>
           <View style={styles.questionSpace}>
-            <Text style={styles.centredQuestion}>{smartCasualQuestion.title}</Text>
-            <RetakeSkip quiz={quiz} onSkip={quiz.skipSmartCasual} />
+            <Text style={styles.centredQuestion}>{formalityMixingQuestion.title}</Text>
+            <Text style={styles.centredHint}>{formalityMixingQuestion.hint}</Text>
+            <RetakeSkip quiz={quiz} onSkip={quiz.skipFormalityMixing} />
           </View>
-          <View style={styles.centredAnswers}>
-            {smartCasualAnswers.map((answer) => (
-              <ChoiceCard
-                key={answer.value}
-                label={answer.label}
-                selected={quiz.smartCasual === answer.value}
-                onPress={() => quiz.chooseSmartCasual(answer.value)}
-              />
-            ))}
-          </View>
-          <View style={styles.questionSpace} />
-          <QuizActions
-            onBack={quiz.goBack}
-            onNext={quiz.goToNextStep}
-            nextDisabled={!quiz.smartCasual}
+          <PointScale
+            question={formalityMixingQuestion}
+            smooth
+            run={scaleRun}
+            value={quiz.formalityMixing}
+            onChange={quiz.setFormalityMixing}
           />
+          <View style={styles.questionSpace} />
+          <QuizActions onBack={quiz.goBack} onNext={quiz.goToNextStep} />
         </>
       )}
 

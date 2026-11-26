@@ -674,13 +674,14 @@ exports.createMatch = async (req, res) => {
     // Manual outfits are never rejected - describeOutfit only computes
     // descriptive fields here (temperature, tags, role counts, etc.),
     // it never validates compatibility/colour/pattern.
-    const { temperature, gender, colour } = await getUserMatchingPreferences(userId);
+    const { temperature, gender, colour, formalityMixing } = await getUserMatchingPreferences(userId);
 
     const described = describeOutfit(clothes, {
       isUserMade: true,
       temperaturePreference: temperature,
       gender,
       colorRules: getColorRules(colour),
+      formalityMixing,
     });
 
     // Only the checked clothes come from the request (in `described`).
@@ -1514,6 +1515,7 @@ exports.updatePreferences = async (req, res) => {
       gender,
       colour,
       pattern,
+      formalityMixing,
       temperature,
       seasonality,
       trends,
@@ -1550,6 +1552,7 @@ exports.updatePreferences = async (req, res) => {
       gender,
       colour,
       pattern,
+      formalityMixing,
       temperature,
       seasonality,
       trends,
@@ -1588,6 +1591,7 @@ exports.updatePreferences = async (req, res) => {
           gender,
           colour,
           pattern,
+          formalityMixing,
           temperature,
           seasonality,
           trends,

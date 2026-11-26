@@ -389,8 +389,10 @@ sits at the bottom of every page:
    its box keeps the same height, so the grid never moves. Nothing is
    picked at first and Next waits for a square; a retake starts on the
    saved one.
-4. **"Do you like mixing smart and casual?"** (`woman` and `unisex`
-   only): Yes / No, one must be picked. A pairing answer (2.6).
+4. **"How much do you like mixing smart and casual?"** (everyone, since
+   2026-11-26): a 1-5 scale, "Keep it matched" to "Love high-low"
+   (starts at 3). Saved as `formalityMixing` - the high-low rules and
+   which occasions count (3.14).
    - **"Which colours do you love?"** (`ColoursStep.jsx`, both apps):
      the 8 colour families as pie charts (`ColourFamilyPicker`), pick up
      to 3, with Skip under the question (saves none). Saved as
@@ -436,8 +438,8 @@ quiz** - the same screens (`StyleQuizSteps.jsx`) minus the weekly step
 answers (`useStyleQuiz({ retake: true, saved })`) and every step has a
 Skip that keeps the saved answer, so Skip and Next do the same on the
 steps that start filled in (the colour and pattern sliders start on the
-saved levels). Smart and casual and layering aren't stored, so they start
-blank, and skipping them sends nothing for them. Nothing is saved until
+saved levels). Layering isn't stored, so it starts blank, and skipping it
+sends nothing for it. Nothing is saved until
 Finish. Leaving before then asks first,
 and finishing with a new gender warns that every outfit is rebuilt and
 the learned pairings reset. What the save then does to the outfits: 2.7.
@@ -461,6 +463,7 @@ mobile app carries the rebuild out.
 | `colour` | 1-5 | Which palettes are used, the colour caps, the bright-piece rule and the colour score (3.6, 3.10) | `getColorRules`, `colourLevelService.js` |
 | `favouriteColourFamilies` | up to 3 colour family ids | Outfits in them get +4 on Today (7.1). Unknown ids and any past 3 are dropped on save (`cleanFavouriteColourFamilies`) | `fitsFavouriteColours` |
 | `pattern` | 1-5 | The pattern rules (3.7) and the pattern echo (3.10). Missing → 3. | `patternLevelService.js` |
+| `formalityMixing` | 1-5 | Which high-low mixes automatic outfits may use, never-rules aside, and from 3 whether "possible" occasions count (3.14). Missing → 3. | `highLowService.js`, `helpers.js` |
 | `temperature` | cold / normal / hot | Shifts every new match's temperature range ±2° | `temperature-ranges.md` |
 | `pairingAnswers` (quiz only, not stored) | question key → yes / sometimes / no | Sets the starting personal adjustment of the question's pairs (2.6) | `pairingQuizService.js` |
 | `monday` … `sunday` | a tag name | That day's tag is used to put matching outfits first on the Today page | `server/services/todayRankingService.js` |
@@ -476,6 +479,7 @@ the single place the server reads these:
 - pattern missing or unknown → level 3 (`DEFAULT_PATTERN_LEVEL`); an old
   min / mid / max reads as 1 / 3 / 5
 - temperature missing → treated as 3 (neutral, no shift)
+- formalityMixing missing or unknown → level 3 (`DEFAULT_FORMALITY_MIXING`)
 
 `getBaselineMatrix(gender)` falls back to the **unisex** matrix for an
 unknown gender.
@@ -499,7 +503,6 @@ points **yes** and **no** add to its pairs' baseline (limited to 0-100).
 | | | Short t-shirt × Winter, Work, Casual dress | +5 | −5 |
 | `shirtsUnderDresses` | shirt-under-dress | Buttondown, Denim, Linen shirt × Work dress | +10 | −10 |
 | `linenWithSummerDresses` | shirt-summerdress | Linen shirt × Summer dress, Strappy summer dress | +10 | −10 |
-| `smartAndCasual` | (its own quiz step, no picture) | Hoodie × Blazer, Trench coat, the skirts; Blazer, Trench coat × Sweatpants, Leggings; Cargo pants × Fancy top, Fancy blouse, Blazer | +10 | OFF |
 
 Pairs the matrix doesn't allow (`null`) are skipped, so an answer never
 changes compatibility - e.g. Denim shirt × Croptop.
@@ -510,9 +513,9 @@ in `core/styleQuiz/quizAnswers.js`):
 - **Layering** ("Do you like to layer tops? Tick any that apply.", five
   pictures). Next sends all five: ticked → `yes`, not ticked → `no`.
   Skip sends none of them, so those pairs keep their baseline.
-- **Smart and casual.** Picked → `yes`. Not picked → nothing sent.
 
-Style Preferences asks all seven as Yes / Sometimes / No ("Do you
+(The smart-and-casual question was replaced on 2026-11-26 by the 1-5
+`formalityMixing` scale, 3.14.) Style Preferences asks them as Yes / Sometimes / No ("Do you
 like...").
 
 The quiz sends the answers with `PUT /preferences` as `pairingAnswers`.
@@ -546,6 +549,7 @@ empty answer and the default) changes nothing:
 |---|---|
 | Gender (alone or with anything) | Every outfit rebuilt; learned pair scores wiped (2.3) |
 | Colour level | Every outfit rebuilt |
+| Mixing smart and casual (`formalityMixing`) | Every outfit rebuilt (the high-low rules and the occasions that count both change) |
 | Pattern level | Only outfits with a patterned item; the patterned items are matched again |
 | Pairing answers | Only pairs whose **quiz part** changes (6.2); outfits with an item of those subtypes rebuilt |
 | Temperature | Nothing rebuilt - every unprotected outfit's range and season flags worked out again in place |
@@ -929,6 +933,13 @@ never matches automatically. The saved outfit gets exactly the tags every
 item has (`computeMatchTags`). For example, `Work, Everyday` + `Everyday`
 matches with tags `Everyday`, while `Work` + `Party` doesn't match.
 
+Since 2026-11-26 the photo analysis grades each occasion **typical**
+(the item's `tags`), **possible** (`possibleTags`) or no. At
+`formalityMixing` 3+ (`POSSIBLE_TAGS_FROM`) an item's possible occasions
+count as well as its typical ones. An outfit with a high-low combination
+the person's level unlocks also gets that combination's occasions, even
+when its pieces share none (3.14).
+
 Outers only count if their subtype is in `TAGGED_OUTERS`
 (`server/constants/outerTags.js`: blazers, shacket, fleece, denim and
 leather jacket, poncho). These count exactly like a top. Every other outer
@@ -1157,6 +1168,40 @@ search, 4.4, and again in `validateOutfit`):
 +5, + low rise -5; long top + low/mid rise trousers +5; cropped top +
 midi/maxi skirt +5; long top + midi/maxi skirt -5; cropped jacket + wide
 trousers or a midi/maxi skirt or dress +5; long coat over a cropped top -5.
+
+### 3.14 High-low mixing (formality)
+
+`server/services/highLowService.js`, lists and levels in
+`server/constants/highLow.js`. Agreed 2026-11-26 after testing on batches
+11-14 and 3. **Automatic outfits only**: outfits people build themselves
+are never blocked or warned about.
+
+- **The preference**: `formalityMixing`, 1 Always matched · 2 Mostly
+  matched · 3 Some mixing · 4 Mix often · 5 Love high-low.
+- **Never-rules** (whatever the level): a dress shirt with a t-shirt, a
+  shirt and a t-shirt under a blazer, a hoodie with a fleece, a dress shirt
+  with sportswear, a hoodie or sweatshirt with a dress shirt, a dress shirt
+  with light or relaxed jeans, evening wear with sportswear; men: a graphic
+  hoodie under a blazer, joggers with a blazer; women: a puffer over an
+  occasion dress, a dressy top with leggings or joggers.
+- **Combinations** (`COMBOS`), each made only from its level and adding
+  its occasions: e.g. blazer + dark slim jeans 2, blazer + light or
+  relaxed jeans 4, plain tee under a blazer 2, hoodie under a blazer 4
+  (women 3), hoodie under a wool coat 2, tailored trousers + hoodie 3,
+  puffer over tailoring 5, satin skirt + jumper 2, sequins in the daytime
+  3, blazer + plain leggings 4 (gym leggings 5), blazer + joggers 5
+  (women), dressy top + jeans and leather jacket over a dress for everyone.
+  Jeans count as "dark slim" by cut (slim, skinny, straight, tapered) and
+  wash (Dark Blue, Navy, Black, Grey).
+- **Where it's checked**: `isStillViable` in the search (every rule
+  depends only on which pieces are in, so it only gets stricter as pieces
+  are added) and `isValidAutoOutfit` when outfits are refreshed.
+- **Dress shirt** (men only): a separate type from Buttondown shirt (now
+  the casual shirt) - smooth crisp fabric, stiff collar, made to be tucked
+  in. Matched like a Buttondown shirt; the never-rules keep it away from
+  t-shirts, hoodies, sportswear and light or relaxed jeans.
+
+A new `formalityMixing` rebuilds every outfit (2.7).
 
 ## Part 4 - Automatic matching (`processMatches`)
 

@@ -67,13 +67,13 @@ function countRoles(items) {
 // whose seasons count towards the season flags.
 function describeOutfit(
   items,
-  { isUserMade, temperaturePreference = null, gender = null, colorRules = getColorRules(null) }
+  { isUserMade, temperaturePreference = null, gender = null, colorRules = getColorRules(null), formalityMixing = null }
 ) {
   const { min_temp, max_temp } = computePresetTemperatureRange(items, temperaturePreference);
 
   // An automatic outfit needs an occasion tag in common - after the tag
   // requirements, which can only be judged on the finished outfit.
-  if (!isUserMade && computeMatchTags(items, gender).length === 0) {
+  if (!isUserMade && computeMatchTags(items, gender, formalityMixing).length === 0) {
     return null;
   }
 
@@ -88,7 +88,7 @@ function describeOutfit(
   });
   // Every item's pattern (an item saved before pattern existed counts as Plain).
   const patterns = [...new Set(items.map((item) => item.pattern || PLAIN))];
-  const tags = computeMatchTags(items, gender);
+  const tags = computeMatchTags(items, gender, formalityMixing);
 
   return {
     clothes: items.map((item) => item._id),

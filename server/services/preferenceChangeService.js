@@ -8,6 +8,8 @@
 //
 //   gender           -> every outfit is rebuilt (allItems)
 //   colour level     -> every outfit is rebuilt (allItems)
+//   formality mixing -> every outfit is rebuilt (allItems): the high-low
+//                       rules and which occasions count both change
 //   pattern level    -> only outfits with a patterned item are rebuilt
 //   pairing answers  -> only outfits with an item of a subtype in a pair
 //                       whose quiz part changed are rebuilt
@@ -21,6 +23,7 @@
 
 const { ROLES } = require("../constants/outfitShapes.js");
 const { resolvePatternLevel } = require("./patternLevelService.js");
+const { resolveFormalityMixing } = require("./highLowService.js");
 const { DEFAULT_SEASONALITY } = require("../constants/seasonality.js");
 const { DEFAULT_TRENDS_LEVEL } = require("../constants/trends.js");
 const { getColorRules } = require("../utils/colorPalettes.js");
@@ -38,6 +41,7 @@ const resolved = (preferences = {}) => ({
   gender: preferences.gender || DEFAULT_GENDER,
   colour: getColorRules(preferences.colour).level,
   pattern: resolvePatternLevel(preferences.pattern),
+  formalityMixing: resolveFormalityMixing(preferences.formalityMixing),
   temperatureShift: preferenceShiftOf(preferences.temperature),
   favouriteColourFamilies: [...(preferences.favouriteColourFamilies || [])].sort().join(","),
   seasonality: preferences.seasonality || DEFAULT_SEASONALITY,
@@ -73,7 +77,7 @@ function planPreferenceChange(before, after, { changedPairs = [] } = {}) {
 
   let rebuild = null;
 
-  if (changed("gender") || changed("colour")) {
+  if (changed("gender") || changed("colour") || changed("formalityMixing")) {
     rebuild = { allItems: true };
   } else if (changed("pattern") || changedPairs.length) {
     rebuild = {

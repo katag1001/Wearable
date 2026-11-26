@@ -197,6 +197,9 @@ subtype: { type: String, required: true },
 
 lastWornDate: { type: Date, default: null },
 tags: { type: [String], required: false },
+// Occasions the photo analysis graded "possible" (tags are its "typical"
+// ones) - they count for people who mix more (services/occasionTagService.js).
+possibleTags: { type: [String], default: [] },
 
 timesWorn: { type: Number, default: 0 },
 timesWornThisYear: { type: Number, default: 0 },
@@ -339,6 +342,10 @@ const preferencesSchema = new mongoose.Schema({
   // How much pattern they like: 1 (mostly plain) to 5 (lots) - picks the
   // pattern rules (constants/patternRules.js).
   pattern: { type: Number, min: 1, max: 5, default: null },
+  // How much they mix smart and casual: 1 (always matched) to 5 (love
+  // high-low) - the high-low rules for automatic outfits and which occasions
+  // count (constants/highLow.js). null = DEFAULT_FORMALITY_MIXING.
+  formalityMixing: { type: Number, min: 1, max: 5, default: null },
   // 1 (always too cold) to 5 (always too hot) - shifts every saved outfit
   // temperature range (TEMPERATURE_PREFERENCE_SHIFT).
   temperature: { type: Number, min: 1, max: 5, default: null },

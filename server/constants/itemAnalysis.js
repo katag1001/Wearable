@@ -10,7 +10,11 @@ const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 // Saved on every analysed item, so answers from different prompt wordings
 // can be told apart later. Bump it whenever the prompt or schema changes.
-const PROMPT_VERSION = "v12";
+const PROMPT_VERSION = "v14";
+
+// How well a piece suits each occasion (the answer's `occasions`): typical
+// ones become its tags, possible ones its possibleTags.
+const OCCASION_GRADES = ["typical", "possible", "no"];
 
 // How much the model thinks before answering ("MINIMAL", "LOW", "MEDIUM",
 // "HIGH"). More is slower and costs more.
@@ -41,6 +45,7 @@ const MAX_COLOURS = 3;
 module.exports = {
   DEFAULT_MODEL,
   PROMPT_VERSION,
+  OCCASION_GRADES,
   THINKING_LEVEL,
   DAILY_ANALYSIS_LIMIT,
   IMAGE_MAX_SIZE,

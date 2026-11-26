@@ -142,6 +142,21 @@ const typeOptionsByGender = {
     {
       "type": "top",
       "category": "Shirts/Blouses",
+      "name": "Dress shirt",
+      "tags": [
+        "Smart casual",
+        "Business casual",
+        "Formal office",
+        "Restaurant dinner",
+        "Date night",
+        "Cocktail party",
+        "Wedding guest",
+        "Formal / black tie"
+      ]
+    },
+    {
+      "type": "top",
+      "category": "Shirts/Blouses",
       "name": "Oversized shirt",
       "tags": [
         "Elevated everyday",

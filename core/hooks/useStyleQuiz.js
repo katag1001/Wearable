@@ -5,6 +5,7 @@ import { getErrorMessage } from "../api/errors.js";
 import { emptyWeeklyTags } from "../constants/weekDays.js";
 import { layeringOptions } from "../constants/pairingQuestions.js";
 import {
+  DEFAULT_FORMALITY_MIXING_ANSWER,
   DEFAULT_SEASONALITY_ANSWER,
   DEFAULT_TEMPERATURE_ANSWER,
   DEFAULT_TRENDS_ANSWER,
@@ -16,8 +17,8 @@ import { getQuizSteps } from "../styleQuiz/quizSteps.js";
 
 /*
  * The style quiz a new user takes: gender → temperature (1-5) → the style
- * grid (colour and pattern, 1-5 each) → mixing smart and casual (yes / no,
- * some genders only) → favourite colour families (up to 3, optional) →
+ * grid (colour and pattern, 1-5 each) → mixing smart and casual (1-5) →
+ * favourite colour families (up to 3, optional) →
  * layering (some genders only) → weekly tags → seasonality (1-5) → trends
  * (1-5, optional), whose Finish (or Skip) saves everything. `onComplete`
  * runs once the answers are saved, with the server's answer (its
@@ -26,8 +27,8 @@ import { getQuizSteps } from "../styleQuiz/quizSteps.js";
  * `retake`: Style Preferences' retake, starting from the `saved`
  * preferences. There's no weekly step, and every step can be skipped -
  * Skip keeps the saved answer, so it's the same as Next on the steps that
- * start filled in. Smart and casual and layering aren't saved, so they
- * start blank, and skipping them keeps what's saved too. Finish with a
+ * start filled in. Layering isn't saved, so it starts blank, and skipping
+ * it keeps what's saved too. Finish with a
  * new gender asks `confirmGenderChange` (resolves true to go ahead) first.
  */
 export const useStyleQuiz = ({
@@ -50,8 +51,9 @@ export const useStyleQuiz = ({
   const [favouriteColourFamilies, setFavouriteColourFamilies] = useState(
     start.favouriteColourFamilies ?? []
   );
-  // "yes" / "no", or null until answered.
-  const [smartCasual, setSmartCasual] = useState(null);
+  const [formalityMixing, setFormalityMixing] = useState(
+    start.formalityMixing ?? DEFAULT_FORMALITY_MIXING_ANSWER
+  );
   const [layeredTops, setLayeredTops] = useState([]);
   const [layeringAnswered, setLayeringAnswered] = useState(false);
   const [weeklyTags, setWeeklyTags] = useState(emptyWeeklyTags);
@@ -77,28 +79,18 @@ export const useStyleQuiz = ({
 
   /* -------------------- Gender -------------------- */
 
-  // Picking selects; Next moves on. Smart and casual is only asked for
-  // some genders, so a new gender drops its answer.
+  // Picking selects; Next moves on.
   const chooseGender = (value) => {
-    if (value !== gender) {
-      setSmartCasual(null);
-    }
-
     setGender(value);
     setError("");
   };
 
-  /* -------------------- Style grid, smart and casual -------------------- */
+  /* -------------------- Style grid -------------------- */
 
   // One square picks both levels.
   const chooseStyle = (colour, pattern) => {
     setColourLevel(colour);
     setPatternLevel(pattern);
-    setError("");
-  };
-
-  const chooseSmartCasual = (value) => {
-    setSmartCasual(value);
     setError("");
   };
 
@@ -169,10 +161,8 @@ export const useStyleQuiz = ({
     goToNextStep();
   };
 
-  // Not saved, so skipping sends nothing and keeps the effect of any
-  // earlier answer.
-  const skipSmartCasual = () => {
-    setSmartCasual(null);
+  const skipFormalityMixing = () => {
+    setFormalityMixing(start.formalityMixing ?? DEFAULT_FORMALITY_MIXING_ANSWER);
     goToNextStep();
   };
 
@@ -199,7 +189,7 @@ export const useStyleQuiz = ({
           gender,
           colourLevel,
           patternLevel,
-          smartCasual,
+          formalityMixing,
           favouriteColourFamilies,
           layeredTops,
           layeringAnswered,
@@ -233,7 +223,7 @@ export const useStyleQuiz = ({
     skipGender,
     skipTemperature,
     skipStyle,
-    skipSmartCasual,
+    skipFormalityMixing,
     skipSeasonality,
 
     gender,
@@ -243,8 +233,8 @@ export const useStyleQuiz = ({
     patternLevel,
     chooseStyle,
 
-    smartCasual,
-    chooseSmartCasual,
+    formalityMixing,
+    setFormalityMixing,
 
     colourFamilies,
     favouriteColourFamilies,

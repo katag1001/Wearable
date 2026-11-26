@@ -35,6 +35,7 @@ function planTemperatureRefresh(matches, itemsById, context) {
       temperaturePreference: context.temperaturePreference,
       gender: context.gender,
       colorRules: context.colorRules,
+      formalityMixing: context.formalityMixing,
     });
 
     const fields = {};
@@ -55,7 +56,7 @@ function planTemperatureRefresh(matches, itemsById, context) {
 
 // `preferences`: the saved preferences after the change ({ gender, colour,
 // temperature }). Returns how many outfits changed.
-async function refreshOutfitTemperatures(userId, { gender, colour, temperature }) {
+async function refreshOutfitTemperatures(userId, { gender, colour, temperature, formalityMixing = null }) {
   const [matches, clothes] = await Promise.all([
     Match.find({ userId, ...UNPROTECTED_MATCH_FILTER })
       .select(["clothes", ...REFRESHED_FIELDS].join(" "))
@@ -64,7 +65,7 @@ async function refreshOutfitTemperatures(userId, { gender, colour, temperature }
   ]);
 
   const itemsById = new Map(clothes.map((item) => [String(item._id), item]));
-  const context = buildMatchingContext({ gender, colour, temperature });
+  const context = buildMatchingContext({ gender, colour, temperature, formalityMixing });
   const updates = planTemperatureRefresh(matches, itemsById, context);
 
   for (let start = 0; start < updates.length; start += WRITE_CHUNK_SIZE) {

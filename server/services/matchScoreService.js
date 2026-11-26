@@ -37,8 +37,10 @@ async function getUserMatchingPreferences(userId) {
   const favouriteColourFamilies = preferences?.favouriteColourFamilies || [];
   const seasonality = preferences?.seasonality || DEFAULT_SEASONALITY;
   const trends = preferences?.trends || DEFAULT_TRENDS_LEVEL;
+  // High-low mixing (constants/highLow.js); null = the default level.
+  const formalityMixing = preferences?.formalityMixing || null;
 
-  return { gender, colour, pattern, temperature, favouriteColourFamilies, seasonality, trends };
+  return { gender, colour, pattern, temperature, favouriteColourFamilies, seasonality, trends, formalityMixing };
 }
 
 function getBaselineMatrix(gender) {

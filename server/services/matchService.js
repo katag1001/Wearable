@@ -88,6 +88,7 @@ const { describeOutfit, validateOutfit } = require("./outfitEvaluator.js");
 const { pairBlock } = require("./proportionRules.js");
 const { computeTextureScore } = require("./textureScoreService.js");
 const { hasSharedTag } = require("./helpers.js");
+const { passesHighLow, resolveFormalityMixing } = require("./highLowService.js");
 const { clothesKey } = require("../utils/clothesKey.js");
 const { msUntilDeadline } = require("../utils/functionDeadline.js");
 const {
@@ -146,9 +147,11 @@ function buildMatchingContext({
   pattern = null,
   temperature = null,
   adjustments = new Map(),
+  formalityMixing = null,
 }) {
   return {
     gender,
+    formalityMixing: resolveFormalityMixing(formalityMixing),
     baselineMatrix: getBaselineMatrix(gender),
     adjustments,
     layeringRules: getLayeringRules(gender),
@@ -198,15 +201,18 @@ function scoreItemSet(itemSet, context) {
 }
 
 // A partial (or complete) item-set is still "alive" only if it could still
-// end up passing pattern + tags + colour. All three are monotonic (see
-// file header), so checking them on a growing partial set is equivalent to
-// checking them once at the end - just cheaper, since a dead branch stops
-// growing immediately instead of being built out in full first. They run
-// cheapest first and stop at the first failure; the palette search is last.
-function isStillViable(items, colorRules, patternLevel = DEFAULT_PATTERN_LEVEL) {
+// end up passing pattern + high-low mixing + tags + colour. They're
+// monotonic (see file header and services/highLowService.js), so checking
+// them on a growing partial set is equivalent to checking them once at the
+// end - just cheaper, since a dead branch stops growing immediately instead
+// of being built out in full first. They run cheapest first and stop at the
+// first failure; the palette search is last. `mixing`: { gender,
+// formalityMixing } from the matching context.
+function isStillViable(items, colorRules, patternLevel = DEFAULT_PATTERN_LEVEL, mixing = {}) {
   return (
     passesPatternCheck(items, patternLevel) &&
-    hasSharedTag(items) &&
+    passesHighLow(items, mixing.gender, mixing.formalityMixing) &&
+    hasSharedTag(items, mixing) &&
     passesColorCheck(items, colorRules)
   );
 }
@@ -232,6 +238,7 @@ function dropPatternClashes(pools, newItem, patternLevel = DEFAULT_PATTERN_LEVEL
 // across every shape in one processMatches run.
 function findShapeCombinations(newItem, shape, pools, context, budget) {
   const { layeringRules, colorRules, patternLevel } = context;
+  const mixing = { gender: context.gender, formalityMixing: context.formalityMixing };
   const needed = {};
 
   for (const role of ROLES) {
@@ -253,7 +260,7 @@ function findShapeCombinations(newItem, shape, pools, context, budget) {
   // gets a chance to check colour/pattern/season. Check the baseline once,
   // up front - every subsequent incremental check below only ever grows
   // this same set, so this single check covers it for good.
-  if (!isStillViable([newItem], colorRules, patternLevel)) {
+  if (!isStillViable([newItem], colorRules, patternLevel, mixing)) {
     return [];
   }
 
@@ -301,7 +308,7 @@ function findShapeCombinations(newItem, shape, pools, context, budget) {
           continue;
         }
 
-        if (!isStillViable([...soFar, candidate], colorRules, patternLevel)) {
+        if (!isStillViable([...soFar, candidate], colorRules, patternLevel, mixing)) {
           continue;
         }
 
@@ -375,6 +382,7 @@ function findCandidateMatches(
       temperaturePreference: context.temperaturePreference,
       gender: context.gender,
       colorRules: context.colorRules,
+      formalityMixing: context.formalityMixing,
     });
 
     if (!described) {
@@ -409,13 +417,13 @@ async function processMatches(newItem, allItems, { into = Match, skipKeys = null
 
   const wardrobe = allItems || (await Clothes.find({ userId: newItem.userId }));
 
-  const [{ gender, colour, pattern, temperature }, adjustments, existingMatches] = await Promise.all([
+  const [{ gender, colour, pattern, temperature, formalityMixing }, adjustments, existingMatches] = await Promise.all([
     getUserMatchingPreferences(newItem.userId),
     loadUserAdjustments(newItem.userId),
     skipKeys ? null : Match.find({ userId: newItem.userId }).select("clothesKey"),
   ]);
 
-  const context = buildMatchingContext({ gender, colour, pattern, temperature, adjustments });
+  const context = buildMatchingContext({ gender, colour, pattern, temperature, adjustments, formalityMixing });
   const existingKeys = skipKeys || new Set(existingMatches.map((match) => match.clothesKey));
 
   const budget = createBudget({

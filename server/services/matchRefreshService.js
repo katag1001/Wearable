@@ -30,6 +30,7 @@ const { OUTFIT_SHAPES, ROLES } = require("../constants/outfitShapes.js");
 const { describeOutfit, validateOutfit } = require("./outfitEvaluator.js");
 const { hasSharedTag, computeMatchTags } = require("./helpers.js");
 const { buildMatchingContext } = require("./matchService.js");
+const { passesHighLow } = require("./highLowService.js");
 const { getUserMatchingPreferences } = require("./matchScoreService.js");
 const { deleteMatches } = require("./matchLifecycleService.js");
 const { isProtectedMatch } = require("./matchProtection.js");
@@ -108,8 +109,9 @@ function fitsAnOutfitShape(items) {
 function isValidAutoOutfit(items, context) {
   return (
     fitsAnOutfitShape(items) &&
-    hasSharedTag(items) &&
-    computeMatchTags(items, context.gender).length > 0 &&
+    passesHighLow(items, context.gender, context.formalityMixing) &&
+    hasSharedTag(items, context) &&
+    computeMatchTags(items, context.gender, context.formalityMixing).length > 0 &&
     validateOutfit(items, context)
   );
 }
@@ -139,6 +141,7 @@ function planMatchRefresh(matches, itemsById, outfitFields, context, { rematch =
       temperaturePreference: context.temperaturePreference,
       gender: context.gender,
       colorRules: context.colorRules,
+      formalityMixing: context.formalityMixing,
     });
 
     const fields = {};
@@ -175,13 +178,13 @@ async function refreshMatchesForItem(item, changedItemFields) {
 
   const clothesIds = [...new Set(matches.flatMap((match) => match.clothes.map(String)))];
 
-  const [clothes, { gender, colour, temperature }] = await Promise.all([
+  const [clothes, { gender, colour, temperature, formalityMixing }] = await Promise.all([
     Clothes.find({ _id: { $in: clothesIds }, userId }),
     getUserMatchingPreferences(userId),
   ]);
 
   const itemsById = new Map(clothes.map((doc) => [String(doc._id), doc]));
-  const context = buildMatchingContext({ gender, colour, temperature });
+  const context = buildMatchingContext({ gender, colour, temperature, formalityMixing });
 
   const { updates, deleteIds } = planMatchRefresh(matches, itemsById, outfitFields, context, {
     rematch: needsRematch(changedItemFields),

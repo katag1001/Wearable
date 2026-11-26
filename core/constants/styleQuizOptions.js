@@ -149,17 +149,20 @@ export const styleGridMessage = (colour, pattern) =>
   colour && pattern ? STYLE_GRID_MESSAGES[colour - 1][pattern - 1] : styleGridQuestion.prompt;
 
 /* --------------------------------------------------------------------
-   SMART AND CASUAL QUESTION
+   MIXING SMART AND CASUAL
 
-   Yes / No, only for the genders asked the pairing questions. Sent as the
-   smartAndCasual pairing answer (core/constants/pairingQuestions.js).
+   1 (always matched) to 5 (love high-low), asked of everyone. Saved as
+   Preferences.formalityMixing - which high-low mixes the automatic outfits
+   may use, and which occasions count (server/constants/highLow.js).
 -------------------------------------------------------------------- */
 
-export const smartCasualQuestion = {
-  title: "Do you like mixing smart and casual?",
+export const formalityMixingQuestion = {
+  title: "How much do you like mixing smart and casual?",
+  hint: "For example a t-shirt under a blazer, a hoodie with tailored trousers or a satin skirt with a jumper.",
+  lowLabel: "Keep it matched",
+  highLabel: "Love high-low",
 };
 
-export const smartCasualAnswers = [
-  { label: "Yes", value: "yes" },
-  { label: "No", value: "no" },
-];
+// Where the scale starts before it's answered (the server's
+// DEFAULT_FORMALITY_MIXING).
+export const DEFAULT_FORMALITY_MIXING_ANSWER = 3;

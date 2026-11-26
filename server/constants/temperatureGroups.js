@@ -23,7 +23,7 @@ const TOP_LEVELS = {
     "Party top", "Tunic", "Waistcoat", "Short-sleeve buttondown", "Polo shirt",
   ],
   2: [
-    "Long-sleeve t-shirt", "3/4 sleeve top", "Buttondown shirt", "Denim shirt",
+    "Long-sleeve t-shirt", "3/4 sleeve top", "Buttondown shirt", "Dress shirt", "Denim shirt",
     "Oversized shirt", "Fancy blouse", "Floaty blouse", "Peasant/boho blouse",
     "Short turtleneck",
   ],

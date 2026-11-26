@@ -16,6 +16,8 @@ const CLOTHING_FIELDS = [
   "type",
   "subtype",
   "tags",
+  // Occasions the photo analysis graded "possible".
+  "possibleTags",
   "favourite",
   "wearWithTights",
   // From the photo analysis (services/proportionRules.js uses them).

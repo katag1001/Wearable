@@ -7,18 +7,13 @@
 // Each question is a list of pair groups. In a group, every subtype in
 // `pairs[0]` is paired with every subtype in `pairs[1]`, and `yes` / `no`
 // are the points that answer adds to each pair's baseline score (limited
-// to 0-100). "sometimes" changes nothing. OFF takes the pair to 0, under
-// MIN_PAIR_SCORE, so it's never suggested automatically. Pairs the user's
+// to 0-100). "sometimes" changes nothing. Pairs the user's
 // matrix doesn't allow (null) are skipped, so listing them here is
 // harmless and never makes them match.
 //
 // The quiz sends yes for a ticked picture and no for one left unticked
 // (core/styleQuiz/quizAnswers.js). The question labels and pictures live
 // in core/constants/pairingQuestions.js. The keys must match.
-
-const { MAX_SCORE } = require("./scoring.js");
-
-const OFF = -MAX_SCORE;
 
 const SHIRTS = ["Buttondown shirt", "Denim shirt", "Linen shirt"];
 const TURTLENECKS = ["Short turtleneck", "Long turtleneck"];
@@ -66,21 +61,6 @@ const pairingQuestions = {
     ],
   },
 
-  smartAndCasual: {
-    pairGroups: [
-      { pairs: [["Hoodie/sweatshirt"], ["Tailored blazer", "Longline blazer", "Classic trench"]], yes: 10, no: OFF },
-      { pairs: [["Tailored blazer", "Longline blazer", "Classic trench"], ["Sweatpants", "Leggings"]], yes: 10, no: OFF },
-      {
-        pairs: [
-          ["Hoodie/sweatshirt"],
-          ["Mini skirt", "Winter mini skirt", "Midi-skirt", "Floaty maxi skirt", "Fitted maxi skirt", "Smart skirt"],
-        ],
-        yes: 10,
-        no: OFF,
-      },
-      { pairs: [["Cargo pants"], ["Fancy top", "Fancy blouse", "Tailored blazer", "Longline blazer"]], yes: 10, no: OFF },
-    ],
-  },
 };
 
 module.exports = {

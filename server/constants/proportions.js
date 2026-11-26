@@ -26,7 +26,7 @@ const TOP_LAYER_RANK = {
   "Short turtleneck": 1, "Long turtleneck": 1, "Turtleneck t-shirt": 1, "Halter/strappy top": 1,
   "Tube top": 1, "Croptop": 1, "Off-the-shoulder top": 1, "Tunic": 1, "Fancy top": 1, "Party top": 1,
   "Polo shirt": 1,
-  "Buttondown shirt": 2, "Denim shirt": 2, "Oversized shirt": 2, "Linen shirt": 2,
+  "Buttondown shirt": 2, "Dress shirt": 2, "Denim shirt": 2, "Oversized shirt": 2, "Linen shirt": 2,
   "Short-sleeve buttondown": 2, "Corduroy shirt": 2,
   "Floaty blouse": 2, "Peasant/boho blouse": 2, "Fancy blouse": 2,
   "Hoodie/sweatshirt": 3, "Chunky knit jumper": 3, "Thick turtleneck jumper": 3,

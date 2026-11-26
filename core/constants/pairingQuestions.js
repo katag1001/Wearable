@@ -23,7 +23,6 @@
 import shirtOverTop from "../assets/pairing/shirt-over-top.jpg";
 import shirtSummerDress from "../assets/pairing/shirt-summerdress.jpg";
 import shirtUnderDress from "../assets/pairing/shirt-under-dress.jpg";
-import smartCasual from "../assets/pairing/smart-casual.jpg";
 import tUnderDress from "../assets/pairing/t-under-dress.jpg";
 import tUnderShirt from "../assets/pairing/t-under-shirt.jpg";
 
@@ -42,14 +41,8 @@ export const layeringOptions = [
   { key: "linenWithSummerDresses", label: "Linen shirts with summer dresses", image: shirtSummerDress },
 ];
 
-export const smartCasualOption = {
-  key: "smartAndCasual",
-  label: "Mixing smart and casual",
-  image: smartCasual,
-};
-
 // Every question, for Style Preferences.
-export const pairingQuestions = [...layeringOptions, smartCasualOption];
+export const pairingQuestions = [...layeringOptions];
 
 export const pairingAnswerOptions = [
   { label: "Yes", value: "yes" },

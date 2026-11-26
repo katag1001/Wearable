@@ -17,7 +17,7 @@ const COLOUR_LIST = require("../../shared/colors.json");
 const FABRIC_LIST = require("../../shared/fabrics.json");
 const { PATTERNS } = require("../constants/patternRules.js");
 const { OCCASION_TAGS } = require("../constants/occasionTags.js");
-const { MAX_COLOURS } = require("../constants/itemAnalysis.js");
+const { MAX_COLOURS, OCCASION_GRADES } = require("../constants/itemAnalysis.js");
 const { LENGTHS, RISES } = require("../constants/proportions.js");
 const {
   PATTERN_DEFINITIONS,
@@ -126,9 +126,10 @@ function buildAnalysisPrompt(gender) {
   ].join("\n\n");
 }
 
-const booleans = (keys) => ({
+// Each occasion answered "typical", "possible" or "no" (OCCASION_GRADES).
+const graded = (keys) => ({
   type: "object",
-  properties: Object.fromEntries(keys.map((key) => [key, { type: "boolean" }])),
+  properties: Object.fromEntries(keys.map((key) => [key, { type: "string", enum: OCCASION_GRADES }])),
   required: keys,
   propertyOrdering: keys,
 });
@@ -172,7 +173,7 @@ function buildResponseSchema(gender) {
         minItems: 1,
         maxItems: MAX_COLOURS,
       },
-      occasions: booleans(OCCASION_KEYS),
+      occasions: graded(OCCASION_KEYS),
       name: { type: "string" },
       specificName: { type: "string" },
     },

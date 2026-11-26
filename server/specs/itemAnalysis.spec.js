@@ -15,9 +15,9 @@ const { PROMPT_VERSION } = require("../constants/itemAnalysis.js");
 
 const IMAGE = { mimeType: "image/jpeg", data: "abc" };
 
-// Every occasion false, except the tags given.
+// Every occasion "no", except the tags given ("typical").
 const occasions = (...tags) =>
-  Object.fromEntries(OCCASION_TAGS.map((tag) => [occasionKey(tag), tags.includes(tag)]));
+  Object.fromEntries(OCCASION_TAGS.map((tag) => [occasionKey(tag), tags.includes(tag) ? "typical" : "no"]));
 
 const answer = (overrides = {}) => ({
   itemCount: "one",
@@ -102,6 +102,7 @@ test("a good clothing answer becomes the item's fields", () => {
     pattern: "Plain",
     colors: ["Cream"],
     tags: ["Comfy casual", "Beach / pool"],
+    possibleTags: [],
     fabric: "Linen",
     rise: "Mid",
   });
@@ -248,4 +249,23 @@ test("no occasion and no usable follow-up: the everyday fallback", async () => {
   });
 
   assert.deepEqual(result.fields.tags, [FALLBACK_OCCASION]);
+});
+
+test("graded occasions: typical become tags, possible become possibleTags", () => {
+  const graded = { ...occasions("Comfy casual"), [occasionKey("Brunch / lunch")]: "possible", [occasionKey("Day out")]: "possible" };
+  const parsed = parseAnalysis(answer({ occasions: graded }), "woman");
+
+  assert.deepEqual(parsed.fields.tags, ["Comfy casual"]);
+  assert.deepEqual(parsed.fields.possibleTags, ["Brunch / lunch", "Day out"]);
+});
+
+test("the schema grades each occasion typical / possible / no", () => {
+  const { occasions: schema } = buildResponseSchema("woman").properties;
+
+  assert.deepEqual(schema.properties[OCCASION_KEYS[0]], { type: "string", enum: ["typical", "possible", "no"] });
+});
+
+test("men get a Dress shirt type; women don't", () => {
+  assert.ok(buildResponseSchema("man").properties.subtype.enum.includes("Dress shirt"));
+  assert.ok(!buildResponseSchema("woman").properties.subtype.enum.includes("Dress shirt"));
 });

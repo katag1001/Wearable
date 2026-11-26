@@ -45,7 +45,7 @@ const REQUIRES_SHIRT_WITH_TROUSERS = {
 };
 
 const SHIRTS = [
-  "Buttondown shirt", "Oversized shirt", "Linen shirt", "Denim shirt",
+  "Buttondown shirt", "Dress shirt", "Oversized shirt", "Linen shirt", "Denim shirt",
   "Short-sleeve buttondown", "Corduroy shirt",
 ];
 

@@ -32,10 +32,12 @@ const cleanPattern = (pattern) => (PATTERNS.includes(pattern) ? pattern : PLAIN)
 // "" (not known) for "Not sure" or anything off the list.
 const cleanFabric = (fabric) => (FABRICS.includes(fabric) ? fabric : "");
 
-function cleanTags(occasions) {
+// The occasions answered with `grade` ("typical" -> tags, "possible" ->
+// possibleTags).
+function tagsGraded(occasions, grade) {
   const source = isObject(occasions) ? occasions : {};
 
-  return OCCASION_TAGS.filter((tag, i) => source[OCCASION_KEYS[i]] === true);
+  return OCCASION_TAGS.filter((tag, i) => source[OCCASION_KEYS[i]] === grade);
 }
 
 // Tidy spacing, sentence case, cut to length (at a word if possible).
@@ -114,7 +116,7 @@ function parseAnalysis(answer, gender) {
     return { status: "invalid", problems };
   }
 
-  const tags = cleanTags(answer.occasions);
+  const tags = tagsGraded(answer.occasions, "typical");
 
   const fields = {
     subtype: answer.subtype,
@@ -124,6 +126,7 @@ function parseAnalysis(answer, gender) {
       ? {
           type: found.type,
           pattern: cleanPattern(answer.pattern),
+          possibleTags: tagsGraded(answer.occasions, "possible"),
           fabric: cleanFabric(answer.fabric),
           ...proportionFields(answer, found.type),
         }
