@@ -1,41 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { getErrorMessage } from "../api/errors.js";
-import { changePlanShoe, fetchPlans, removePlan } from "../api/plan.js";
+import { changePlanShoe, removePlan } from "../api/plan.js";
 import { usePlanFootwear } from "./usePlanFootwear.js";
 
 /*
- * One day on the Plan tab: its plan ({ date, outfit: { matchId }, footwear })
- * or null, and changing its shoe or removing it. Changing the outfit is a
- * new plan (usePlanSuggestions / Build Outfit). `weather`: the day's
- * (useDayWeather), for ranking the shoes in Change shoes. `reload` after
- * coming back from planning.
+ * One day's plan on the Plan tab: changing its shoe or removing it.
+ * `plan` ({ date, outfit: { matchId }, footwear } or null) comes from
+ * usePlanDates, so picking a day needs no loading; `onChange(plan|null)`
+ * hands back the day's plan once a change is saved. Changing the outfit
+ * is a new plan (usePlanSuggestions / PlanBuilder). `weather`: the day's
+ * (useDayWeather), for ranking the shoes in Change shoes.
  */
-export const usePlanDay = ({ date, weather }) => {
-  const [plan, setPlan] = useState(null);
-  const [loading, setLoading] = useState(true);
+export const usePlanDay = ({ date, plan, weather, onChange }) => {
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
-
-  const load = async () => {
-    try {
-      const [found] = await fetchPlans(date, date);
-
-      setPlan(found ?? null);
-      setError(null);
-    } catch (err) {
-      console.error("Failed to load the day's plan:", err);
-      setError("Couldn't load this day's plan.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    setLoading(true);
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date]);
 
   const outfits = useMemo(() => (plan ? [plan.outfit] : []), [plan]);
   const footwear = usePlanFootwear({ outfits, weather, tags: [] });
@@ -43,6 +22,7 @@ export const usePlanDay = ({ date, weather }) => {
   // Resolves true once saved.
   const run = async (action, failure) => {
     setSaving(true);
+    setError(null);
 
     try {
       await action();
@@ -59,23 +39,21 @@ export const usePlanDay = ({ date, weather }) => {
   const changeShoe = (shoe) =>
     run(async () => {
       await changePlanShoe(date, shoe?._id ?? null);
-      setPlan((prev) => prev && { ...prev, footwear: shoe ?? null });
+      onChange(plan && { ...plan, footwear: shoe ?? null });
     }, "Couldn't change the shoes.");
 
   const remove = () =>
     run(async () => {
       await removePlan(date);
-      setPlan(null);
+      onChange(null);
     }, "Couldn't remove the plan.");
 
   return {
     plan,
-    loading,
     error,
     saving,
     footwear,
     changeShoe,
     remove,
-    reload: load,
   };
 };

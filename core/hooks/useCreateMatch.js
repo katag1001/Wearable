@@ -12,16 +12,20 @@ import {
   itemMatchesSearch,
 } from "../matches/buildOutfit.js";
 import { savePlannedWorn } from "../plan/plannedWorn.js";
+import { clothingGroupsFor, isInGroup } from "../wardrobe/clothingGroups.js";
+import { useUserGender } from "./useUserGender.js";
 
 // The shoes' category, after the clothing ones. Shoes aren't part of the
 // outfit itself - they're the shoes Today shows first with it.
 export const SHOES_CATEGORY = "footwear";
 
 /*
- * Building an outfit by hand: browse the clothes one category at a time
- * (with a search, and optionally narrowed to some of the category's
- * subtypes - only ones the user owns, like the wardrobe), tick items from
- * any categories, then submit.
+ * Building an outfit by hand: browse the clothes one group at a time
+ * (core/wardrobe/clothingGroups.js - Shirts, Tops, Jumpers & cardigans,
+ * ..., as in the wardrobe; every group shows, even an empty one), with a
+ * search, tick items from any groups, then submit. Picked clothes are kept
+ * by their own type (top / bottom / outer / onepiece), however they were
+ * found.
  *
  * Shoes (SHOES_CATEGORY) are browsed the same way. Picked ones become the
  * outfit's shoes, in the order picked (the first is shown with it).
@@ -42,10 +46,12 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
   const [selected, setSelected] = useState(emptyByCategory);
   const [selectedShoes, setSelectedShoes] = useState([]);
 
-  const [category, setCategory] = useState(ITEM_CATEGORIES[0]);
+  const gender = useUserGender();
+  const groups = clothingGroupsFor(gender);
+
+  // The group on show (a group's key, or SHOES_CATEGORY).
+  const [category, setCategory] = useState(groups[0].key);
   const [searchTerm, setSearchTerm] = useState("");
-  // Subtypes picked within the category; none = the whole category.
-  const [selectedSubtypes, setSelectedSubtypes] = useState([]);
 
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
@@ -74,43 +80,44 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
     fetchItems();
   }, []);
 
-  const itemsOf = (itemCategory) =>
-    itemCategory === SHOES_CATEGORY ? footwear : clothesByCategory[itemCategory];
+  const allClothes = ITEM_CATEGORIES.flatMap((type) =>
+    clothesByCategory[type].map((item) => ({ type, item }))
+  );
+
+  // The group's items (all of them, before the search).
+  const itemsOf = (key) => {
+    if (key === SHOES_CATEGORY) return footwear;
+
+    const group = groups.find((entry) => entry.key === key);
+
+    return group
+      ? allClothes
+          .filter(({ type, item }) => isInGroup({ type, subtype: item.subtype }, group))
+          .map(({ item }) => item)
+      : [];
+  };
+
+  // A clothing item's own type - the bucket it's picked into.
+  const typeOf = (item) =>
+    allClothes.find((entry) => entry.item._id === item._id)?.type ?? item.type;
 
   /* -------------------- Browsing -------------------- */
 
-  // A new category starts with an empty search and no subtypes picked.
+  // A new group starts with an empty search.
   const chooseCategory = (next) => {
     setCategory(next);
     setSearchTerm("");
-    setSelectedSubtypes([]);
   };
 
-  // The category's subtypes the user has items in, A-Z.
-  const ownedSubtypes = itemsOf(category)
-    .map((item) => item.subtype)
-    .filter(Boolean);
-  const subtypes = [...new Set(ownedSubtypes)].sort((a, b) =>
-    a.localeCompare(b)
-  );
-
-  const toggleSubtype = (subtype) =>
-    setSelectedSubtypes((prev) =>
-      prev.includes(subtype)
-        ? prev.filter((entry) => entry !== subtype)
-        : [...prev, subtype]
-    );
-
-  const categoryItems = itemsOf(category).filter(
-    (item) =>
-      itemMatchesSearch(item, searchTerm) &&
-      (selectedSubtypes.length === 0 || selectedSubtypes.includes(item.subtype))
+  const categoryItems = itemsOf(category).filter((item) =>
+    itemMatchesSearch(item, searchTerm)
   );
 
   /* -------------------- Selecting -------------------- */
 
+  // `itemCategory`: SHOES_CATEGORY for a shoe; anything else is clothing.
   const isSelected = (itemCategory, item) =>
-    (itemCategory === SHOES_CATEGORY ? selectedShoes : selected[itemCategory]).some(
+    (itemCategory === SHOES_CATEGORY ? selectedShoes : selected[typeOf(item)] ?? []).some(
       (entry) => entry._id === item._id
     );
 
@@ -130,11 +137,15 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
       return;
     }
 
+    const type = typeOf(item);
+
+    if (!selected[type]) return;
+
     setSelected((prev) => ({
       ...prev,
-      [itemCategory]: prev[itemCategory].some((entry) => entry._id === item._id)
-        ? prev[itemCategory].filter((entry) => entry._id !== item._id)
-        : [...prev[itemCategory], item],
+      [type]: prev[type].some((entry) => entry._id === item._id)
+        ? prev[type].filter((entry) => entry._id !== item._id)
+        : [...prev[type], item],
     }));
   };
 
@@ -222,13 +233,11 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
 
   return {
     loading,
+    groups,
     category,
     chooseCategory,
     searchTerm,
     setSearchTerm,
-    subtypes,
-    selectedSubtypes,
-    toggleSubtype,
     categoryItems,
 
     isSelected,

@@ -1,49 +1,29 @@
-// The wardrobe's type buttons as a sideways-scrolling chip row, and the
-// selected type's subtypes (only ones the user owns) on a row below.
-// Phones have no hover, so subtypes show for the selected type only.
+// The wardrobe's group buttons as one sideways-scrolling chip row: the
+// clothing groups (core/wardrobe/clothingGroups.js - Shirts, Tops,
+// Jumpers & cardigans, ...) then Footwear. Every group always shows; tap
+// one to see only it, tap it again for everything. No subtype row.
 
-import { View } from "react-native";
+import { clothingGroupsFor } from "@core/wardrobe/clothingGroups.js";
+import { FOOTWEAR, WARDROBE_TYPE_TITLES } from "@core/wardrobe/wardrobeTypes.js";
 
-import {
-  WARDROBE_TYPES,
-  WARDROBE_TYPE_TITLES,
-} from "@core/wardrobe/wardrobeTypes.js";
-
-import { space } from "../../theme/soft";
 import { Chip, ChipRow } from "../ui";
 
 export const TypeFilter = ({ wardrobe }) => {
-  const { selectedType, selectedSubtypes = [] } = wardrobe;
-
-  const subtypes = selectedType
-    ? wardrobe.subtypesByType[selectedType] || []
-    : [];
+  const buttons = [
+    ...clothingGroupsFor(wardrobe.gender),
+    { key: FOOTWEAR, label: WARDROBE_TYPE_TITLES[FOOTWEAR] },
+  ];
 
   return (
-    <View style={{ gap: space.xs }}>
-      <ChipRow scroll>
-        {WARDROBE_TYPES.map((type) => (
-          <Chip
-            key={type}
-            label={WARDROBE_TYPE_TITLES[type]}
-            selected={selectedType === type}
-            onPress={() => wardrobe.toggleType(type)}
-          />
-        ))}
-      </ChipRow>
-
-      {subtypes.length > 0 && (
-        <ChipRow scroll>
-          {subtypes.map((subtype) => (
-            <Chip
-              key={subtype}
-              label={subtype}
-              selected={selectedSubtypes.includes(subtype)}
-              onPress={() => wardrobe.toggleSubtype(selectedType, subtype)}
-            />
-          ))}
-        </ChipRow>
-      )}
-    </View>
+    <ChipRow scroll>
+      {buttons.map((button) => (
+        <Chip
+          key={button.key}
+          label={button.label}
+          selected={wardrobe.selectedGroup === button.key}
+          onPress={() => wardrobe.toggleGroup(button.key)}
+        />
+      ))}
+    </ChipRow>
   );
 };

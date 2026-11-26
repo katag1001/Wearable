@@ -5,9 +5,11 @@ import { lastPlannableDate, plannableDays } from "../plan/calendar.js";
 import { getTodayDate } from "../utils/dates.js";
 
 /*
- * The Plan tab's date strip: every plannable day (core/plan/calendar.js),
- * a mark on the planned ones, and the day picked - today to start with.
- * `reload` after a plan changes.
+ * The Plan tab's days: every plannable day (core/plan/calendar.js) with a
+ * mark on the planned ones, every plan in that time (loaded once, so
+ * picking a day shows its plan straight away), and the day picked - today
+ * to start with. `reload` after a plan changes; `setPlan(date, plan|null)`
+ * changes one day's plan in place (after saving it).
  */
 export const usePlanDates = () => {
   const today = getTodayDate();
@@ -15,6 +17,7 @@ export const usePlanDates = () => {
 
   const [selected, setSelected] = useState(today);
   const [plans, setPlans] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(null);
 
   const load = async () => {
@@ -24,6 +27,8 @@ export const usePlanDates = () => {
     } catch (err) {
       console.error("Failed to load plans:", err);
       setError("Couldn't load your plans.");
+    } finally {
+      setLoaded(true);
     }
   };
 
@@ -37,12 +42,22 @@ export const usePlanDates = () => {
     plannedDates: new Set(plans.map((plan) => plan.date)),
   });
 
+  const setPlan = (date, plan) =>
+    setPlans((prev) => [
+      ...prev.filter((entry) => entry.date !== date),
+      ...(plan ? [plan] : []),
+    ]);
+
   return {
     today,
     days,
     selected,
     select: setSelected,
     isToday: selected === today,
+    // The picked day's plan ({ date, outfit: { matchId }, footwear }) or null.
+    plan: plans.find((entry) => entry.date === selected) ?? null,
+    setPlan,
+    loaded,
     error,
     reload: load,
   };

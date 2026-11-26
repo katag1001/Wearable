@@ -3,7 +3,10 @@
 // tick, ui/SelectedTick). Squeezes when pressed. Without a source it shows
 // `placeholder` text instead.
 
-import { Image, StyleSheet, Text, View } from "react-native";
+// expo-image, as everywhere else photos show: React Native's own Image
+// didn't load our photos (sent with the login token) in Expo Go.
+import { Image } from "expo-image";
+import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../../theme/tokens";
 import { radii, space, type } from "../../theme/soft";
@@ -24,7 +27,7 @@ export const ImageTile = ({
   const content = (
     <>
       {source ? (
-        <Image source={source} style={styles.image} resizeMode={resizeMode} />
+        <Image source={source} style={styles.image} contentFit={resizeMode} />
       ) : (
         <Text style={styles.placeholder}>{placeholder}</Text>
       )}

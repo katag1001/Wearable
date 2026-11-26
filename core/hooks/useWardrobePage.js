@@ -6,18 +6,22 @@ import { defaultWardrobeFilters } from "../filters/filterDefaults.js";
 import { buildClothingFilterQuery } from "../utils/clothingQuery.js";
 import { buildFootwearFilterQuery } from "../utils/footwearQuery.js";
 import { formatListCount, withPage } from "../utils/pageQuery.js";
+import { clothingGroup } from "../wardrobe/clothingGroups.js";
 import { deleteWardrobeItem } from "../wardrobe/itemKinds.js";
 import { FOOTWEAR } from "../wardrobe/wardrobeTypes.js";
 import { useDebouncedValue } from "./useDebouncedValue.js";
 import { usePagedList } from "./usePagedList.js";
+import { useUserGender } from "./useUserGender.js";
 
 /*
- * The wardrobe list: search, type buttons (+ their subtypes), the filter
+ * The wardrobe list: search, the group buttons (core/wardrobe/
+ * clothingGroups.js - Shirts, Tops, ... - plus Footwear), the filter
  * panel's filters and the page - all remembered for the session, so
  * leaving and coming back puts you where you were.
  *
- * The Footwear type shows the footwear collection; anything else shows
- * clothes. Both lists are kept, but only the one on show fetches.
+ * Footwear shows the footwear collection; a clothing group (or none)
+ * shows clothes, a group's by its subtypes (or its type). Both lists
+ * are kept, but only the one on show fetches.
  */
 export const useWardrobePage = () => {
   const {
@@ -33,8 +37,12 @@ export const useWardrobePage = () => {
   const [savedView] = useState(() => getSavedView());
 
   const [searchTerm, setSearchTerm] = useState(savedView?.searchTerm ?? "");
-  const [selectedType, setSelectedType] = useState(
-    savedView?.selectedType ?? null
+  const gender = useUserGender();
+
+  // The group button picked (a clothing group's key, or FOOTWEAR), or
+  // null for all clothes.
+  const [selectedGroup, setSelectedGroup] = useState(
+    savedView?.selectedGroup ?? null
   );
   const [filters, setFilters] = useState(
     savedView?.filters ?? defaultWardrobeFilters
@@ -45,7 +53,8 @@ export const useWardrobePage = () => {
 
   const [actionError, setActionError] = useState(null);
 
-  const isFootwear = selectedType === FOOTWEAR;
+  const isFootwear = selectedGroup === FOOTWEAR;
+  const group = isFootwear ? null : clothingGroup(selectedGroup, gender);
 
   /* -------------------- Query -------------------- */
 
@@ -55,8 +64,8 @@ export const useWardrobePage = () => {
     ? buildFootwearFilterQuery({ search: debouncedSearch, filters })
     : buildClothingFilterQuery({
         search: debouncedSearch,
-        type: selectedType,
-        filters,
+        type: group?.type ?? null,
+        filters: { ...filters, subtypes: group?.subtypes ?? [] },
       });
 
   // The page number belongs to the filters it was chosen under, so any
@@ -83,8 +92,8 @@ export const useWardrobePage = () => {
     : clothesList;
 
   useEffect(() => {
-    saveView({ searchTerm, selectedType, filters, pageState });
-  }, [searchTerm, selectedType, filters, pageState, saveView]);
+    saveView({ searchTerm, selectedGroup, filters, pageState });
+  }, [searchTerm, selectedGroup, filters, pageState, saveView]);
 
   const setPage = (newPage) => {
     setPageState({ filterQuery, page: newPage });
@@ -116,13 +125,6 @@ export const useWardrobePage = () => {
     ? footwearFilterOptions
     : clothingFilterOptions;
 
-  // The subtypes under each type button (only ones the user owns) -
-  // footwear's own subtypes sit under the Footwear button.
-  const subtypesByType = {
-    ...clothingFilterOptions?.subtypesByType,
-    [FOOTWEAR]: footwearFilterOptions?.subtypes,
-  };
-
   /* -------------------- Actions -------------------- */
 
   // After an add, edit or delete: the page, the counts and the filter
@@ -135,39 +137,7 @@ export const useWardrobePage = () => {
     footwearList.reload();
   };
 
-  // Subtypes always belong to the selected type, so changing or
-  // clearing the type clears them - no hidden subtype filters left on.
-  const clearSubtypes = () => {
-    setFilters((prev) =>
-      prev.subtypes?.length > 0 ? { ...prev, subtypes: [] } : prev
-    );
-  };
-
-  const toggleType = (type) => {
-    setSelectedType((prev) => (prev === type ? null : type));
-    clearSubtypes();
-  };
-
-  // Picking a subtype of another type switches to that type with just
-  // this subtype.
-  const toggleSubtype = (type, subtype) => {
-    if (selectedType !== type) {
-      setSelectedType(type);
-      setFilters((prev) => ({ ...prev, subtypes: [subtype] }));
-      return;
-    }
-
-    setFilters((prev) => {
-      const current = prev.subtypes || [];
-
-      return {
-        ...prev,
-        subtypes: current.includes(subtype)
-          ? current.filter((entry) => entry !== subtype)
-          : [...current, subtype],
-      };
-    });
-  };
+  const toggleGroup = (key) => setSelectedGroup((prev) => (prev === key ? null : key));
 
   // The items on show are all footwear or all clothes.
   const kindOnShow = isFootwear ? "footwear" : "clothing";
@@ -196,11 +166,9 @@ export const useWardrobePage = () => {
   return {
     searchTerm,
     setSearchTerm,
-    selectedType,
-    toggleType,
-    subtypesByType,
-    selectedSubtypes: filters.subtypes,
-    toggleSubtype,
+    gender,
+    selectedGroup,
+    toggleGroup,
     filters,
     setFilters,
     filterOptions,

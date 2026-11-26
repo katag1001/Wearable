@@ -59,7 +59,12 @@ export default function PlanScreen() {
     latitude: location.latitude,
     longitude: location.longitude,
   });
-  const day = usePlanDay({ date, weather: dayWeather.weather });
+  const day = usePlanDay({
+    date,
+    plan: dates.plan,
+    weather: dayWeather.weather,
+    onChange: (plan) => dates.setPlan(date, plan),
+  });
 
   const [way, setWay] = useState("build");
   // Change outfit: the ways to plan, in place of the plan.
@@ -68,9 +73,8 @@ export default function PlanScreen() {
   const [shoeChooser, setShoeChooser] = useState(null);
   const [celebrating, setCelebrating] = useState(false);
 
-  // A new day starts on Build your own.
+  // A new day shows its plan, if it has one (the way to plan stays).
   useEffect(() => {
-    setWay("build");
     setChanging(false);
   }, [date]);
 
@@ -84,22 +88,21 @@ export default function PlanScreen() {
         return;
       }
       dates.reload();
-      day.reload();
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [date])
+    }, [])
   );
 
+  // Fetches the new plan while the bubbles play.
   const planned = () => {
     markPlanChanged({ today: dates.isToday });
     setCelebrating(true);
+    dates.reload();
   };
 
   // After the bubbles: the day shows its plan (today: it's on Today).
   const afterCelebration = () => {
     setCelebrating(false);
     setChanging(false);
-    dates.reload();
-    day.reload();
 
     if (dates.isToday) {
       showDialog("Planned for today", "It's on Today now, marked as worn.");
@@ -113,7 +116,7 @@ export default function PlanScreen() {
         text: "Remove",
         style: "destructive",
         onPress: async () => {
-          if (await day.remove()) dates.reload();
+          await day.remove();
         },
       },
     ]);
@@ -127,10 +130,11 @@ export default function PlanScreen() {
     });
 
   // The ways to plan show unless the day has a plan on show.
-  const showWays = !day.loading && (!day.plan || changing);
+  const showWays = dates.loaded && (!day.plan || changing);
 
   const body = () => {
-    if (day.loading) return <BubbleLoader text="Loading the day" />;
+    // Only the very first time; after that every day is already known.
+    if (!dates.loaded) return <BubbleLoader text="Loading your plans" />;
 
     if (day.plan && !changing) {
       return (

@@ -6,8 +6,9 @@
 // Underneath, on a panel like the top of a card that's popped up (drag it
 // down to see the outfit full screen - PullUpPanel; the outfit scales up
 // and down with it, without re-laying out, so nothing flashes): the
-// category chips (with the chosen category's subtypes on a row below, as
-// in the wardrobe), a search, and those clothes in one row that scrolls
+// clothing group chips (Shirts, Tops, Jumpers & cardigans, ... - as in
+// the wardrobe; core/wardrobe/clothingGroups.js), a search, and that
+// group's clothes in one row that scrolls
 // sideways and loops round - tap to add or remove.
 // The Shoes chip (after the clothing ones) picks shoes for the outfit,
 // shown with it - the first picked - and saved as the shoes Today shows
@@ -21,10 +22,6 @@ import { router, Stack } from "expo-router";
 import { Animated, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import {
-  ITEM_CATEGORIES,
-  ITEM_CATEGORY_LABELS,
-} from "@core/filters/filterDefaults.js";
 import { SHOES_CATEGORY, useCreateMatch } from "@core/hooks/useCreateMatch.js";
 import { photoSource } from "@core/images/photoSource.js";
 
@@ -187,12 +184,12 @@ export default function BuildOutfitScreen() {
         <View style={styles.picker}>
           <View style={styles.controls}>
             <ChipRow scroll>
-              {ITEM_CATEGORIES.map((category) => (
+              {builder.groups.map((group) => (
                 <Chip
-                  key={category}
-                  label={ITEM_CATEGORY_LABELS[category]}
-                  selected={builder.category === category}
-                  onPress={() => builder.chooseCategory(category)}
+                  key={group.key}
+                  label={group.label}
+                  selected={builder.category === group.key}
+                  onPress={() => builder.chooseCategory(group.key)}
                 />
               ))}
               {builder.hasFootwear ? (
@@ -203,19 +200,6 @@ export default function BuildOutfitScreen() {
                 />
               ) : null}
             </ChipRow>
-
-            {builder.subtypes.length > 0 && (
-              <ChipRow scroll>
-                {builder.subtypes.map((subtype) => (
-                  <Chip
-                    key={subtype}
-                    label={subtype}
-                    selected={builder.selectedSubtypes.includes(subtype)}
-                    onPress={() => builder.toggleSubtype(subtype)}
-                  />
-                ))}
-              </ChipRow>
-            )}
 
             <TextField
               placeholder={builder.category === SHOES_CATEGORY ? "Search shoes…" : "Search clothing…"}
@@ -238,7 +222,7 @@ export default function BuildOutfitScreen() {
           ) : (
             <LoopingRow
               // Starts again on the first item when what's shown changes.
-              key={`${builder.category}-${builder.selectedSubtypes.join(",")}`}
+              key={builder.category}
               items={builder.categoryItems}
               itemWidth={TILE_SIZE}
               gap={TILE_GAP}

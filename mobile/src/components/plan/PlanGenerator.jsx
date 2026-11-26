@@ -53,12 +53,16 @@ export const PlanGenerator = ({ date, dayWeather, onPlanned, onChangeShoes }) =>
     if (await suggestions.planCurrent()) onPlanned();
   };
 
+  const loading = dayWeather.loading || suggestions.loading;
+
   const middle = () => {
-    if (dayWeather.loading || suggestions.loading) {
+    // Loading another day's (or plan's) outfits: the ones on show stay
+    // until the new ones are in, so the page doesn't flash.
+    if (loading && !current) {
       return <BubbleLoader text="Finding your outfits" />;
     }
 
-    if (!dayWeather.weather) return null;
+    if (!dayWeather.weather && !current) return null;
 
     if (!suggestions.choice) {
       return <EmptyState bubble={false} title="Pick a plan to see outfits for the day" />;
@@ -85,7 +89,9 @@ export const PlanGenerator = ({ date, dayWeather, onPlanned, onChangeShoes }) =>
     );
   };
 
-  const showing = Boolean(current) && !dayWeather.loading && !suggestions.loading;
+  // The buttons wait for the day's own outfits (so an old one can't be
+  // planned for the new day).
+  const showing = Boolean(current) && !loading;
 
   return (
     <View style={styles.generator}>
