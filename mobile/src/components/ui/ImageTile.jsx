@@ -1,6 +1,6 @@
 // A picture on pearl (the item background, a hue-free warm white),
-// optionally tappable and selectable (the selection ring + the selected
-// tick, ui/SelectedTick). Squeezes when pressed. Without a source it shows
+// optionally tappable and selectable (just the selected tick,
+// ui/SelectedTick - no ring). Squeezes when pressed. Without a source it shows
 // `placeholder` text instead.
 
 // expo-image, as everywhere else photos show: React Native's own Image
@@ -11,7 +11,6 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../../theme/tokens";
 import { radii, space, type } from "../../theme/soft";
 import { PressableScale } from "../soft/PressableScale";
-import { SelectionHalo } from "../soft/SelectionHalo";
 import { SelectedTick } from "./SelectedTick";
 
 export const ImageTile = ({
@@ -32,12 +31,7 @@ export const ImageTile = ({
         <Text style={styles.placeholder}>{placeholder}</Text>
       )}
 
-      {selected ? (
-        <>
-          <SelectionHalo radius={radii.tile} />
-          <SelectedTick />
-        </>
-      ) : null}
+      {selected ? <SelectedTick /> : null}
     </>
   );
 

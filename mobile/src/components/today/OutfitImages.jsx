@@ -45,7 +45,12 @@ const Photo = ({ source, style, label, showLoading }) => {
         contentFit="contain"
         transition={150}
         accessibilityLabel={label}
+        // Display too: a photo already on the phone (the clothes row
+        // loaded the same copy) can skip the load event, which left the
+        // bubble sitting on it. An error ends the wait as well.
         onLoad={() => setLoaded(true)}
+        onDisplay={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
       />
       {showLoading && !loaded ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
