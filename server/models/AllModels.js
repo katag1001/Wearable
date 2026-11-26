@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 const { clothesKey } = require("../utils/clothesKey.js");
-const { PATTERNS, PLAIN } = require("../constants/patternRules.js");
+const { STORED_PATTERNS, PLAIN } = require("../constants/patternRules.js");
 const FABRICS = require("../../shared/fabrics.json").map(({ name }) => name);
 const { LENGTHS, RISES } = require("../constants/proportions.js");
 
@@ -188,9 +188,10 @@ index: true,
 // No temperature range here - only matches have one, worked out from their
 // subtypes (server/services/presetTemperatureService.js).
 colors: { type: [String], required: true },
-// One of shared/patterns.json. Items saved before this field existed have
-// none and are read as Plain.
-pattern: { type: String, enum: PATTERNS, default: PLAIN },
+// One of shared/patterns.json, or Simple (a 2+ colour piece called Plain -
+// set on save, services/patternLevelService.js savedPattern). Items saved
+// before this field existed have none and are read as Plain.
+pattern: { type: String, enum: STORED_PATTERNS, default: PLAIN },
 type: { type: String, required: true },
 subtype: { type: String, required: true },
 

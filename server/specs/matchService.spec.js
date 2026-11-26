@@ -282,13 +282,14 @@ test("isStillViable fails on colour or pattern the same way the final checks wou
   assert.equal(isStillViable(velvetAndLinen, colorRules), true);
 });
 
-test("isStillViable uses the pattern level: one pattern at level 1, two at level 3", () => {
+test("isStillViable uses the pattern level: one pattern up to level 3, two from level 4", () => {
   const colorRules = getColorRules(3);
   const stripe = clothes({ subtype: "A", pattern: "Pin stripe" });
   const dots = clothes({ subtype: "B", pattern: "Bold dot" });
 
   assert.equal(isStillViable([stripe, dots], colorRules, 1), false);
-  assert.equal(isStillViable([stripe, dots], colorRules, 3), true);
+  assert.equal(isStillViable([stripe, dots], colorRules, 3), false);
+  assert.equal(isStillViable([stripe, dots], colorRules, 4), true);
 });
 
 test("dropPatternClashes removes every item that can never be worn with the new item's pattern", () => {
@@ -299,7 +300,8 @@ test("dropPatternClashes removes every item that can never be worn with the new 
   const pools = { top: [], bottom: [plainJeans, dotSkirt, stripeSkirt], onepiece: [], outer: [] };
 
   assert.deepEqual(dropPatternClashes(pools, newTop, 1).bottom, [plainJeans]);
-  assert.deepEqual(dropPatternClashes(pools, newTop, 3).bottom, [plainJeans, dotSkirt]);
+  assert.deepEqual(dropPatternClashes(pools, newTop, 3).bottom, [plainJeans]);
+  assert.deepEqual(dropPatternClashes(pools, newTop, 4).bottom, [plainJeans, dotSkirt]);
 });
 
 test("findShapeCombinations prunes a colour-incompatible candidate during the search", () => {

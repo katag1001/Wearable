@@ -19,7 +19,8 @@
     {"id": "warm-brights", "name": "Warm brights", "colours": ["Orange", "Peach", "Bright Yellow", "Butter Yellow"]}
   ],
   "patternColourFamilies": [
-    {"id": "monochrome", "name": "Monochrome", "colours": ["Black", "White", "Grey", "Silver"]},
+    {"id": "light-neutrals", "name": "Light neutrals", "neutral": true, "colours": ["White", "Cream", "Grey", "Silver"]},
+    {"id": "dark-neutrals", "name": "Dark neutrals", "neutral": true, "colours": ["Black", "Grey", "Navy", "Brown", "Burgundy", "Forest Green"]},
     {"id": "earth", "name": "Earth and warm neutrals", "colours": ["Brown", "Tan", "Camel", "Cream", "Copper", "Gold"]},
     {"id": "light-warm", "name": "Light warm neutrals", "colours": ["Cream", "Tan", "Camel"]},
     {"id": "greens", "name": "Greens", "colours": ["Green", "Forest Green", "Olive Green"]},

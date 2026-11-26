@@ -806,63 +806,97 @@ outfits marked "should pass" there.
 `server/services/patternLevelService.js`, numbers and lists in
 `server/constants/patternRules.js`. A piece is patterned when its
 `pattern` isn't Plain. Pass/fail only, by the user's `pattern` level
-(1-5); every rule only gets stricter as pieces are added, so the search
-drops a failing partial outfit straight away.
+(1-5). Reworked 2026-11-26 (one pattern up to level 3, colourways, close
+shades, Simple as a pattern, quiet patterns, split neutral families).
 
 **The patterns** (`shared/patterns.json`, 24 plus Plain, each with a
-group, family and size in `PATTERN_META`):
+kind, family and size in `PATTERN_META`):
 
-| Group | Patterns | Size |
+| Kind | Patterns | Size |
 |---|---|---|
-| Not really a pattern | Lace/broderie, Embroidered, Graphic/slogan | – |
+| Texture (not really a pattern) | Lace/broderie, Embroidered, Graphic/slogan | – |
+| Simple (server only) | Simple | – |
 | Classic | Pin stripe, Small dot, Check, Houndstooth | small |
 | | Bold stripe, Bold dot, Plaid, Argyle | large |
 | Bold | Small floral | small |
 | | Bold floral, Leopard, Tiger, Zebra, Cow, Giraffe, Fawn, Snake, Folk print, Geometric, Camo, Tie dye | large |
 
 Names from before November 2026 read as the closest new one
-(`LEGACY_PATTERNS`: Stripe → Bold stripe, Animal print → Leopard...).
+(`LEGACY_PATTERNS`: Stripe → Bold stripe, Check/plaid → Check, Animal
+print → Leopard...).
+
+**Simple** (`SIMPLE`): a clothing piece with 2+ colours that Gemini (or
+the person) called Plain - usually a contrast trim, collar or buttons. The
+server sets it when an item is added or its colours / pattern are edited,
+before it's matched (`savedPattern`, from `createItem` / `updateItem`); a
+Simple piece left with one colour goes back to Plain. It isn't in
+`shared/patterns.json`, so Gemini is never offered it and the item form's
+picker doesn't list it (`STORED_PATTERNS` is what the model accepts). It
+**counts as a pattern**, but its trim never limits the other pieces'
+colours, and it counts as plain for the pattern echo. At levels 2-3
+(`SIMPLE_AS_PLAIN_LEVELS`) a Simple piece whose **main colour** fits every
+real pattern in the outfit counts as plain - only its main colour is then
+checked - unless it's just black and white.
+
+**Quiet patterns** (`QUIET_PATTERNS`): Pin stripe and Small dot with **2
+colours at most**. Their colour limit is one step looser, and they never
+trigger the black / white / grey rule.
 
 **Which two patterns can go together** (`pairMinLevel`, the lowest level):
 
 | Pair | From level |
 |---|---|
-| Lace, embroidery or a slogan + anything | 2 |
-| Two classics, different families, different sizes | 3 |
-| Two classics of the same size, or the same family (pin + bold stripe, check + houndstooth/plaid) | 4 |
-| Dots with check/plaid: different sizes / same size | 4 / 5 |
+| Lace, embroidery or a slogan + anything (Simple too) | 2 |
+| Simple + Simple (they must share a colour) | 3 |
+| Simple + a real pattern | 4 |
+| Two classics (dots with check/plaid of the same size: 5) | 4 |
 | Bold + small classic | 4 |
 | Bold + large classic, bold + bold | 5 |
-| The same pattern twice | never (except lace, embroidery, slogans) |
+| The same real pattern twice | never |
 
 **Per level:**
 
-| Level | Patterned pieces | Colour rule |
-|---|---|---|
-| 1 | 1 (lace, embroidery and slogans count) | pattern colours |
-| 2 | 1 pattern + 1 lace/embroidery/slogan | pattern colours |
-| 3 | 2 in all | pattern colours; no two busy patterns |
-| 4 | 2 in all | main-colour match; no two busy patterns |
-| 5 | 2 patterns + 1 lace/embroidery/slogan | share a colour family; no two busy patterns |
+| Level | Patterned pieces | Other pieces' colours (per real 2+ colour pattern) | Between two patterns |
+|---|---|---|---|
+| 1 | 1 of any kind | colourway (3+ colour pattern: its own colours only) | – |
+| 2 | 1 pattern or Simple + 1 lace/embroidery/slogan | colourway | – |
+| 3 | as 2, or 2 Simple pieces | colour families | Simple pair shares a colour |
+| 4 | 2 patterns | no limit | share a colour; no two busy |
+| 5 | 2 patterns + 1 lace/embroidery/slogan | no limit | no two busy |
 
-- **Pattern colours** (levels 1-3): every other piece, patterned pieces
-  included, may only use colours from each pattern's **colour families**
-  (`patternColourFamilies` in `shared/colorPalettes.json` - Monochrome,
-  Earth and warm neutrals, Light warm neutrals, Greens, Blues, Aquas, Reds,
-  Hot pinks and purples, Pastels, Warm yellows and oranges, Rust,
-  Metallics; a colour can be in several, and Black and White only in
-  Monochrome). Light and Dark Blue are always fine on a denim piece; a
-  one-colour pattern sets no limit; untagged outers (coats) are left out.
-- **Main-colour match** (level 4): plain pieces can be any colour; two
-  patterns pass if either one's main colour (listed first) is in the
-  other, counting families.
-- **Share a colour family** (level 5): two patterns need at least one
-  colour family in common.
-- **No two busy patterns** (levels 3-5): two patterns with 3+ colours each
-  never go together (lace, embroidery and slogans aside).
+Quiet patterns: colourway with close shades at 1, families at 2, no limit
+from 3.
 
-Batch 12 (27 women's pieces, relabelled to the new patterns) at levels
-1-5 gave 35 / 39 / 40 / 87 / 57 outfits.
+- **Colourway** (levels 1-2, `colourwayOf`): the pattern's own colours,
+  their **close shades** (`CLOSE_SHADES` - Brown ↔ Camel, Tan; Cream → Tan,
+  White; Navy ↔ Dark Blue...; one way, Black and White have none), and any
+  colour family that holds **every** colour in the pattern - the neutral
+  families never count for this. Navy + light blue stripes let in other
+  blues; pink + white stripes let in only pink, fuchsia and white.
+- **Black / white / grey patterns** (levels 1-2): a pattern in only black,
+  white and grey (2+ of them, any mix) keeps the **whole outfit** to black,
+  white and grey - quiet patterns, lace, embroidery and slogans aside.
+- **Colour families** (level 3): every colour in the families of the
+  pattern's colours (`patternColourFamilies` in `shared/colorPalettes.json`
+  - Light neutrals (White, Cream, Grey, Silver), Dark neutrals (Black,
+  Grey, Navy, Brown, Burgundy, Forest Green), Earth and warm neutrals,
+  Light warm neutrals, Greens, Blues, Aquas, Reds, Hot pinks and purples,
+  Pastels, Warm yellows and oranges, Rust, Metallics). So black comes in
+  with brown or navy, but not with pale colours.
+- Light and Dark Blue are always fine on a denim piece; untagged outers
+  (coats) are left out; a one-colour pattern, Simple, lace, embroidery and
+  slogans set no limit (a real pattern still checks their colours).
+- **Share a colour** (level 4, `sharesColour`): one exact colour or close
+  shade in both patterns, looked at both ways round.
+- **No two busy patterns** (levels 4-5): two real patterns with 3+ colours
+  each never go together.
+
+Every rule gets stricter as pieces are added - except that a Simple piece
+can count as plain once a real pattern it fits is added, so the search can
+miss a rare outfit (it never makes a wrong one).
+
+Batches 11 / 12 at colour 3, pattern levels 1-5: 83 / 90 / 118 / 191 / 194
+and 27 / 37 / 63 / 85 / 94 outfits.
 
 ### 3.8 Season and tag rules
 
@@ -1012,7 +1046,8 @@ classic): (70 + 95) / 2 = 82.5.
 **Pattern echo adjustment** (`PATTERN_ECHO_ADJUSTMENTS`,
 `computePatternEchoAdjustment` in `patternLevelService.js`). Only for an
 outfit with a patterned piece. Counts the distinct colours the plain pieces
-add that aren't in any patterned piece - plain pieces that only echo the
+add that aren't in any patterned piece (a Simple piece counts as plain
+here) - plain pieces that only echo the
 pattern are rewarded, new colours are penalised. By the user's `pattern`
 level:
 

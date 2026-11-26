@@ -6,22 +6,30 @@
 // constants/scoring.js, the colour families in shared/colorPalettes.json
 // (patternColourFamilies).
 //
-// A patterned outfit fails if:
-//  1. it has too many patterned pieces (MAX_PATTERNS, MAX_PATTERNED_PIECES);
+// Pieces are real patterns (stripes, florals...), Simple (2+ colours
+// called Plain - a trim) or texture (lace, embroidery, slogans). A
+// patterned outfit fails if:
+//  1. it has too many patterns / patterned pieces (MAX_PATTERNS,
+//     MAX_PATTERNED_PIECES; two Simple pieces from SIMPLE_PAIR_LEVEL);
 //  2. two of its patterns only go together from a higher level
-//     (pairMinLevel - never for the same pattern twice);
-//  3. levels 1-3: a piece uses a colour outside another patterned piece's
-//     colour families (blues on denim and untagged outers like coats
-//     aside; a one-colour pattern sets no limit);
-//  4. level 4: neither of two patterns' main colours is in the other;
-//  5. level 5: two patterns share no colour family;
-//  6. levels 3-5: both of two patterns are busy (3+ colours).
-// Every rule only gets stricter as pieces are added, so a failing partial
-// outfit can be dropped straight away (matchService.isStillViable).
+//     (pairMinLevel - never the same real pattern twice);
+//  3. level 4: two patterns share no colour (exact or close shade) - nor,
+//     from SIMPLE_PAIR_LEVEL to level 4, two Simple pieces; from
+//     BUSY_PATTERNS_FROM two busy (3+ colour) real patterns;
+//  4. levels 1-2: a black / white / grey pattern (quiet ones, lace,
+//     embroidery and slogans aside) is worn with any other colour;
+//  5. levels 1-3: a piece uses a colour a real 2+ colour pattern doesn't
+//     allow (allowedColours - blues on denim and untagged outers like coats
+//     aside; Simple, lace, embroidery and slogans set no limit).
+// At SIMPLE_AS_PLAIN_LEVELS a Simple piece whose main colour fits every
+// real pattern counts as plain. Otherwise every rule only gets stricter as
+// pieces are added, so a failing partial outfit can be dropped straight
+// away (matchService.isStillViable).
 
 const colorPalettes = require("../../shared/colorPalettes.json");
 const {
   PLAIN,
+  SIMPLE,
   PATTERN_LEVELS,
   DEFAULT_PATTERN_LEVEL,
   LEGACY_PATTERN_LEVELS,
@@ -29,9 +37,16 @@ const {
   LEGACY_PATTERNS,
   MAX_PATTERNS,
   MAX_PATTERNED_PIECES,
-  PATTERN_COLOURS_LEVELS,
-  MAIN_COLOUR_LEVELS,
-  SHARED_FAMILY_LEVELS,
+  SIMPLE_PAIR_LEVEL,
+  SIMPLE_WITH_PATTERN_LEVEL,
+  COLOURWAY_LEVELS,
+  FAMILY_LEVELS,
+  QUIET_PATTERNS,
+  QUIET_MAX_COLOURS,
+  CLOSE_SHADES,
+  MONOCHROME,
+  SIMPLE_AS_PLAIN_LEVELS,
+  SHARED_COLOUR_LEVELS,
   BUSY_PATTERNS_FROM,
   BUSY_COLOURS,
   DENIM_FABRIC,
@@ -41,6 +56,11 @@ const { PATTERN_ECHO_ADJUSTMENTS, ECHO_BONUS_ONLY_LEVELS } = require("../constan
 const { UNTAGGED_OUTERS } = require("../constants/outerTags.js");
 
 const PATTERN_COLOUR_FAMILIES = colorPalettes.patternColourFamilies.map((family) => family.colours);
+// The colour families without the neutral ones (Light / Dark neutrals) -
+// the only ones that can widen a colourway.
+const COLOUR_ONLY_FAMILIES = colorPalettes.patternColourFamilies
+  .filter((family) => !family.neutral)
+  .map((family) => family.colours);
 
 // A saved Preferences.pattern as a level 1-5: a number (or numeric string),
 // an old min / mid / max, or the default for anything else.
@@ -56,6 +76,17 @@ function isPatterned(item) {
   return Boolean(item.pattern) && item.pattern !== PLAIN;
 }
 
+// The pattern to save on a clothing item: Simple for a piece with 2+
+// colours that was called Plain (or given no pattern), Plain for a Simple
+// piece left with one colour, otherwise the pattern as given.
+function savedPattern(pattern, colors = []) {
+  if (pattern && pattern !== PLAIN && pattern !== SIMPLE) {
+    return pattern;
+  }
+
+  return colors.length > 1 ? SIMPLE : PLAIN;
+}
+
 // { name, kind, family, size } for a pattern name; old names read as the
 // closest new one, and an unknown one as a large bold print.
 function patternMeta(name) {
@@ -64,34 +95,80 @@ function patternMeta(name) {
   return { name: current, ...(PATTERN_META[current] || { kind: "bold", family: current, size: "large" }) };
 }
 
+const kindOf = (item) => patternMeta(item.pattern).kind;
+const isTexture = (item) => isPatterned(item) && kindOf(item) === "texture";
+const isSimple = (item) => isPatterned(item) && kindOf(item) === "simple";
+const isRealPattern = (item) => isPatterned(item) && !isTexture(item) && !isSimple(item);
+const coloursOf = (item) => item.colors || [];
+
+// A pin stripe or small dot with QUIET_MAX_COLOURS colours at most.
+const isQuiet = (item) =>
+  QUIET_PATTERNS.includes(patternMeta(item.pattern).name) && coloursOf(item).length <= QUIET_MAX_COLOURS;
+
+// Only black, white and grey, 2+ of them - and just black and white.
+const isMonochrome = (item) => coloursOf(item).length > 1 && coloursOf(item).every((c) => MONOCHROME.includes(c));
+const isBlackAndWhite = (item) =>
+  isMonochrome(item) && coloursOf(item).includes("Black") && coloursOf(item).includes("White");
+
 // A colour and every colour in its colour families.
 function familyOf(colour) {
   return new Set([colour, ...PATTERN_COLOUR_FAMILIES.filter((family) => family.includes(colour)).flat()]);
 }
 
-// Whether `colour` (or a colour in its families) is on `item`.
-function inFamilies(colour, item) {
-  const family = familyOf(colour);
+// A pattern's colourway at `level`: its own colours, their close shades and
+// any colour (not neutral) family holding all of them. A black / white /
+// grey pattern allows just those three; a 3+ colour pattern at level 1 (if
+// it isn't quiet) only its own colours.
+function colourwayOf(colors, level, quiet = false) {
+  if (colors.length > 1 && colors.every((c) => MONOCHROME.includes(c))) {
+    return new Set(MONOCHROME);
+  }
 
-  return (item.colors || []).some((c) => family.has(c));
+  if (level === 1 && colors.length >= 3 && !quiet) {
+    return new Set(colors);
+  }
+
+  const shared = COLOUR_ONLY_FAMILIES.filter((family) => colors.every((c) => family.includes(c)));
+
+  return new Set([...colors, ...colors.flatMap((c) => CLOSE_SHADES[c] || []), ...shared.flat()]);
 }
+
+// The colours a real pattern lets the other pieces use at `level`, or null
+// for no limit: its colourway at COLOURWAY_LEVELS, its colours' families at
+// FAMILY_LEVELS, no limit after. A quiet pattern is one step looser
+// (colourway with shades at level 1, families at 2, no limit from 3).
+function allowedColours(pattern, level) {
+  const colors = coloursOf(pattern);
+  const quiet = isQuiet(pattern);
+  const step = quiet && level > 1 ? level + 1 : level;
+
+  if (COLOURWAY_LEVELS.includes(step)) return colourwayOf(colors, level, quiet);
+  if (FAMILY_LEVELS.includes(step)) return new Set(colors.flatMap((c) => [...familyOf(c)]));
+
+  return null;
+}
+
+// Two patterns share a colour: an exact colour or a close shade in both,
+// looked at both ways round.
+const shadeMatch = (c, d) => c === d || (CLOSE_SHADES[c] || []).includes(d) || (CLOSE_SHADES[d] || []).includes(c);
+const sharesColour = (a, b) => coloursOf(a).some((c) => coloursOf(b).some((d) => shadeMatch(c, d)));
 
 // The lowest level (2-5) two patterns can share an outfit at, or null for
 // never. `a` and `b` are patternMeta results.
 function pairMinLevel(a, b) {
-  if (a.name === b.name && a.kind !== "texture") return null;
   if (a.kind === "texture" || b.kind === "texture") return 2;
+  if (a.kind === "simple" && b.kind === "simple") return SIMPLE_PAIR_LEVEL;
+  if (a.kind === "simple" || b.kind === "simple") return SIMPLE_WITH_PATTERN_LEVEL;
+  if (a.name === b.name) return null;
 
   if (a.kind === "classic" && b.kind === "classic") {
-    if (a.family === b.family) return 4;
-
     const families = [a.family, b.family];
 
     if (families.includes("dot") && families.includes("check")) {
       return a.size !== b.size ? 4 : 5;
     }
 
-    return a.size !== b.size ? 3 : 4;
+    return 4;
   }
 
   if (a.kind === "classic" || b.kind === "classic") {
@@ -105,23 +182,55 @@ function pairMinLevel(a, b) {
 
 const isUntaggedOuter = (item) => item.type === "outer" && UNTAGGED_OUTERS.includes(item.subtype);
 
-const isBusy = (item) => patternMeta(item.pattern).kind !== "texture" && (item.colors || []).length >= BUSY_COLOURS;
+const isBusy = (item) => isRealPattern(item) && coloursOf(item).length >= BUSY_COLOURS;
+
+// Too many patterns / patterned pieces at `level`, given how many real
+// patterns, Simple pieces and patterned pieces in all the outfit has.
+function tooManyPatterns(level, real, simple, all) {
+  if (all > MAX_PATTERNED_PIECES[level]) return true;
+  if (level === 1) return all > 1;
+
+  // Two Simple pieces (and no real pattern) from SIMPLE_PAIR_LEVEL.
+  if (real === 0 && simple === 2 && level >= SIMPLE_PAIR_LEVEL) return false;
+
+  return real + simple > MAX_PATTERNS[level];
+}
+
+// The Simple pieces that count as plain at `level`: at
+// SIMPLE_AS_PLAIN_LEVELS, those whose main colour every real pattern in the
+// outfit allows - never a just-black-and-white one.
+function simplePiecesAsPlain(items, realPatterns, level) {
+  if (!SIMPLE_AS_PLAIN_LEVELS.includes(level) || !realPatterns.length) {
+    return new Set();
+  }
+
+  return new Set(
+    items.filter(
+      (item) =>
+        isSimple(item) &&
+        !isBlackAndWhite(item) &&
+        realPatterns.every((pattern) => {
+          const allowed = allowedColours(pattern, level);
+          return allowed === null || allowed.has(coloursOf(item)[0]);
+        })
+    )
+  );
+}
 
 // Why these items break the pattern rules at `level` (resolved 1-5), or
 // null if they pass.
 function patternFailure(items, level = DEFAULT_PATTERN_LEVEL) {
-  const patterned = items.filter(isPatterned);
+  const realPatterns = items.filter(isRealPattern);
+  const asPlain = simplePiecesAsPlain(items, realPatterns, level);
+  const patterned = items.filter((item) => isPatterned(item) && !asPlain.has(item));
 
   if (!patterned.length) return null;
 
-  const realPatterns = patterned.filter((item) => patternMeta(item.pattern).kind !== "texture");
+  const real = patterned.filter(isRealPattern).length;
+  const simple = patterned.filter(isSimple).length;
 
-  if (level === 1 ? patterned.length > 1 : realPatterns.length > MAX_PATTERNS[level]) {
+  if (tooManyPatterns(level, real, simple, patterned.length)) {
     return "too many patterns";
-  }
-
-  if (patterned.length > MAX_PATTERNED_PIECES[level]) {
-    return "two patterns plus lace, embroidery or a slogan";
   }
 
   for (let i = 0; i < patterned.length; i += 1) {
@@ -138,32 +247,41 @@ function patternFailure(items, level = DEFAULT_PATTERN_LEVEL) {
         return `two busy patterns (${a.pattern}, ${b.pattern})`;
       }
 
-      const multiColour = (a.colors || []).length > 1 && (b.colors || []).length > 1;
+      // Two patterns (Simple included) share a colour at SHARED_COLOUR_LEVELS;
+      // two Simple pieces from SIMPLE_PAIR_LEVEL up to there too.
+      const bothCount = !isTexture(a) && !isTexture(b);
+      const simplePair = isSimple(a) && isSimple(b) && level <= Math.max(...SHARED_COLOUR_LEVELS);
+      const checked = bothCount && (SHARED_COLOUR_LEVELS.includes(level) || simplePair);
 
-      if (MAIN_COLOUR_LEVELS.includes(level) && multiColour && !inFamilies(a.colors[0], b) && !inFamilies(b.colors[0], a)) {
-        return `${a.pattern} and ${b.pattern} have no main colour in common`;
-      }
-
-      if (SHARED_FAMILY_LEVELS.includes(level) && !(a.colors || []).some((colour) => inFamilies(colour, b))) {
-        return `${a.pattern} and ${b.pattern} share no colour family`;
+      if (checked && !sharesColour(a, b)) {
+        return `${a.pattern} and ${b.pattern} share no colour`;
       }
     }
   }
 
-  if (PATTERN_COLOURS_LEVELS.includes(level)) {
-    // Every other piece - patterned ones too - may only use each pattern's
-    // colour families. A one-colour pattern sets no limit.
-    for (const pattern of patterned.filter((item) => (item.colors || []).length > 1)) {
-      const allowed = new Set((pattern.colors || []).flatMap((colour) => [...familyOf(colour)]));
+  // Levels 1-2: a black / white / grey pattern keeps the outfit to those.
+  const monochrome = patterned.some((item) => !isQuiet(item) && !isTexture(item) && isMonochrome(item));
 
-      for (const item of items) {
-        if (item === pattern || isUntaggedOuter(item)) continue;
+  if (COLOURWAY_LEVELS.includes(level) && monochrome) {
+    const other = items.flatMap(coloursOf).find((c) => !MONOCHROME.includes(c));
 
-        const denim = item.fabric === DENIM_FABRIC;
-        const off = (item.colors || []).find((colour) => !allowed.has(colour) && !(denim && DENIM_BLUES.includes(colour)));
+    if (other) return `${other} with a black and white pattern`;
+  }
 
-        if (off) return `${off} isn't in the ${pattern.pattern} piece's colours`;
-      }
+  // Every other piece keeps to each real 2+ colour pattern's colours.
+  for (const pattern of patterned.filter((item) => isRealPattern(item) && coloursOf(item).length > 1)) {
+    const allowed = allowedColours(pattern, level);
+
+    if (allowed === null) continue;
+
+    for (const item of items) {
+      if (item === pattern || isUntaggedOuter(item)) continue;
+
+      const denim = item.fabric === DENIM_FABRIC;
+      const colours = asPlain.has(item) ? [coloursOf(item)[0]] : coloursOf(item);
+      const off = colours.find((colour) => !allowed.has(colour) && !(denim && DENIM_BLUES.includes(colour)));
+
+      if (off) return `${off} isn't in the ${pattern.pattern} piece's colours`;
     }
   }
 
@@ -182,17 +300,20 @@ function entryFor(list, count) {
 
 // Pattern echo: in an outfit with a patterned piece, the change for the
 // distinct colours the plain pieces add that aren't in any patterned piece.
+// A Simple piece counts as plain here.
 // At ECHO_BONUS_ONLY_LEVELS (where the plain pieces already have to keep
 // to the patterns' colour families) it's only the bonus, given when every
 // added colour is in those families.
+const echoesAsPattern = (item) => isPatterned(item) && item.pattern !== SIMPLE;
+
 function computePatternEchoAdjustment(items, level = DEFAULT_PATTERN_LEVEL) {
-  const patterned = items.filter(isPatterned);
+  const patterned = items.filter(echoesAsPattern);
 
   if (!patterned.length) return 0;
 
   const patternColours = new Set(patterned.flatMap((item) => item.colors || []));
   const added = new Set(
-    items.filter((item) => !isPatterned(item)).flatMap((item) => item.colors || []).filter((colour) => !patternColours.has(colour))
+    items.filter((item) => !echoesAsPattern(item)).flatMap((item) => item.colors || []).filter((colour) => !patternColours.has(colour))
   );
   const list = PATTERN_ECHO_ADJUSTMENTS[level] || PATTERN_ECHO_ADJUSTMENTS[DEFAULT_PATTERN_LEVEL];
 
@@ -208,8 +329,12 @@ function computePatternEchoAdjustment(items, level = DEFAULT_PATTERN_LEVEL) {
 module.exports = {
   resolvePatternLevel,
   isPatterned,
+  savedPattern,
   patternMeta,
   familyOf,
+  colourwayOf,
+  allowedColours,
+  sharesColour,
   pairMinLevel,
   patternFailure,
   passesPatternCheck,

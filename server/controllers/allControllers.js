@@ -14,6 +14,7 @@ const {
 } = require("../services/imageService.js");
 const { deleteUserFiles } = require("../services/photoService.js");
 const { pickFields } = require("../services/requestFields.js");
+const { savedPattern } = require("../services/patternLevelService.js");
 const {
   CLOTHING_FIELDS,
   MATCH_FIELDS,
@@ -354,6 +355,9 @@ return res.status(400).json({ error: "Missing type" });
 try {
 const fields = pickFields(req.body, CLOTHING_FIELDS);
 
+// A 2+ colour piece called Plain is saved as Simple, before it's matched.
+fields.pattern = savedPattern(fields.pattern, fields.colors);
+
 const existingItem = await Clothes.findOne({
 name: String(name ?? ""),
 type: String(type),
@@ -491,6 +495,11 @@ return res.json({ message: "Item not found" });
 }
 
 const fields = pickFields(req.body, CLOTHING_FIELDS);
+
+// New colours or pattern: Simple / Plain is worked out again from both.
+if (fields.pattern !== undefined || fields.colors !== undefined) {
+  fields.pattern = savedPattern(fields.pattern ?? existingItem.pattern, fields.colors ?? existingItem.colors);
+}
 
 const imageError =
   fields.imageKey !== undefined && fields.imageKey !== existingItem.imageKey
