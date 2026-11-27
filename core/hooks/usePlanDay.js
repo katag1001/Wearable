@@ -1,62 +1,39 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { getErrorMessage } from "../api/errors.js";
-import { changePlanShoe, removePlan } from "../api/plan.js";
+import { removePlan } from "../api/plan.js";
 import { forgetPlanSuggestions } from "../plan/suggestionsMemory.js";
-import { usePlanFootwear } from "./usePlanFootwear.js";
 
 /*
- * One day's plan on the Plan tab: changing its shoe or removing it.
- * `plan` ({ date, outfit: { matchId }, footwear } or null) comes from
- * usePlanDates, so picking a day needs no loading; `onChange(plan|null)`
- * hands back the day's plan once a change is saved. Changing the outfit
- * is a new plan (usePlanSuggestions / PlanBuilder). `weather`: the day's
- * (useDayWeather), for ranking the shoes in Change shoes.
+ * One day's plan on the Plan tab: removing it. `plan` ({ date, outfit:
+ * { matchId }, footwear } or null) comes from usePlanDates, so picking a
+ * day needs no loading; `onChange(plan|null)` hands back the day's plan
+ * once a change is saved. Changing the outfit (and its shoes) is a new
+ * plan, from Build your own or Generate.
  */
-export const usePlanDay = ({ date, plan, weather, onChange }) => {
+export const usePlanDay = ({ date, plan, onChange }) => {
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  const outfits = useMemo(() => (plan ? [plan.outfit] : []), [plan]);
-  const footwear = usePlanFootwear({ outfits, weather, tags: [] });
-
-  // Resolves true once saved.
-  const run = async (action, failure) => {
+  // Resolves true once removed.
+  const remove = async () => {
     setSaving(true);
     setError(null);
 
     try {
-      await action();
+      await removePlan(date);
+      // The outfit can be suggested for nearby days again.
+      forgetPlanSuggestions();
+      onChange(null);
       return true;
     } catch (err) {
-      console.error(failure, err);
-      setError(`${failure} ${getErrorMessage(err, err.message)}`);
+      console.error("Couldn't remove the plan.", err);
+      setError(`Couldn't remove the plan. ${getErrorMessage(err, err.message)}`);
       return false;
     } finally {
       setSaving(false);
     }
   };
 
-  const changeShoe = (shoe) =>
-    run(async () => {
-      await changePlanShoe(date, shoe?._id ?? null);
-      onChange(plan && { ...plan, footwear: shoe ?? null });
-    }, "Couldn't change the shoes.");
-
-  const remove = () =>
-    run(async () => {
-      await removePlan(date);
-      // The outfit can be suggested for nearby days again.
-      forgetPlanSuggestions();
-      onChange(null);
-    }, "Couldn't remove the plan.");
-
-  return {
-    plan,
-    error,
-    saving,
-    footwear,
-    changeShoe,
-    remove,
-  };
+  return { plan, error, saving, remove };
 };

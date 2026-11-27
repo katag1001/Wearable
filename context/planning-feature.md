@@ -68,6 +68,8 @@ plannedFor: [{ date: "2026-11-14", footwear: <Footwear id or null> }]
 
 ## Shoes
 
+- **Shoes are picked while building or generating** (one pair, optional);
+  a planned day has no Change shoes (2026-11-26).
 - **One shoe per plan**, locked in the plan entry (`footwear`). Choosing
   or changing a plan's shoe does **not** touch the outfit's general shoe
   list (`match.footwear`) until the day.
@@ -150,30 +152,33 @@ plannedFor: [{ date: "2026-11-14", footwear: <Footwear id or null> }]
 (same `clothesKey`), the existing match is used instead of an error. The
 normal Build outfit screen no longer has a plan mode.
 
-## Plan tab (one page, redesigned 2026-11-26)
+## Plan tab (redesigned 2026-11-26)
 
 - 5th tab, calendar icon; the route group is
   `(today,wardrobe,outfits,create,plan)` so Outfit / Item pages open inside it.
-- **Top milk panel:** no title. Laid out like Today's: the picked day's
-  weekday over its date on the left, weather icon + temperature over the
-  season on the right ("Estimate · " in front past the forecast). Under
-  it the **date strip** (every plannable day, today to ~3 months on,
-  scrolls sideways; weekday + number, a dot on planned days, the picked
-  one lavender, the month's short name over today and each 1st), and when
-  planning "Build your own | Generate". A handle tucks everything under the
-  day's line up (`components/soft/TuckUpPanel.jsx`).
-- **The rest of the page never scrolls.** Build your own is laid out as
-  Build outfit: the outfit in the middle (heart top right = plan it), the
-  chips / search / clothes row in a PullUpPanel at the bottom.
-- **Bottom panel, for the picked day:** its plan (outfit + shoe, Change
-  outfit / Change shoes / Remove plan), or - nothing planned, or Change
-  outfit - "Build your own | Generate", Build your own first. Generate is
-  the recommendations in Today's swipe deck ("By plan | By tag", starting
-  on the weekday's tag, no broken heart, heart = plan this). Change shoes
-  is ShoeChooser laid over the page (so Generate keeps its place). After
-  planning: bubbles, then the day shows its plan.
-- No month calendar, no "Coming up", no separate day / recommendations
-  screens (all removed 2026-11-26).
+- **Top milk panel:** the picked day's line, laid out like Today's
+  (`components/plan/PlanDayHeader.jsx`: weekday over date, weather icon +
+  temperature over the season, "Estimate · " past the forecast), then the
+  **date strip** (every plannable day, today to ~3 months on, scrolls
+  sideways; a dot on planned days, the picked one lavender, the month's
+  short name over today and each 1st). No title, no tuck-up.
+- **The rest, never scrolling:** a planned day shows its outfit + shoe
+  with **Change** and **Remove plan**; a day with nothing (or Change) shows
+  two buttons in the middle: **Build your own** and **Generate**.
+- **Build your own** (`plan-build.jsx`): works exactly as Build outfit -
+  top milk panel with back arrow, title and **+**, then the day's line; the
+  outfit in the middle; groups / Shoes (one pair) / search / clothes in a
+  PullUpPanel. The + makes the outfit (or uses the existing one),
+  favourites it and plans it with the shoe. Back with an outfit started
+  asks "Leave without saving?" (`beforeRemove`).
+- **Generate** (`plan-generate.jsx`): the same layout; the swipe deck of
+  recommendations (each with its best shoe, a shoe button top right opens
+  ShoeChooser over the page), "By plan | By tag" + chips in the PullUpPanel,
+  + plans the outfit on show with its shoe. Searches are remembered for
+  the session (`core/plan/suggestionsMemory.js`).
+- After either: back to the Plan tab, which reloads and plays the bubbles
+  (`planChanged.js` `takePlannedDate`).
+- No month calendar, no "Coming up", no Change shoes on a planned day.
 - Planning today itself wears it at once, so today never shows a plan.
 - A tour step for the tab (`mobile/src/tour`).
 

@@ -22,7 +22,6 @@ export {
   stopOffset,
   usePullUpBelowScreen,
 } from "./PullUpPanel";
-export { TuckUpPanel } from "./TuckUpPanel";
 export { PullUpScrollView } from "./PullUpScrollView";
 export { SelectionHalo } from "./SelectionHalo";
 export { SheetHeader } from "./SheetHeader";

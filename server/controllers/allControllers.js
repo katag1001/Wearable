@@ -3,7 +3,7 @@ const jwt = require("jsonwebtoken");
 const validator = require("validator");
 const jwt_secret = process.env.JWT_SECRET;
 
-const { User, Match, PendingMatch, Today, Clothes, Preferences } = require("../models/AllModels.js");
+const { User, Match, PendingMatch, Today, Clothes, Preferences, Footwear } = require("../models/AllModels.js");
 const { processMatches } = require("../services/matchService");
 const { waitUntil } = require("@vercel/functions");
 const { deleteAllFootwearForUser } = require("./footwearControllers.js");
@@ -92,7 +92,7 @@ const {
   applyFavouriteScore,
 } = require("../services/matchRatingService.js");
 const { countWear, wearClothes } = require("../services/wearService.js");
-const { setMatchShoes } = require("../services/matchFootwearService.js");
+const { setMatchShoes, withShoeFirst } = require("../services/matchFootwearService.js");
 const { applyDuePlans, isPlanDate } = require("../services/planService.js");
 const {
   selectOutfitsForDay,
@@ -592,13 +592,15 @@ exports.deleteItem = async (req, res) => {
 
 /* -------------------- MATCH CONTROLLERS -------------------- */
 
-// Shoes picked in Build Outfit (`footwear`: ids, best first) become the
-// outfit's shoes, which Today then shows first with it
+// The pair of shoes picked in Build Outfit (`footwear`: ids - one pair, the
+// first) goes to the front of the outfit's shoes, which Today then shows
+// first with it; any shoes it had stay behind it
 // (services/matchFootwearService.js). Returns the match to send back.
 const withPickedShoes = async (userId, match, footwearIds) => {
   if (!Array.isArray(footwearIds) || !footwearIds.length) return match;
 
-  const footwear = await setMatchShoes(userId, match._id, footwearIds);
+  const previous = (match.footwear || []).map(String);
+  const footwear = await setMatchShoes(userId, match._id, withShoeFirst(previous, footwearIds[0]));
 
   if (footwear) match.footwear = footwear;
 
@@ -624,7 +626,7 @@ exports.createMatch = async (req, res) => {
     const existingMatches = await Match.find({
       userId,
       clothes: { $size: clothesIds.length },
-    }).select("clothes userMade");
+    }).select("clothes userMade footwear");
 
     const duplicate = existingMatches.find((match) => {
       const existingClothes = match.clothes
@@ -636,6 +638,14 @@ exports.createMatch = async (req, res) => {
         existingClothes.every((id, index) => id === clothesIds[index])
       );
     });
+
+    // Built before, now with shoes: the shoes go on the existing outfit
+    // instead (`shoesAdded`), rather than an error.
+    if (duplicate?.userMade && Array.isArray(req.body?.footwear) && req.body.footwear.length) {
+      const withShoes = await withPickedShoes(userId, duplicate.toObject(), req.body.footwear);
+
+      return res.json({ ...withShoes, shoesAdded: true });
+    }
 
     // The existing outfit's id comes back too, so the Plan tab can plan
     // it instead.
@@ -709,6 +719,25 @@ exports.createMatch = async (req, res) => {
   }
 };
 
+// The outfit cards show the outfit's first shoe with its clothes, if it
+// has any: each match gets `cardShoe` ({ _id, name, imageKey, type } or
+// null). `footwear` itself stays a list of ids.
+const withCardShoes = async (userId, matches) => {
+  const firstIds = matches.map((match) => match.footwear?.[0]).filter(Boolean);
+
+  if (!firstIds.length) return matches.map((match) => ({ ...match, cardShoe: null }));
+
+  const shoes = await Footwear.find({ _id: { $in: firstIds }, userId })
+    .select("name imageKey type")
+    .lean();
+  const byId = new Map(shoes.map((shoe) => [String(shoe._id), shoe]));
+
+  return matches.map((match) => ({
+    ...match,
+    cardShoe: byId.get(String(match.footwear?.[0])) ?? null,
+  }));
+};
+
 // Without ?page= this returns every match as a plain array (used by Stats).
 // With ?page= it returns one page of the filtered matches plus counts -
 // see server/services/matchQueryService.js for the supported filters.
@@ -738,6 +767,8 @@ listKey: "matches",
 sort: HIGHEST_SCORE_FIRST,
 prepare: (query) => query.populate("clothes", CLOTHES_CARD_FIELDS),
 });
+
+result.matches = await withCardShoes(userId, result.matches);
 
 return res.json(result);
 } catch (error) {

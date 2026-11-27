@@ -1,21 +1,18 @@
-// Generate, on the Plan tab - laid out as Build your own (PlanBuilder),
-// so the outfit always sits in the same place: the outfits fill the space
-// in the middle, one at a time in Today's swipe deck, each with its best
-// shoe for the day (or the loader / "No outfits..." in the same spot),
-// with the heart and the shoe button top right; underneath, a pull-up
-// panel with "By plan | By tag" and the plans or tags to pick from
-// (starting on the weekday's tag). Up to 30 outfits for the day's
-// weather, only ones with the plan's tags. Swiping never rejects. The
-// heart plans the outfit on show with its shoe (and favourites it), then
-// `onPlanned()`; the shoe button asks the page to open Change shoes
-// (`onChangeShoes({ footwear, outfit, startShoe, onChoose })`). Fills the
-// space it's given. Logic: usePlanSuggestions.
+// Generate's page body (app/.../plan-generate.jsx) - laid out as Build
+// your own, so the outfit always sits in the same place: the outfits fill
+// the space in the middle, one at a time in Today's swipe deck, each with
+// its best shoe for the day (or the loader / "No outfits..." in the same
+// spot), with the shoe button top right; underneath, a pull-up panel with
+// "By plan | By tag" and the plans or tags to pick from. Swiping never
+// rejects. `suggestions` is the screen's usePlanSuggestions (the screen's
+// + plans the outfit on show); the shoe button asks the screen to open
+// Change shoes (`onChangeShoes({ footwear, outfit, startShoe, onChoose })`).
+// Fills the space it's given.
 
 import { useRef, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Animated, StyleSheet, View } from "react-native";
 
-import { usePlanSuggestions } from "@core/hooks/usePlanSuggestions.js";
 import { ALL_TAGS, CHOOSE_BY, PLAN_OCCASIONS } from "@core/plan/planOccasions.js";
 
 import { BubbleLoader, PULL_UP_PEEK, PullUpPanel, SoftNote } from "../soft";
@@ -28,12 +25,7 @@ import { space } from "../../theme/soft";
 
 const NO_OUTFIT = { clothes: [] };
 
-export const PlanGenerator = ({ date, dayWeather, onPlanned, onChangeShoes }) => {
-  const suggestions = usePlanSuggestions({
-    date,
-    weather: dayWeather.weather,
-    latitude: dayWeather.latitude,
-  });
+export const PlanGenerator = ({ suggestions, dayWeather, onChangeShoes }) => {
   const { current, shoe } = suggestions;
 
   const panelOffset = useRef(new Animated.Value(0)).current;
@@ -48,10 +40,6 @@ export const PlanGenerator = ({ date, dayWeather, onPlanned, onChangeShoes }) =>
 
   const choices =
     suggestions.chooseBy === "plan" ? PLAN_OCCASIONS.map((plan) => plan.name) : ALL_TAGS;
-
-  const plan = async () => {
-    if (await suggestions.planCurrent()) onPlanned();
-  };
 
   const loading = dayWeather.loading || suggestions.loading;
 
@@ -101,17 +89,9 @@ export const PlanGenerator = ({ date, dayWeather, onPlanned, onChangeShoes }) =>
           <Animated.View style={[styles.fill, follow.style]}>{middle()}</Animated.View>
         </View>
 
-        {/* Top right, as on Build your own: plan it, then its shoes. */}
+        {/* Top right: change the outfit's shoes. */}
         {showing ? (
           <View style={styles.actions}>
-            <ActionButton
-              icon="heart-outline"
-              iconSet={MaterialCommunityIcons}
-              label="Plan this outfit"
-              onPress={plan}
-              loading={suggestions.planning}
-              small
-            />
             {suggestions.footwear.hasFootwear ? (
               <ActionButton
                 icon="shoe-sneaker"

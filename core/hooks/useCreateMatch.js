@@ -28,8 +28,10 @@ export const SHOES_CATEGORY = "footwear";
  * by their own type (top / bottom / outer / onepiece), however they were
  * found.
  *
- * Shoes (SHOES_CATEGORY) are browsed the same way. Picked ones become the
- * outfit's shoes, in the order picked (the first is shown with it).
+ * Shoes (SHOES_CATEGORY) are browsed the same way - one pair per outfit
+ * (picking another swaps it), optional. The pair goes to the front of the
+ * outfit's shoes, so Today shows it first; an outfit built before gets
+ * the shoes added instead.
  *
  * `planDate` ("YYYY-MM-DD"): building the outfit for that day on the Plan
  * tab - one pair of shoes only, locked to the day; saving plans the outfit
@@ -122,15 +124,11 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
       (entry) => entry._id === item._id
     );
 
-  // Planning a day takes one pair: picking another swaps it.
+  // One pair of shoes per outfit: picking another swaps it.
   const toggleShoe = (shoe) =>
-    setSelectedShoes((prev) => {
-      if (prev.some((entry) => entry._id === shoe._id)) {
-        return prev.filter((entry) => entry._id !== shoe._id);
-      }
-
-      return planDate ? [shoe] : [...prev, shoe];
-    });
+    setSelectedShoes((prev) =>
+      prev.some((entry) => entry._id === shoe._id) ? [] : [shoe]
+    );
 
   const toggleItem = (itemCategory, item) => {
     if (itemCategory === SHOES_CATEGORY) {
@@ -211,14 +209,23 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
         return;
       }
 
-      await createMatch(clothesIds, selectedShoes.map((shoe) => shoe._id));
+      const saved = await createMatch(clothesIds, selectedShoes.map((shoe) => shoe._id));
 
-      setResult({
-        ok: true,
-        title: "Outfit Submitted!",
-        message:
-          "Your outfit has been successfully added to the matches database.",
-      });
+      // Built before: the server put the shoes on that outfit instead.
+      setResult(
+        saved?.shoesAdded
+          ? {
+              ok: true,
+              title: "Shoes added",
+              message: "You'd already built this outfit, so the shoes were added to it.",
+            }
+          : {
+              ok: true,
+              title: "Outfit Submitted!",
+              message:
+                "Your outfit has been successfully added to the matches database.",
+            }
+      );
       setSelected(emptyByCategory());
       setSelectedShoes([]);
     } catch (err) {

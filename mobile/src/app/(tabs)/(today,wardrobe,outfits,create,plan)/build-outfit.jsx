@@ -10,10 +10,11 @@
 // the wardrobe; core/wardrobe/clothingGroups.js), a search, and that
 // group's clothes in one row that scrolls
 // sideways and loops round - tap to add or remove.
-// The Shoes chip (after the clothing ones) picks shoes for the outfit,
-// shown with it - the first picked - and saved as the shoes Today shows
-// first with it. (The Plan tab builds for a day on its own page -
-// components/plan/PlanBuilder.)
+// The Shoes chip (after the clothing ones) picks one pair for the outfit
+// (picking another swaps it), optional: shown with it, saved as the shoes
+// Today shows first with it, and on its card in Outfits. Building an
+// outfit that already exists just adds the shoes to it. (The Plan tab
+// builds for a day on its own screen - plan-build.jsx.)
 // Logic: useCreateMatch (shared with the web's Build Outfits page).
 
 import { useEffect, useRef, useState } from "react";

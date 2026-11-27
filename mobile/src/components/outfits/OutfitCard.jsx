@@ -27,9 +27,13 @@ import {
 } from "../ui/cardBox";
 import { OutfitHearts } from "./OutfitHearts";
 
+// The outfit's first shoe, shown with its clothes (the server's
+// `cardShoe`), or none.
+const cardShoe = (match) => (match.cardShoe?.imageKey ? match.cardShoe : null);
+
 export const outfitCardHeight = (match, width) =>
   CARD_PADDING.top +
-  outfitImagesHeight(match, cardContentWidth(width)) +
+  outfitImagesHeight(match, cardContentWidth(width), cardShoe(match)) +
   CARD_PADDING.bottom;
 
 export const OutfitCard = ({
@@ -58,6 +62,7 @@ export const OutfitCard = ({
     >
       <OutfitImages
         match={match}
+        footwear={cardShoe(match)}
         width={cardContentWidth(width)}
         imageSize={300}
         imageStyle={styles.photo}

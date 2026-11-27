@@ -1,29 +1,23 @@
-// The Plan tab (context/planning-feature.md), all on one page.
-// Top panel, laid out like Today's: the picked day's weekday over its
-// date on the left, its temperature over the season on the right
-// (forecast within the week, an estimate after that), then the date strip
-// (every plannable day, today first, a dot on planned ones - DateStrip)
-// and, when planning, "Build your own | Generate". Everything under the
-// day's line tucks up (TuckUpPanel's handle).
-// The rest of the page, for the picked day - it never scrolls: its plan
-// (PlannedOutfit - Change outfit / Change shoes / Remove plan), or Build
-// your own (PlanBuilder, laid out as Build outfit with its pull-up
-// panel) or Generate (PlanGenerator, the recommendations).
-// Change shoes shows ShoeChooser over the page. Planning today puts
-// the outfit straight on Today as worn (server/services/planService.js),
-// so today never shows a plan. Logic: usePlanDates, useDayWeather,
-// usePlanDay.
+// The Plan tab (context/planning-feature.md).
+// Top milk panel: the picked day's date and weather, laid out like
+// Today's (PlanDayHeader), then the date strip (every plannable day, today
+// first, a dot on planned ones - DateStrip).
+// The rest, for the picked day: its outfit (PlannedOutfit - Change /
+// Remove plan), or - nothing planned, or Change - the two ways to plan it
+// in the middle: Build your own (plan-build.jsx) and Generate
+// (plan-generate.jsx). Coming back from planning reloads the plans and
+// plays the bubbles. Planning today puts the outfit straight on Today as
+// worn (server/services/planService.js), so today never shows a plan.
+// Logic: usePlanDates, useDayWeather, usePlanDay.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useFocusEffect } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { StyleSheet, View } from "react-native";
 
 import { useDayWeather } from "@core/hooks/useDayWeather.js";
 import { usePlanDates } from "@core/hooks/usePlanDates.js";
 import { usePlanDay } from "@core/hooks/usePlanDay.js";
-import { dayAndMonth, weekdayName } from "@core/plan/calendar.js";
-import { temperatureText } from "@core/plan/dayWeather.js";
-import { fromPlanDate, getSeason } from "@core/utils/dates.js";
+import { getTodayDate } from "@core/utils/dates.js";
 
 import {
   BubbleCelebration,
@@ -31,24 +25,16 @@ import {
   panelPage,
   SoftNote,
   SoftScreen,
-  TuckUpPanel,
-  WeatherIcon,
+  TopPanel,
 } from "../../../components/soft";
 import { showDialog } from "../../../components/soft/Dialog";
 import { DateStrip } from "../../../components/plan/DateStrip";
-import { PlanBuilder } from "../../../components/plan/PlanBuilder";
-import { PlanGenerator } from "../../../components/plan/PlanGenerator";
+import { PlanDayHeader } from "../../../components/plan/PlanDayHeader";
 import { PlannedOutfit } from "../../../components/plan/PlannedOutfit";
-import { markPlanChanged } from "../../../components/plan/planChanged";
-import { ShoeChooser } from "../../../components/today/ShoeChooser";
-import { Button, SegmentedControl } from "../../../components/ui";
+import { takePlannedDate } from "../../../components/plan/planChanged";
+import { ActionCard, ActionCards, Button } from "../../../components/ui";
 import { useLocation } from "../../../platform/useLocation";
-import { space, type } from "../../../theme/soft";
-
-const WAYS_TO_PLAN = [
-  { key: "build", label: "Build your own" },
-  { key: "generate", label: "Generate" },
-];
+import { choiceTints, space } from "../../../theme/soft";
 
 export default function PlanScreen() {
   const dates = usePlanDates();
@@ -62,78 +48,47 @@ export default function PlanScreen() {
   const day = usePlanDay({
     date,
     plan: dates.plan,
-    weather: dayWeather.weather,
     onChange: (plan) => dates.setPlan(date, plan),
   });
 
-  const [way, setWay] = useState("build");
-  // Change outfit: the ways to plan, in place of the plan.
+  // Change: the two ways to plan, in place of the outfit.
   const [changing, setChanging] = useState(false);
-  // { footwear, outfit, startShoe, onChoose } while Change shoes is open.
-  const [shoeChooser, setShoeChooser] = useState(null);
-  const [celebrating, setCelebrating] = useState(false);
-  // An outfit started in Build your own but not planned yet.
-  const [unsaved, setUnsaved] = useState(false);
+  // The day just planned on Build your own / Generate, while the bubbles play.
+  const [celebrating, setCelebrating] = useState(null);
 
-  // Does `action` - after asking first if it would throw away an outfit
-  // that hasn't been planned (another day, Generate, Keep this outfit).
-  // Leaving the tab keeps it, so that never asks.
-  const leaveBuild = (action) => {
-    if (!unsaved) {
-      action();
-      return;
-    }
-
-    showDialog(
-      "Leave without saving?",
-      "This outfit hasn't been added to the day yet, so it will be lost.",
-      [
-        { text: "Back", style: "cancel" },
-        { text: "Leave without saving", style: "destructive", onPress: action },
-      ]
-    );
-  };
-
-  const selectDate = (next) => {
-    if (next !== date) leaveBuild(() => dates.select(next));
-  };
-
-  const changeWay = (next) => {
-    if (next !== way) leaveBuild(() => setWay(next));
-  };
-
-  // A new day shows its plan, if it has one (the way to plan stays).
+  // A new day shows its outfit, if it has one.
   useEffect(() => {
     setChanging(false);
   }, [date]);
 
-  // Back on the tab: plans may have changed elsewhere (a deleted outfit
-  // drops its plans).
+  // Back on the tab: plans may have changed (just planned, or a deleted
+  // outfit dropped its plans).
   const firstFocus = useRef(true);
   useFocusEffect(
     useCallback(() => {
+      const planned = takePlannedDate();
+
+      if (planned) {
+        setChanging(false);
+        setCelebrating(planned);
+      }
+
       if (firstFocus.current) {
         firstFocus.current = false;
-        return;
+        if (!planned) return;
       }
+
       dates.reload();
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
   );
 
-  // Fetches the new plan while the bubbles play.
-  const planned = () => {
-    markPlanChanged({ today: dates.isToday });
-    setCelebrating(true);
-    dates.reload();
-  };
-
-  // After the bubbles: the day shows its plan (today: it's on Today).
+  // After the bubbles: the day shows its outfit (today: it's on Today).
   const afterCelebration = () => {
-    setCelebrating(false);
-    setChanging(false);
+    const planned = celebrating;
+    setCelebrating(null);
 
-    if (dates.isToday) {
+    if (planned === getTodayDate()) {
       showDialog("Planned for today", "It's on Today now, marked as worn.");
     }
   };
@@ -141,25 +96,8 @@ export default function PlanScreen() {
   const confirmRemove = () =>
     showDialog("Remove plan", "Take this outfit off this day? The outfit stays in your outfits.", [
       { text: "Cancel", style: "cancel" },
-      {
-        text: "Remove",
-        style: "destructive",
-        onPress: async () => {
-          await day.remove();
-        },
-      },
+      { text: "Remove", style: "destructive", onPress: day.remove },
     ]);
-
-  const changePlanShoes = () =>
-    setShoeChooser({
-      footwear: day.footwear,
-      outfit: day.plan.outfit,
-      startShoe: day.plan.footwear,
-      onChoose: day.changeShoe,
-    });
-
-  // The ways to plan show unless the day has a plan on show.
-  const showWays = dates.loaded && (!day.plan || changing);
 
   const body = () => {
     // Only the very first time; after that every day is already known.
@@ -169,77 +107,46 @@ export default function PlanScreen() {
       return (
         <PlannedOutfit
           plan={day.plan}
-          hasFootwear={day.footwear.hasFootwear}
           removing={day.saving}
-          onChangeOutfit={() => setChanging(true)}
-          onChangeShoes={changePlanShoes}
+          onChange={() => setChanging(true)}
           onRemove={confirmRemove}
         />
       );
     }
 
-    return way === "build" ? (
-      <PlanBuilder date={date} onPlanned={planned} onUnsavedChange={setUnsaved} />
-    ) : (
-      <PlanGenerator
-        date={date}
-        dayWeather={dayWeather}
-        onPlanned={planned}
-        onChangeShoes={setShoeChooser}
-      />
+    // The two ways to plan, in the middle of the page.
+    return (
+      <View style={styles.ways}>
+        <ActionCards>
+          <ActionCard
+            icon="layers"
+            title="Build your own"
+            text="From your wardrobe"
+            tint={choiceTints.buildOwnOutfit}
+            onPress={() => router.push({ pathname: "/plan-build", params: { date } })}
+          />
+          <ActionCard
+            icon="star"
+            title="Generate"
+            text="For the day's weather"
+            tint={choiceTints.recommendOutfits}
+            onPress={() => router.push({ pathname: "/plan-generate", params: { date } })}
+          />
+        </ActionCards>
+
+        {changing ? (
+          <Button label="Keep this outfit" variant="text" onPress={() => setChanging(false)} />
+        ) : null}
+      </View>
     );
   };
 
   return (
-    <SoftScreen
-      weather={dayWeather.weather}
-      scroll={false}
-      edges={[]}
-      contentStyle={panelPage}
-    >
-      {/* The day and its weather stay; the dates and the ways to plan
-          tuck up under them. */}
-      <TuckUpPanel
-        header={
-        <View style={styles.header}>
-          <View style={styles.column}>
-            <Text style={styles.headline}>{weekdayName(date)}</Text>
-            <Text style={styles.subline}>{dayAndMonth(date)}</Text>
-          </View>
-
-          {dayWeather.weather ? (
-            <View style={[styles.column, styles.right]}>
-              <View style={styles.temperature}>
-                <WeatherIcon code={dayWeather.weather.code} />
-                <Text style={styles.headline}>{temperatureText(dayWeather.weather)}</Text>
-              </View>
-              <Text style={styles.subline}>
-                {dayWeather.weather.kind === "estimate" ? "Estimate · " : ""}
-                {getSeason(fromPlanDate(date), dayWeather.latitude)}
-              </Text>
-            </View>
-          ) : dayWeather.loading ? (
-            <View style={[styles.column, styles.right, styles.waiting]}>
-              <Text style={styles.subline}>Finding the weather</Text>
-            </View>
-          ) : null}
-        </View>
-        }
-      >
-        <DateStrip days={dates.days} selected={date} onSelect={selectDate} />
-
-        {showWays ? (
-          <SegmentedControl options={WAYS_TO_PLAN} value={way} onChange={changeWay} />
-        ) : null}
-
-        {showWays && changing ? (
-          <Button
-            label="Keep this outfit"
-            variant="text"
-            onPress={() => leaveBuild(() => setChanging(false))}
-          />
-        ) : null}
-      </TuckUpPanel>
+    <SoftScreen weather={dayWeather.weather} scroll={false} edges={[]} contentStyle={panelPage}>
+      <TopPanel>
+        <PlanDayHeader date={date} dayWeather={dayWeather} />
+        <DateStrip days={dates.days} selected={date} onSelect={dates.select} />
+      </TopPanel>
 
       {/* The rest of the page: the day's outfit, never scrolling. */}
       <View style={styles.body}>
@@ -252,49 +159,11 @@ export default function PlanScreen() {
       </View>
 
       {celebrating ? <BubbleCelebration onDone={afterCelebration} /> : null}
-
-      {/* Over the page, not in place of it, so Generate keeps its place
-          (and the shoe picked) underneath. */}
-      {shoeChooser ? (
-        <View style={styles.overlay}>
-          <ShoeChooser
-            footwear={shoeChooser.footwear}
-            outfit={shoeChooser.outfit}
-            startShoe={shoeChooser.startShoe}
-            chooseLabel="Choose these"
-            onChoose={shoeChooser.onChoose}
-            onClose={() => setShoeChooser(null)}
-          />
-        </View>
-      ) : null}
     </SoftScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: space.sm,
-  },
-  column: {
-    gap: space.xxs,
-    flexShrink: 1,
-  },
-  right: {
-    alignItems: "flex-end",
-  },
-  // Level with the season line when there's no temperature yet.
-  waiting: {
-    justifyContent: "flex-end",
-  },
-  headline: type.todayHeadline,
-  subline: type.todaySubline,
-  temperature: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-  },
   body: {
     flex: 1,
   },
@@ -302,9 +171,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.gutter,
     paddingTop: space.sm,
   },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 10,
-    elevation: 10,
+  ways: {
+    flex: 1,
+    justifyContent: "center",
+    gap: space.md,
+    paddingHorizontal: space.gutter,
   },
 });

@@ -1,39 +1,31 @@
-// Build your own, on the Plan tab - laid out as Build outfit: the outfit
-// being built fills the space (tap an item to take it out), with the
-// + in its corner to plan it (as Build outfit's save); underneath, a pull-up panel (drag it
-// down to see the outfit bigger - the outfit scales with it) with the
-// clothing group chips (Shirts, Tops, ... - as in the wardrobe), a search, and
-// those clothes in one row that scrolls sideways and loops round - tap to
-// add or remove. The Shoes chip takes one pair, which becomes the plan's
-// shoe. The + makes the outfit (or finds the one already built from
-// these clothes), favourites it and plans it for `date`, then
-// `onPlanned()`. Picking another day empties it. Fills the space it's
-// given. Logic: useCreateMatch (as Build outfit).
+// Build your own's page body (app/.../plan-build.jsx) - laid out as Build
+// outfit: the outfit being built fills the space (tap an item to take it
+// out); underneath, a pull-up panel (drag it down to see the outfit bigger
+// - the outfit scales with it) with the clothing group chips (Shirts,
+// Tops, ... - as in the wardrobe) and Shoes, a search, and those clothes
+// in one row that scrolls sideways and loops round - tap to add or remove.
+// One pair of shoes (picking another swaps it), optional. `builder` is the
+// screen's useCreateMatch, which saves it; fills the space it's given.
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { router } from "expo-router";
 import { Animated, StyleSheet, View } from "react-native";
 
-import { SHOES_CATEGORY, useCreateMatch } from "@core/hooks/useCreateMatch.js";
+import { SHOES_CATEGORY } from "@core/hooks/useCreateMatch.js";
 import { photoSource } from "@core/images/photoSource.js";
 
 import { iconSizes, ink, loaderSizes, radii, space } from "../../theme/soft";
 import { Button, Chip, ChipRow, ImageTile, TextField } from "../ui";
-import { markOutfitsChanged } from "../outfits/outfitsChanged";
-import { BubbleLoader, IconButton, LoopingRow, PULL_UP_PEEK, PullUpPanel } from "../soft";
-import { showDialog } from "../soft/Dialog";
+import { BubbleLoader, LoopingRow, PULL_UP_PEEK, PullUpPanel } from "../soft";
 import { OutfitImages } from "../today/OutfitImages";
 import { useOutfitFollowsPanel } from "../today/useOutfitFollowsPanel";
 
 const TILE_SIZE = 96;
 const TILE_GAP = space.xs;
 
-// `onUnsavedChange(bool)`: whether there's an outfit started but not
-// planned yet (the page asks before throwing it away).
-export const PlanBuilder = ({ date, onPlanned, onUnsavedChange }) => {
-  const builder = useCreateMatch({ planDate: date });
-  const { result, selectedItems, selectedShoes } = builder;
+export const PlanBuilder = ({ builder }) => {
+  const { selectedItems, selectedShoes } = builder;
   const shownShoe = selectedShoes[0] ?? null;
 
   const panelOffset = useRef(new Animated.Value(0)).current;
@@ -49,42 +41,6 @@ export const PlanBuilder = ({ date, onPlanned, onUnsavedChange }) => {
   };
   const categoryOf = (item) =>
     selectedItems.find((selected) => selected.item._id === item._id)?.category;
-
-  const started = selectedItems.length > 0 || selectedShoes.length > 0;
-
-  useEffect(() => {
-    onUnsavedChange?.(started);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started]);
-
-  // Gone (switched to Generate, or a plan on show): nothing left unsaved.
-  useEffect(
-    () => () => onUnsavedChange?.(false),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  );
-
-  // A new day starts empty.
-  useEffect(() => {
-    builder.clearSelection();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date]);
-
-  // Planned: empty again and tell the page. Failed: say why.
-  useEffect(() => {
-    if (!result) return;
-
-    if (result.ok) {
-      markOutfitsChanged();
-      builder.clearResult();
-      builder.clearSelection();
-      onPlanned();
-      return;
-    }
-
-    showDialog(result.title, result.message, [{ text: "OK", onPress: builder.clearResult }]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result]);
 
   const empty = selectedItems.length === 0;
   // How much of the outfit's space the open panel covers, so the hanger
@@ -129,20 +85,6 @@ export const PlanBuilder = ({ date, onPlanned, onUnsavedChange }) => {
           ) : null}
         </View>
 
-        {/* Top right, clear of the panel: a plain +, as Build outfit's,
-            faded until the outfit has an item; the bubble while it saves. */}
-        <View style={styles.plan}>
-          {builder.submitting ? (
-            <BubbleLoader size={iconSizes.regular} fill={false} />
-          ) : (
-            <IconButton
-              icon="plus"
-              label="Plan this outfit"
-              onPress={builder.submit}
-              disabled={empty}
-            />
-          )}
-        </View>
       </View>
 
       {/* Drag its top down to see the outfit bigger. */}
@@ -160,7 +102,7 @@ export const PlanBuilder = ({ date, onPlanned, onUnsavedChange }) => {
               ))}
               {builder.hasFootwear ? (
                 <Chip
-                  label="Shoes (one pair)"
+                  label="Shoes"
                   selected={builder.category === SHOES_CATEGORY}
                   onPress={() => builder.chooseCategory(SHOES_CATEGORY)}
                 />
@@ -243,11 +185,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     opacity: 0.6,
-  },
-  plan: {
-    position: "absolute",
-    top: space.sm,
-    right: 0,
   },
   // Inside the pull-up panel (which draws the card itself).
   picker: {
