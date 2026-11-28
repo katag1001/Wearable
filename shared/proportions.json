@@ -1,6 +1,7 @@
 {
   "lengths": ["Cropped", "Waist", "Hip", "Thigh", "Knee", "Calf", "Ankle"],
   "rises": ["Low", "Mid", "High"],
+  "sleeves": ["Sleeveless", "Regular", "Big"],
   "typeLength": {
     "Mini skirt": "Thigh",
     "Winter mini skirt": "Thigh",

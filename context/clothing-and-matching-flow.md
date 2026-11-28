@@ -332,7 +332,7 @@ appears. Then it shows the matches, filtered to that item.
     separate.
   - **Rematch** - a change to `type`, `subtype`, `colors`, `tags`,
     `pattern`, `fabric` or a shape field (`length`, `rise`, `offShoulder`,
-    `bigSleeves` - 3.13) (`REMATCH_ITEM_FIELDS`): every unprotected outfit
+    `sleeves` - 3.13) (`REMATCH_ITEM_FIELDS`): every unprotected outfit
     with the item is deleted, valid or not, so the search below builds
     them all again with new scores.
   - **Re-check** - any other change (the tights answer): each
@@ -370,7 +370,8 @@ If any of `gender`, `colour`, `pattern` or `temperature` is missing, or no
 preferences exist yet (404), `StyleQuizGate` redirects every gated page to
 `/style-quiz`.
 
-The quiz has six steps, plus pairing questions for women and unisex.
+The quiz has six steps. (Until 2026-11-28 women and unisex were also asked
+"Do you like to layer tops?" - now fixed rules, 2.6.)
 Every step has Back / Next (the first has only Next, centred), and Log out
 sits at the bottom of every page:
 
@@ -397,9 +398,6 @@ sits at the bottom of every page:
      the 8 colour families as pie charts (`ColourFamilyPicker`), pick up
      to 3, with Skip under the question (saves none). Saved as
      `favouriteColourFamilies` (3.10).
-   - **"Do you like to layer tops?"** (`woman` and `unisex` only,
-     `LayeringStep.jsx` / mobile `PairingStep.jsx`): five pictures, tick
-     any that apply, with Skip under the question. See 2.6.
 5. **"Do you have a regular schedule to dress for?"** (mobile
    `WeeklyStep.jsx` / `WeekTagList.jsx`, web `WeeklyTagStep.jsx`): the
    days down the side, each with a tag box that opens every tag; a "Set
@@ -427,8 +425,8 @@ a majority vote over style pictures (the pictures are still in
   min 1, mid 3, max 5 (`resolvePatternLevel`, server and core).
 
 `PUT /preferences` is sent with `{ gender, colour, pattern, seasonality,
-temperature, favouriteColourFamilies }`, plus `trends` if answered,
-`pairingAnswers` (women and unisex) and any weekly days picked.
+temperature, favouriteColourFamilies }`, plus `trends` if answered and
+any weekly days picked.
 
 ### 2.3 Changing preferences later
 
@@ -438,8 +436,7 @@ quiz** - the same screens (`StyleQuizSteps.jsx`) minus the weekly step
 answers (`useStyleQuiz({ retake: true, saved })`) and every step has a
 Skip that keeps the saved answer, so Skip and Next do the same on the
 steps that start filled in (the colour and pattern sliders start on the
-saved levels). Layering isn't stored, so it starts blank, and skipping it
-sends nothing for it. Nothing is saved until
+saved levels). Nothing is saved until
 Finish. Leaving before then asks first,
 and finishing with a new gender warns that every outfit is rebuilt and
 the learned pairings reset. What the save then does to the outfits: 2.7.
@@ -465,7 +462,6 @@ mobile app carries the rebuild out.
 | `pattern` | 1-5 | The pattern rules (3.7) and the pattern echo (3.10). Missing → 3. | `patternLevelService.js` |
 | `formalityMixing` | 1-5 | Which high-low mixes automatic outfits may use, never-rules aside, and from 3 whether "possible" occasions count (3.14). Missing → 3. | `highLowService.js`, `helpers.js` |
 | `temperature` | cold / normal / hot | Shifts every new match's temperature range ±2° | `temperature-ranges.md` |
-| `pairingAnswers` (quiz only, not stored) | question key → yes / sometimes / no | Sets the starting personal adjustment of the question's pairs (2.6) | `pairingQuizService.js` |
 | `monday` … `sunday` | a tag name | That day's tag is used to put matching outfits first on the Today page | `server/services/todayRankingService.js` |
 
 ### 2.5 Defaults when something is missing
@@ -484,55 +480,21 @@ the single place the server reads these:
 `getBaselineMatrix(gender)` falls back to the **unisex** matrix for an
 unknown gender.
 
-### 2.6 Pairing questions
+### 2.6 Top layering rules (woman and unisex)
 
-Files: `core/constants/pairingQuestions.js` (labels, images),
-`server/constants/pairingQuestions.js` (which pairs each question sets),
-`server/services/pairingQuizService.js`. The keys must match.
+Until 2026-11-28 the quiz asked women and unisex "Do you like to layer
+tops?" and moved the pairs' scores by the answer (MatchScore's old
+`quizAdjustment`). It's now the same fixed rules for everyone, with no
+bonus - set in the woman and unisex matrices (`null` = never), plus one
+proportion rule. Men are untouched. The pictures are kept, unused, in
+`core/assets/pairing`.
 
-Each question is a list of pair groups, and each group says how many
-points **yes** and **no** add to its pairs' baseline (limited to 0-100).
-**Sometimes** changes nothing. OFF takes the pair to 0.
-
-| Key | Picture | Pairs | Yes | No |
-|---|---|---|---|---|
-| `shirtsOverTops` | shirt-over-top | Buttondown, Denim, Linen shirt × Vest, Croptop | +10 | −10 |
-| | | Buttondown, Denim, Linen shirt × Short t-shirt | +5 | −5 |
-| `turtlenecksUnderShirts` | t-under-shirt | Short/Long turtleneck × Buttondown, Denim, Linen shirt, Floaty, Peasant/boho, Fancy blouse | +10 | −10 |
-| `topsUnderDresses` | t-under-dress | Short/Long turtleneck, Long-sleeve t-shirt × Winter, Work, Casual dress | +10 | −10 |
-| | | Short t-shirt × Winter, Work, Casual dress | +5 | −5 |
-| `shirtsUnderDresses` | shirt-under-dress | Buttondown, Denim, Linen shirt × Work dress | +10 | −10 |
-| `linenWithSummerDresses` | shirt-summerdress | Linen shirt × Summer dress, Strappy summer dress | +10 | −10 |
-
-Pairs the matrix doesn't allow (`null`) are skipped, so an answer never
-changes compatibility - e.g. Denim shirt × Croptop.
-
-The quiz turns the pictures into yes / no answers (`buildPairingAnswers`
-in `core/styleQuiz/quizAnswers.js`):
-
-- **Layering** ("Do you like to layer tops? Tick any that apply.", five
-  pictures). Next sends all five: ticked → `yes`, not ticked → `no`.
-  Skip sends none of them, so those pairs keep their baseline.
-
-(The smart-and-casual question was replaced on 2026-11-26 by the 1-5
-`formalityMixing` scale, 3.14.) Style Preferences asks them as Yes / Sometimes / No ("Do you
-like...").
-
-The quiz sends the answers with `PUT /preferences` as `pairingAnswers`.
-They aren't stored on preferences. Instead every pair in an answered
-question has its **quiz part** (`MatchScore.quizAdjustment`, 6.2) **set**
-to the answer's points. Retaking the quiz replaces only the quiz part -
-what's been learned since is kept - and only pairs whose quiz part
-actually changes are written (and rebuilt, 2.7). Skipping the layering
-step sends nothing. If two answered questions share a pair, the lower
-adjustment wins.
-
-Anything that ends below `MIN_PAIR_SCORE` (50) is dropped by the search
-(4.4) and never suggested automatically. It can still be built by hand,
-and building or favouriting it lifts the pair again. The answers are
-applied after a gender-change wipe, so they survive a gender change made
-in the same save; a later gender change deletes them with every other
-adjustment. Men are never asked, and the server ignores answers for them.
+| Layering | Rule |
+|---|---|
+| Shirts over tops | Woman: Buttondown, Denim, Oversized shirt (unisex also Corduroy shirt, Short-sleeve buttondown) over Vest, Croptop, Short t-shirt - allowed at their matrix score. Croptop × Denim shirt never. Linen shirt × Short t-shirt 60 (× Vest / Croptop unchanged). |
+| Turtleneck under a shirt | Only Long turtleneck under Buttondown shirt. Short turtleneck under any shirt or blouse, and Long turtleneck under any other shirt or blouse, never. |
+| Shirts with dresses | Every shirt (Linen included) × every dress never. |
+| Tops under dresses | Only these, and only when the dress is **sleeveless** (3.13, `UNDER_DRESS_TOPS`): Long turtleneck, Long-sleeve t-shirt → Work, Winter, Casual dress; Short t-shirt → Winter, Casual dress, Summer, Strappy summer dress (70); Thin turtleneck jumper → Winter dress. Short turtleneck and 3/4 sleeve top go under no dress. |
 
 ### 2.7 What a preference change rebuilds
 
@@ -551,7 +513,6 @@ empty answer and the default) changes nothing:
 | Colour level | Every outfit rebuilt |
 | Mixing smart and casual (`formalityMixing`) | Every outfit rebuilt (the high-low rules and the occasions that count both change) |
 | Pattern level | Only outfits with a patterned item; the patterned items are matched again |
-| Pairing answers | Only pairs whose **quiz part** changes (6.2); outfits with an item of those subtypes rebuilt |
 | Temperature | Nothing rebuilt - every unprotected outfit's range and season flags worked out again in place |
 | Colour families, seasonality, trends | No outfit changes - Today's ranking only |
 | Nothing, or all skipped | Nothing |
@@ -1148,15 +1109,21 @@ isn't a neutral (`fitsFavouriteColours`, `server/utils/colorPalettes.js`).
 fields on each clothing item: **length** (where it ends: Cropped, Waist,
 Hip, Thigh, Knee, Calf, Ankle - tops, outerwear, dresses; skirts and some
 dresses get it from their type, `TYPE_LENGTH`), **rise** (Low, Mid, High -
-bottoms), **offShoulder** and **bigSleeves** (yes/no - tops and dresses).
-Items without them (added by hand, or analysed before they existed) are
-never blocked or adjusted by them.
+bottoms), **offShoulder** (yes/no) and **sleeves** (Sleeveless, Regular,
+Big - tops and dresses; it replaced the yes/no `bigSleeves` on
+2026-11-28, prompt v15). A Strappy summer dress is always Sleeveless
+(`SLEEVELESS_TYPES`). Items without them (added by hand, or analysed
+before they existed) are never blocked or adjusted by them - except that a
+dress with no sleeves answer counts as having sleeves (below).
 
 **Blocks** (automatic outfits only - checked pair by pair during the
 search, 4.4, and again in `validateOutfit`):
 
 - off the shoulder with any outerwear, or a top over it;
 - big sleeves under a cardigan, jumper or hoodie (jackets and coats are fine);
+- a top under a dress (`UNDER_DRESS_TOPS` × `DRESSES`) unless the dress
+  is sleeveless - which top goes under which dress is the matrix's call
+  (2.6);
 - a layer underneath that ends lower than the layer over it - tops by
   `TOP_LAYER_RANK` (tees < shirts < knits), jackets under coats, no
   exemption for short jackets;
@@ -1417,7 +1384,6 @@ Files: `server/services/matchScoreService.js`,
 
 | Event | Change to every compatible pair in the outfit |
 |---|---|
-| Style quiz pairing answer (2.6) | the **quiz part** **set to** +10 / −10 / pair score 0 for that question's pairs |
 | User builds an outfit (Build Matches) | **+3** |
 | User claims an automatic outfit by rebuilding it | **+1** |
 | User favourites an outfit | **+3** |
@@ -1429,7 +1395,7 @@ Files: `server/services/matchScoreService.js`,
 | Marking as worn, editing a match's range | none |
 | Rejecting an outfit on the Today page (7.2) | none - only that match's own score drops |
 | Too hot / too cold on the Today page (7.3) | none - only that match's range moves |
-| Gender changes | **all** personal adjustments deleted (both parts) |
+| Gender changes | **all** personal adjustments deleted |
 | Automatic matching creating an outfit | none |
 
 "Every compatible pair" means every two items in the outfit that could be
@@ -1442,13 +1408,11 @@ favourite off and on again adds another 3.
 
 ### 6.2 How adjustments are stored
 
-- `MatchScore` stores two parts per user and subtype pair (names in
-  alphabetical order), only once something has changed one: the **quiz
-  part** (`quizAdjustment`, set by pairing answers - 2.6) and the
-  **learned part** (`adjustment`, the rest of 6.1). A retake replaces the
-  quiz part only; only a gender change wipes the learned part.
-- **Pair score = baseline + quiz part + learned part, kept between 0 and
-  100.**
+- `MatchScore` stores the **learned part** (`adjustment`, 6.1) per user
+  and subtype pair (names in alphabetical order), only once something has
+  changed it. Only a gender change wipes it. (The old quiz part,
+  `quizAdjustment`, from the layering question, is no longer read - 2.6.)
+- **Pair score = baseline + learned part, kept between 0 and 100.**
 - The learned part is **limited when it's saved**, so baseline + it can't
   go past 100 or below 0. A pair at 95 built ten times
   stays at 100, and the first deletion brings it straight down to 99.75 -
@@ -1462,8 +1426,7 @@ favourite off and on again adds another 3.
 - **Only future matches change.** A match's score is set when it's
   created, so learning never changes existing matches. The new pair
   scores are used the next time `processMatches` runs, when an item is
-  added or edited. A changed pairing answer is the exception: it rebuilds
-  the outfits it affects (2.7).
+  added or edited.
 
 ---
 
@@ -2000,7 +1963,7 @@ the backfill script, then be deleted.
 | Lowest pair blend / colour score an automatic outfit is saved at, lowest single pair | `MIN_AUTO_SCORE` / `MIN_PAIR_SCORE` in `server/constants/scoring.js` |
 | Time kept for saving / save chunk size | `SAVE_RESERVE_MS`, `INSERT_CHUNK_SIZE`, `INSERT_STOP_MARGIN_MS` in `matchService.js` |
 | Default gender when missing | `DEFAULT_GENDER` in `matchScoreService.js` |
-| Style quiz pairing questions / their pairs and points | `core/constants/pairingQuestions.js` / `server/constants/pairingQuestions.js` (see 2.6) |
+| Top layering rules (2.6) | woman / unisex matrices; `UNDER_DRESS_TOPS`, `DRESSES`, `SLEEVELESS_TYPES` in `server/constants/proportions.js` |
 | Today page weights, tiers and cap | `server/constants/todayOutfits.js` |
 | Today-only points: favourite item / colours | `FAVOURITE_ITEM_BONUS` / `FAVOURITE_COLOURS_BONUS` in `server/constants/todayOutfits.js`, logic in `server/services/todayScoreService.js` (7.1) |
 | Seasonality points, season temperature bands, season-named types | `server/constants/seasonality.js`, logic in `server/services/seasonalityService.js` (3.8, 7.1) |
@@ -2016,7 +1979,7 @@ the backfill script, then be deleted.
 
 Tests: `server/specs/` (`matchService`, `matrixService`,
 `outfitScoreService`, `outfitEvaluator`, `styleColorService`,
-`matchScoreService`, `matchScoreBaseline`, `pairingQuizService`, `matchRejectionService`, `seasonalityService`, `todaySelectionService`,
+`matchScoreService`, `matchScoreBaseline`, `matchRejectionService`, `seasonalityService`, `todaySelectionService`,
 `mismatchRules`, `temperatureFeedbackService`,
 `matchRefreshService`, `matchProtection`,
 `presetTemperatureService`,

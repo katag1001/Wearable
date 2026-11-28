@@ -14,11 +14,11 @@ export const getInitialState = () => ({
   // Clothing only - shared/fabrics.json, "" until known.
   fabric: "",
   // Clothing only - the item's shape (shared/proportions.json), null until
-  // known; the two yes/no answers start at no.
+  // known; off the shoulder starts at no.
   length: null,
   rise: null,
   offShoulder: false,
-  bigSleeves: false,
+  sleeves: null,
   type: "",
   subtype: "",
   tags: [],

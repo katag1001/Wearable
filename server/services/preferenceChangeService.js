@@ -11,8 +11,6 @@
 //   formality mixing -> every outfit is rebuilt (allItems): the high-low
 //                       rules and which occasions count both change
 //   pattern level    -> only outfits with a patterned item are rebuilt
-//   pairing answers  -> only outfits with an item of a subtype in a pair
-//                       whose quiz part changed are rebuilt
 //   temperature      -> nothing is rebuilt: the outfits' temperature ranges
 //                       are worked out again in place
 //                       (outfitTemperatureRefreshService.js)
@@ -61,15 +59,12 @@ const preferencesAfter = (before, changes) => {
 };
 
 // `before`: the saved preferences (null for a new user). `after`: the
-// preferences once saved (preferencesAfter). `changedPairs`: the pairs
-// whose quiz part changes ([{ subtypeA, subtypeB }],
-// pairingQuizService.planPairingAnswers).
+// preferences once saved (preferencesAfter).
 //
 // Returns { rebuild, temperatureChanged, todayChanged }. `rebuild` is null
 // (nothing to rebuild), { allItems: true }, or { allItems: false,
-// patterned, subtypes } - rebuild the outfits with a patterned item
-// (patterned: true) and with an item of one of `subtypes`.
-function planPreferenceChange(before, after, { changedPairs = [] } = {}) {
+// patterned: true } - rebuild the outfits with a patterned item.
+function planPreferenceChange(before, after) {
   const old = resolved(before || {});
   const next = resolved(after);
 
@@ -79,14 +74,8 @@ function planPreferenceChange(before, after, { changedPairs = [] } = {}) {
 
   if (changed("gender") || changed("colour") || changed("formalityMixing")) {
     rebuild = { allItems: true };
-  } else if (changed("pattern") || changedPairs.length) {
-    rebuild = {
-      allItems: false,
-      patterned: changed("pattern"),
-      subtypes: [
-        ...new Set(changedPairs.flatMap(({ subtypeA, subtypeB }) => [subtypeA, subtypeB])),
-      ],
-    };
+  } else if (changed("pattern")) {
+    rebuild = { allItems: false, patterned: true };
   }
 
   const temperatureChanged = changed("temperatureShift");
@@ -118,10 +107,7 @@ function rebuildItemsFor(rebuild, wardrobe) {
     return all;
   }
 
-  const subtypes = new Set(rebuild.subtypes);
-  const inScope = matchable.filter(
-    (item) => (rebuild.patterned && isPatterned(item)) || subtypes.has(item.subtype)
-  );
+  const inScope = matchable.filter((item) => rebuild.patterned && isPatterned(item));
 
   if (inScope.length >= matchable.length * FULL_REBUILD_SHARE) {
     return all;

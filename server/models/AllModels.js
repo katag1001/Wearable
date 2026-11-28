@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const { clothesKey } = require("../utils/clothesKey.js");
 const { STORED_PATTERNS, PLAIN } = require("../constants/patternRules.js");
 const FABRICS = require("../../shared/fabrics.json").map(({ name }) => name);
-const { LENGTHS, RISES } = require("../constants/proportions.js");
+const { LENGTHS, RISES, SLEEVES } = require("../constants/proportions.js");
 
 /* -------------------- ITEM ANALYSIS -------------------- */
 
@@ -228,13 +228,13 @@ favourite: { type: Boolean, default: false },
 // (server/services/mismatchService.js). Outfits the user builds ignore it.
 mismatchedWith: [{ type: mongoose.Schema.Types.ObjectId, ref: "Clothes" }],
 
-// Where the piece ends and sits, and two yes/no answers, from the photo
-// analysis - used by the proportion rules (services/proportionRules.js).
+// Where the piece ends and sits, off the shoulder and its sleeves, from
+// the photo analysis - used by the proportion rules (services/proportionRules.js).
 // Unset on items analysed before they existed (no rule applies then).
 length: { type: String, enum: [...LENGTHS, null], default: undefined },
 rise: { type: String, enum: [...RISES, null], default: undefined },
 offShoulder: { type: Boolean },
-bigSleeves: { type: Boolean },
+sleeves: { type: String, enum: [...SLEEVES, null], default: undefined },
 
 // "Would you wear this with tights?" from the item form - only asked for
 // the skirts, dresses and shorts in shared/tights.json. Unset means that
@@ -412,14 +412,12 @@ const preferencesSchema = new mongoose.Schema({
 /* -------------------- MATCH SCORE -------------------- */
 //
 // A user's personal adjustment to the score of one pair of clothing
-// subtypes, in two parts: `quizAdjustment`, set by the style quiz's pairing
-// answers (services/pairingQuizService.js), and `adjustment`, learned from
-// building, claiming, favouriting and mismatches. The pair's score is the
-// gender's baseline (server/constants/matchScoreBaseline.js) plus both,
-// kept between 0 and 100. Retaking the quiz only replaces the quiz part;
-// only a gender change wipes the learned part. Storage is sparse - a
-// document only exists once a user has answered a pairing question or
-// built, claimed, favourited or deleted an outfit containing that pair,
+// subtypes (`adjustment`), learned from building, claiming, favouriting
+// and mismatches. The pair's score is the gender's baseline
+// (server/constants/matchScoreBaseline.js) plus it, kept between 0 and
+// 100. Only a gender change wipes it. Storage is sparse - a document only
+// exists once a user has built, claimed, favourited or deleted an outfit
+// containing that pair,
 // and never for a pair that can't be matched. subtypeA/subtypeB are always
 // stored in a canonical (alphabetical) order - see
 // matrixService.canonicalPairKey - so a pair is never split across two
@@ -438,7 +436,6 @@ const matchScoreSchema = new mongoose.Schema({
   subtypeB: { type: String, required: true },
 
   adjustment: { type: Number, default: 0 },
-  quizAdjustment: { type: Number, default: 0 },
 
 });
 

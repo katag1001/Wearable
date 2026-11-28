@@ -1,7 +1,7 @@
 // server/services/proportionRules.js
 //
 // Proportion and fabric rules for automatic outfits, from the length /
-// rise / offShoulder / bigSleeves the photo analysis records on each item
+// rise / offShoulder / sleeves the photo analysis records on each item
 // and its fabric (lists in constants/proportions.js). Pure - no DB access.
 //
 //  - pairBlock: why two pieces can never be in the same automatic outfit,
@@ -12,12 +12,18 @@
 //    ...), added to the matrix score in outfitScoreService.
 //
 // A missing value (an item analysed before these fields existed, or a
-// field that doesn't apply) never blocks or adjusts anything.
+// field that doesn't apply) never blocks or adjusts anything - except a
+// dress with no sleeves answer, which counts as having sleeves, so no top
+// goes under it.
 
 const {
   LENGTHS,
   RISES,
+  SLEEVES,
   TYPE_LENGTH,
+  SLEEVELESS_TYPES,
+  DRESSES,
+  UNDER_DRESS_TOPS,
   TOP_LAYER_RANK,
   OUTER_LAYER_RANK,
   KNIT_LAYERS,
@@ -31,6 +37,9 @@ const KNIT_LAYER_SET = new Set(KNIT_LAYERS);
 const KNIT_FABRIC_SET = new Set(KNIT_FABRICS);
 const SKIRT_SET = new Set(SKIRTS);
 const WIDE_TROUSER_SET = new Set(WIDE_TROUSERS);
+const SLEEVELESS_TYPE_SET = new Set(SLEEVELESS_TYPES);
+const DRESS_SET = new Set(DRESSES);
+const UNDER_DRESS_TOP_SET = new Set(UNDER_DRESS_TOPS);
 
 const LENGTHED_ROLES = new Set(["top", "outer", "onepiece", "bottom"]);
 const SLEEVED_ROLES = new Set(["top", "onepiece"]);
@@ -47,7 +56,14 @@ function lengthOf(item) {
 const lengthRank = (item) => LENGTHS.indexOf(lengthOf(item)); // -1 = not known
 const riseOf = (item) => (item.type === "bottom" && RISES.includes(item.rise) ? item.rise : null);
 const isOffShoulder = (item) => SLEEVED_ROLES.has(item.type) && item.offShoulder === true;
-const hasBigSleeves = (item) => SLEEVED_ROLES.has(item.type) && item.bigSleeves === true;
+// Sleeveless / Regular / Big, or null when not known.
+function sleevesOf(item) {
+  if (!SLEEVED_ROLES.has(item.type)) return null;
+  if (SLEEVELESS_TYPE_SET.has(item.subtype)) return "Sleeveless";
+  return SLEEVES.includes(item.sleeves) ? item.sleeves : null;
+}
+
+const hasBigSleeves = (item) => sleevesOf(item) === "Big";
 const isKnitTop = (item) =>
   item.type === "top" && (KNIT_FABRIC_SET.has(item.fabric) || KNIT_LAYER_SET.has(item.subtype));
 
@@ -93,6 +109,12 @@ function pairBlock(a, b) {
 
   if ((hasBigSleeves(a) && KNIT_LAYER_SET.has(b.subtype)) || (hasBigSleeves(b) && KNIT_LAYER_SET.has(a.subtype))) {
     return "big sleeves under a cardigan or jumper";
+  }
+
+  const dress = [a, b].find((item) => item.type === "onepiece" && DRESS_SET.has(item.subtype));
+  const under = [a, b].find((item) => item.type === "top" && UNDER_DRESS_TOP_SET.has(item.subtype));
+  if (dress && under && sleevesOf(dress) !== "Sleeveless") {
+    return "a top under a dress with sleeves";
   }
 
   const order = layerOrder(a, b);
@@ -172,6 +194,7 @@ const pairAdjustmentTotal = (a, b) => pairAdjustments(a, b).reduce((sum, { amoun
 
 module.exports = {
   lengthOf,
+  sleevesOf,
   layerOrder,
   pairBlock,
   outfitBlock,

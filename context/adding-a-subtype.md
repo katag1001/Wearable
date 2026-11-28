@@ -178,8 +178,9 @@ pick it up (outfits you've interacted with keep their ranges).
   "Would you wear this with tights?" question defaults to yes.
 - `server/constants/temperatureGroups.js` - also `SKIRT_DRESS_SUBTYPES`
   for a skirt or dress (section 6 covers the rest of this file).
-- `server/constants/pairingQuestions.js` - the subtype in any style-quiz
-  question about similar pieces (e.g. `LAYERING_DRESSES`, `SHIRTS`).
+- `server/constants/proportions.js` - `DRESSES` for a new dress,
+  `UNDER_DRESS_TOPS` for a top worn under dresses, `SLEEVELESS_TYPES` if
+  the type is always sleeveless (the top-layering rules, flow doc 2.6).
 - `server/constants/seasonality.js` - `SEASON_NAMED_SUBTYPES`, only if the
   name itself says a season (e.g. "Summer dress").
 

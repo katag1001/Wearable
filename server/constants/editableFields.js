@@ -24,7 +24,7 @@ const CLOTHING_FIELDS = [
   "length",
   "rise",
   "offShoulder",
-  "bigSleeves",
+  "sleeves",
   // Set once, from the photo analysis of a new item.
   "analysis",
 ];

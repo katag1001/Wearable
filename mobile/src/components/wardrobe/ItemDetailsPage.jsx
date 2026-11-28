@@ -2,7 +2,7 @@
 // dresses and shorts only), colours, pattern (clothing only), tags
 // (pre-filled for a new item from its name and type) and, collapsed under
 // "Shape", the questions the proportion rules use (length, rise, off the
-// shoulder, big sleeves - only the ones that apply to the type).
+// shoulder, sleeves - only the ones that apply to the type).
 //
 // Each field is also exported on its own, for the review after a photo
 // is analysed (AnalysedItemReview), which opens one at a time under its
@@ -16,6 +16,7 @@ import {
   lengthOptions,
   patternOptions,
   riseOptions,
+  sleeveOptions,
 } from "@core/constants/optionsBank.js";
 import { visibleTagGroups } from "@core/utils/tagOptions.js";
 
@@ -33,6 +34,7 @@ const YES_NO = TIGHTS_ANSWERS;
 // null = not known.
 const LENGTH_CHOICES = [{ value: null, label: "Not sure" }, ...lengthOptions.map((name) => ({ value: name, label: name }))];
 const RISE_CHOICES = [{ value: null, label: "Not sure" }, ...riseOptions.map((name) => ({ value: name, label: name }))];
+const SLEEVE_CHOICES = [{ value: null, label: "Not sure" }, ...sleeveOptions.map((name) => ({ value: name, label: name }))];
 
 // One chip per choice; the current value is selected.
 const ChoiceChips = ({ choices, value, onChoose }) => (
@@ -73,14 +75,10 @@ export const OffShoulderField = ({ form, titled = true }) => (
   </>
 );
 
-export const BigSleevesField = ({ form, titled = true }) => (
+export const SleevesField = ({ form, titled = true }) => (
   <>
-    {titled ? <SectionTitle title="Big, full sleeves?" field /> : null}
-    <SegmentedControl
-      options={YES_NO}
-      value={form.formData.bigSleeves ? "yes" : "no"}
-      onChange={(key) => form.setBigSleeves(key === "yes")}
-    />
+    {titled ? <SectionTitle title="Sleeves" field /> : null}
+    <ChoiceChips choices={SLEEVE_CHOICES} value={form.formData.sleeves} onChoose={form.setSleeves} />
   </>
 );
 
@@ -100,7 +98,7 @@ const ShapeFields = ({ form }) => {
           {form.asksLength ? <LengthField form={form} /> : null}
           {form.asksRise ? <RiseField form={form} /> : null}
           {form.asksShoulderAndSleeves ? <OffShoulderField form={form} /> : null}
-          {form.asksShoulderAndSleeves ? <BigSleevesField form={form} /> : null}
+          {form.asksShoulderAndSleeves ? <SleevesField form={form} /> : null}
         </>
       ) : null}
     </>

@@ -51,9 +51,9 @@ export const useAnalysedItemReview = (form) => {
       value: formData.offShoulder ? "Yes" : "No",
     },
     form.asksShoulderAndSleeves && {
-      key: "bigSleeves",
-      label: "Big sleeves",
-      value: formData.bigSleeves ? "Yes" : "No",
+      key: "sleeves",
+      label: "Sleeves",
+      value: formData.sleeves || "Not sure",
     },
     form.asksTights && {
       key: "tights",

@@ -22,7 +22,6 @@ const {
 } = require("../constants/editableFields.js");
 const { describeOutfit } = require("../services/outfitEvaluator.js");
 const {
-  getBaselineMatrix,
   getBaselineMatrixForUser,
   getUserMatchingPreferences,
   recordOutfitCreated,
@@ -31,7 +30,6 @@ const {
   wipeUserScores,
 } = require("../services/matchScoreService.js");
 const { USER_MADE_SCORE } = require("../constants/scoring.js");
-const { applyPairingAnswers, planPairingAnswers, saveQuizParts } = require("../services/pairingQuizService.js");
 const {
   preferencesAfter,
   planPreferenceChange,
@@ -1558,7 +1556,6 @@ exports.updatePreferences = async (req, res) => {
       seasonality,
       trends,
       favouriteColourFamilies,
-      pairingAnswers,
       aiAnalysis,
     } = req.body;
 
@@ -1582,9 +1579,7 @@ exports.updatePreferences = async (req, res) => {
       gender !== existingPreferences.gender;
 
     // What the change does to the saved outfits
-    // (services/preferenceChangeService.js). The pairing answers' new quiz
-    // parts are worked out first, so only real changes count - with a
-    // gender change every pair starts again anyway.
+    // (services/preferenceChangeService.js).
     const before = existingPreferences?.toObject() ?? null;
     const after = preferencesAfter(before, {
       gender,
@@ -1597,12 +1592,7 @@ exports.updatePreferences = async (req, res) => {
       favouriteColourFamilies: cleanFavouriteColourFamilies(favouriteColourFamilies),
     });
 
-    const changedPairs =
-      pairingAnswers && !genderChanged
-        ? await planPairingAnswers(userId, pairingAnswers, after.gender, getBaselineMatrix(after.gender))
-        : [];
-
-    const plan = planPreferenceChange(before, after, { changedPairs });
+    const plan = planPreferenceChange(before, after);
 
     // One rebuild at a time: the next change waits for this one to finish.
     const needsRebuild = Boolean(plan.rebuild) || plan.temperatureChanged;
@@ -1650,19 +1640,6 @@ exports.updatePreferences = async (req, res) => {
 
     if (genderChanged) {
       await wipeUserScores(userId);
-    }
-
-    // Style quiz pairing answers set those pairs' quiz parts. Applied after
-    // any wipe so a gender change in the same save keeps the new answers.
-    if (pairingAnswers && genderChanged) {
-      await applyPairingAnswers(
-        userId,
-        pairingAnswers,
-        preferences.gender,
-        getBaselineMatrix(preferences.gender)
-      );
-    } else {
-      await saveQuizParts(userId, changedPairs);
     }
 
     // Run in the background, like the rebuild (services/outfitRebuildService.js).

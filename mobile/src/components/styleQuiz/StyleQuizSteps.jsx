@@ -8,7 +8,6 @@
 
 import { StyleSheet, Text, View } from "react-native";
 
-import { layeringQuestion } from "@core/constants/pairingQuestions.js";
 import {
   coloursQuestion,
   formalityMixingQuestion,
@@ -23,7 +22,6 @@ import {
 import { scaleRun, space, type } from "../../theme/soft";
 import { ChoiceCard, Message, Screen } from "../ui";
 import { ColoursStep } from "./ColoursStep";
-import { PairingStep } from "./PairingStep";
 import { PointScale } from "./PointScale";
 import { QuizActions } from "./QuizActions";
 import { StyleGrid } from "./StyleGrid";
@@ -42,7 +40,6 @@ const STEP_TITLES = {
   // The optional steps show their subtitle themselves, on one line with
   // Skip (SubtitleWithSkip).
   colours: { title: coloursQuestion.title },
-  pairing: { title: layeringQuestion.title },
   weekly: { title: weeklyQuestion.title },
 };
 
@@ -139,8 +136,6 @@ export const StyleQuizSteps = ({ quiz, edges, pageTitle, onBack, children }) => 
       )}
 
       {quiz.step === "colours" && <ColoursStep quiz={quiz} />}
-
-      {quiz.step === "pairing" && <PairingStep quiz={quiz} />}
 
       {quiz.step === "weekly" && <WeeklyStep quiz={quiz} />}
 

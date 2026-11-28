@@ -61,7 +61,7 @@ export const WARDROBE_KINDS = {
     // Fields from the shared form state that footwear doesn't store.
     dropFields: [
       "type", "min_temp", "max_temp", "wearWithTights", "pattern", "fabric",
-      "length", "rise", "offShoulder", "bigSleeves",
+      "length", "rise", "offShoulder", "sleeves",
     ],
     create: createFootwear,
     update: updateFootwear,

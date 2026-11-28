@@ -114,7 +114,7 @@ export const useWardrobeItemForm = ({
   // Clothing's shape, for the matching's proportion rules
   // (server/services/proportionRules.js). Only the questions that apply to
   // the type: where it ends (tops, outerwear and dresses whose type doesn't
-  // already decide it), where it sits (bottoms), and off the shoulder / big
+  // already decide it), where it sits (bottoms), and off the shoulder /
   // sleeves (tops and dresses). null = not known.
   const asksLength =
     kind === "clothing" &&
@@ -126,7 +126,7 @@ export const useWardrobeItemForm = ({
   const setLength = (value) => updateField("length", value);
   const setRise = (value) => updateField("rise", value);
   const setOffShoulder = (value) => updateField("offShoulder", value);
-  const setBigSleeves = (value) => updateField("bigSleeves", value);
+  const setSleeves = (value) => updateField("sleeves", value);
 
   const subtypeSuggestions = suggestSubtypesFromName(
     formData.name,
@@ -282,7 +282,7 @@ export const useWardrobeItemForm = ({
     setRise,
     asksShoulderAndSleeves,
     setOffShoulder,
-    setBigSleeves,
+    setSleeves,
 
     selectedImage,
     setSelectedImage,

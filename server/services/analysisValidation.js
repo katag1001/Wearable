@@ -17,7 +17,7 @@ const { PATTERNS, PLAIN } = require("../constants/patternRules.js");
 const { OCCASION_TAGS } = require("../constants/occasionTags.js");
 const { MAX_COLOURS, MAX_NAME_LENGTH } = require("../constants/itemAnalysis.js");
 const { COLOURS, FABRICS, OCCASION_KEYS, subtypeIndex } = require("./analysisPrompt.js");
-const { LENGTHS, RISES } = require("../constants/proportions.js");
+const { LENGTHS, RISES, SLEEVES } = require("../constants/proportions.js");
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -71,7 +71,7 @@ function nameCandidates(answer, colors, subtype) {
 // The proportion fields (services/proportionRules.js) a clothing item of
 // this role gets - only the ones that apply, and only known values:
 // length (tops, outerwear, one-pieces), rise (bottoms), offShoulder and
-// bigSleeves (tops, one-pieces).
+// sleeves (tops, one-pieces).
 function proportionFields(answer, role) {
   const fields = {};
 
@@ -85,7 +85,9 @@ function proportionFields(answer, role) {
 
   if (role === "top" || role === "onepiece") {
     fields.offShoulder = answer.offShoulder === true;
-    fields.bigSleeves = answer.bigSleeves === true;
+    if (SLEEVES.includes(answer.sleeves)) {
+      fields.sleeves = answer.sleeves;
+    }
   }
 
   return fields;

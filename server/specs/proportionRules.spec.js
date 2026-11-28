@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { lengthOf, pairBlock, outfitBlock, pairAdjustments, pairAdjustmentTotal } = require("../services/proportionRules.js");
+const { lengthOf, sleevesOf, pairBlock, outfitBlock, pairAdjustments, pairAdjustmentTotal } = require("../services/proportionRules.js");
 
 const piece = (type, subtype, extra = {}) => ({ type, subtype, colors: ["Cream"], ...extra });
 
@@ -30,11 +30,34 @@ test("an off-the-shoulder piece never has outerwear or a layer over it", () => {
 });
 
 test("big sleeves are blocked under a cardigan or jumper, but not under a jacket", () => {
-  const dress = piece("onepiece", "Summer dress", { bigSleeves: true });
+  const dress = piece("onepiece", "Summer dress", { sleeves: "Big" });
 
   assert.ok(pairBlock(dress, piece("top", "Light cardigan")));
   assert.equal(pairBlock(dress, piece("outer", "Leather jacket")), null);
   assert.equal(pairBlock(piece("onepiece", "Summer dress"), piece("top", "Light cardigan")), null);
+});
+
+test("a top goes under a dress only when the dress is sleeveless", () => {
+  const tee = piece("top", "Short t-shirt");
+  const turtleneck = piece("top", "Long turtleneck");
+
+  assert.equal(pairBlock(turtleneck, piece("onepiece", "Winter dress", { sleeves: "Sleeveless" })), null);
+  assert.ok(pairBlock(turtleneck, piece("onepiece", "Winter dress", { sleeves: "Regular" })));
+  assert.ok(pairBlock(piece("onepiece", "Casual dress", { sleeves: "Big" }), tee));
+  // No sleeves answer counts as sleeved.
+  assert.ok(pairBlock(tee, piece("onepiece", "Casual dress")));
+  // A strappy summer dress is always sleeveless.
+  assert.equal(pairBlock(tee, piece("onepiece", "Strappy summer dress", { sleeves: "Regular" })), null);
+  // Over-layers, and tops with a jumpsuit, aren't affected.
+  assert.equal(pairBlock(piece("top", "Light cardigan"), piece("onepiece", "Casual dress")), null);
+  assert.equal(pairBlock(tee, piece("onepiece", "Jumpsuit")), null);
+});
+
+test("sleevesOf reads only known answers on tops and one-pieces", () => {
+  assert.equal(sleevesOf(piece("top", "Vest", { sleeves: "Sleeveless" })), "Sleeveless");
+  assert.equal(sleevesOf(piece("top", "Vest", { sleeves: "Not applicable" })), null);
+  assert.equal(sleevesOf(piece("outer", "Bomber", { sleeves: "Regular" })), null);
+  assert.equal(sleevesOf(piece("onepiece", "Strappy summer dress")), "Sleeveless");
 });
 
 test("a layer underneath may never end below the one over it, however short the jacket", () => {

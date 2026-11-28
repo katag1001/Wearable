@@ -18,7 +18,7 @@ const FABRIC_LIST = require("../../shared/fabrics.json");
 const { PATTERNS } = require("../constants/patternRules.js");
 const { OCCASION_TAGS } = require("../constants/occasionTags.js");
 const { MAX_COLOURS, OCCASION_GRADES } = require("../constants/itemAnalysis.js");
-const { LENGTHS, RISES } = require("../constants/proportions.js");
+const { LENGTHS, RISES, SLEEVES } = require("../constants/proportions.js");
 const {
   PATTERN_DEFINITIONS,
   SUBTYPE_DEFINITIONS,
@@ -116,7 +116,7 @@ function buildAnalysisPrompt(gender) {
     TEXT.LENGTH,
     TEXT.RISE,
     TEXT.OFF_SHOULDER,
-    TEXT.BIG_SLEEVES,
+    TEXT.SLEEVES,
     `${TEXT.PATTERN}\n${patternList()}`,
     `${TEXT.FABRIC}\n${fabricList()}`,
     `${TEXT.COLOURS}\n${colourList()}`,
@@ -144,7 +144,7 @@ const ANSWER_FIELDS = [
   "length",
   "rise",
   "offShoulder",
-  "bigSleeves",
+  "sleeves",
   "pattern",
   "fabric",
   "colors",
@@ -164,7 +164,7 @@ function buildResponseSchema(gender) {
       length: { type: "string", enum: [...LENGTHS, NOT_APPLICABLE] },
       rise: { type: "string", enum: [...RISES, NOT_APPLICABLE] },
       offShoulder: { type: "boolean" },
-      bigSleeves: { type: "boolean" },
+      sleeves: { type: "string", enum: [...SLEEVES, NOT_APPLICABLE] },
       pattern: { type: "string", enum: PATTERNS },
       fabric: { type: "string", enum: [...FABRICS, UNKNOWN_FABRIC] },
       colors: {

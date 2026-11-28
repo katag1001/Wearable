@@ -4,20 +4,40 @@
 // the texture score (services/textureScoreService.js): where pieces end,
 // where trousers and skirts sit, which top goes under which, and which
 // fabrics look good (or alike) together. The photo analysis fills in
-// length / rise / offShoulder / bigSleeves on each item
+// length / rise / offShoulder / sleeves on each item
 // (services/analysisValidation.js); an item without them is never blocked
-// or adjusted by them.
+// or adjusted by them - except a dress with no sleeves answer, which
+// counts as having sleeves (UNDER_DRESS_TOPS below).
 
 // shared/proportions.json (the app's item form reads it too):
 //  - LENGTHS: where a piece ends on the body, shortest first. Answered by
 //    the analysis for tops, outerwear and dresses; TYPE_LENGTH overrides
 //    it where the type already decides it (skirts, some dresses).
 //  - RISES: where a bottom's waistband sits (trousers, jeans, shorts, skirts).
+//  - SLEEVES: Sleeveless (or strapless), Regular or Big (puffed, balloon,
+//    bell...) - tops and one-pieces.
 const {
   lengths: LENGTHS,
   rises: RISES,
+  sleeves: SLEEVES,
   typeLength: TYPE_LENGTH,
 } = require("../../shared/proportions.json");
+
+// Types that are always sleeveless, whatever the analysis said.
+const SLEEVELESS_TYPES = ["Strappy summer dress"];
+
+// Dresses, and the tops worn under one. Which top goes under which dress
+// is the matrix's call (woman / unisex); the proportion rules only allow
+// it when the dress is sleeveless - a dress with sleeves, or with no
+// sleeves answer yet, never has a top under it.
+const DRESSES = [
+  "Strappy summer dress", "Summer dress", "Maxi dress", "Buttondown dress", "Shirt dress",
+  "Wedding guest dress", "Evening dress", "Cocktail dress", "Winter dress", "Casual dress",
+  "Work dress",
+];
+const UNDER_DRESS_TOPS = [
+  "Long turtleneck", "Long-sleeve t-shirt", "Short t-shirt", "Thin turtleneck jumper",
+];
 
 // Which top is worn under which: a lower rank goes underneath. Two tops of
 // the same rank (or one not listed) have no known order.
@@ -107,7 +127,11 @@ const GREAT_FABRIC_PAIRS = [
 module.exports = {
   LENGTHS,
   RISES,
+  SLEEVES,
   TYPE_LENGTH,
+  SLEEVELESS_TYPES,
+  DRESSES,
+  UNDER_DRESS_TOPS,
   TOP_LAYER_RANK,
   OUTER_LAYER_RANK,
   KNIT_LAYERS,

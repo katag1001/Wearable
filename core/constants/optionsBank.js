@@ -42,6 +42,9 @@ export const patternOptions = patterns;
 export const lengthOptions = proportions.lengths;
 // Where it sits (bottoms):
 export const riseOptions = proportions.rises;
+
+// Sleeveless / Regular / Big - tops and one-pieces.
+export const sleeveOptions = proportions.sleeves;
 // Skirts and dresses whose type already decides their length - no question.
 export const typeLengths = proportions.typeLength;
 

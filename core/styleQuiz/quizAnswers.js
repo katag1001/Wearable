@@ -2,18 +2,6 @@
 //
 // Turns the quiz answers into the preferences saved with PUT /preferences.
 
-import { layeringOptions } from "../constants/pairingQuestions.js";
-import { asksPairingQuestions } from "./quizSteps.js";
-
-// The quiz's pairing answers. Layering, once answered: ticked → yes, not
-// ticked → no.
-export const buildPairingAnswers = ({ layeredTops, layeringAnswered }) => ({
-  ...(layeringAnswered &&
-    Object.fromEntries(
-      layeringOptions.map(({ key }) => [key, layeredTops.includes(key) ? "yes" : "no"])
-    )),
-});
-
 // `colourLevel` and `patternLevel` are 1-5 (Preferences.colour and
 // .pattern), picked together on the style grid. On a retake both start from
 // the saved answers, and skipping puts them back, so they're always sent.
@@ -23,8 +11,6 @@ export const buildQuizPreferences = ({
   patternLevel,
   formalityMixing,
   favouriteColourFamilies,
-  layeredTops,
-  layeringAnswered,
   weeklyTags,
   seasonality,
   temperature,
@@ -40,10 +26,6 @@ export const buildQuizPreferences = ({
   temperature,
   // Left out when the trends step is skipped.
   ...(trends !== undefined && { trends }),
-  // Only sent for genders that were asked the pairing questions.
-  ...(asksPairingQuestions(gender) && {
-    pairingAnswers: buildPairingAnswers({ layeredTops, layeringAnswered }),
-  }),
   // Only the days picked, so retaking the quiz never clears a day
   // already set on the Weekly Preferences page.
   ...Object.fromEntries(

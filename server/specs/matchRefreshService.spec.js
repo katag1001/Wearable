@@ -117,7 +117,7 @@ test("isProtectedMatch covers favourites, rated, user-made, worn and hand-edited
 });
 
 test("needsRematch is true for the fields that decide outfits, not the tights answer", () => {
-  ["type", "subtype", "colors", "tags", "pattern", "fabric", "length", "rise", "offShoulder", "bigSleeves"].forEach((field) => {
+  ["type", "subtype", "colors", "tags", "pattern", "fabric", "length", "rise", "offShoulder", "sleeves"].forEach((field) => {
     assert.equal(needsRematch([field]), true, field);
   });
   assert.equal(needsRematch(["wearWithTights"]), false);

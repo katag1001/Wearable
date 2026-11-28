@@ -10,7 +10,7 @@ const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 // Saved on every analysed item, so answers from different prompt wordings
 // can be told apart later. Bump it whenever the prompt or schema changes.
-const PROMPT_VERSION = "v14";
+const PROMPT_VERSION = "v15";
 
 // How well a piece suits each occasion (the answer's `occasions`): typical
 // ones become its tags, possible ones its possibleTags.

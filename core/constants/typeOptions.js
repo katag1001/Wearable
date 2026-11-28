@@ -3309,6 +3309,45 @@ const typeOptionsByGender = {
     {
       "type": "top",
       "category": "Shirts/Blouses",
+      "name": "Short-sleeve buttondown",
+      "tags": [
+        "Elevated everyday",
+        "Smart casual",
+        "Errands",
+        "Brunch / lunch",
+        "Day out",
+        "Garden party / daytime event",
+        "Casual dinner",
+        "Date night",
+        "Drinks / night out",
+        "Gig / concert",
+        "City break",
+        "Beach / pool",
+        "Festival"
+      ]
+    },
+    {
+      "type": "top",
+      "category": "Shirts/Blouses",
+      "name": "Corduroy shirt",
+      "tags": [
+        "Elevated everyday",
+        "Smart casual",
+        "Errands",
+        "Brunch / lunch",
+        "Day out",
+        "Casual dinner",
+        "Restaurant dinner",
+        "Date night",
+        "Drinks / night out",
+        "Gig / concert",
+        "Travel day",
+        "City break"
+      ]
+    },
+    {
+      "type": "top",
+      "category": "Shirts/Blouses",
       "name": "Floaty blouse",
       "tags": [
         "Elevated everyday",

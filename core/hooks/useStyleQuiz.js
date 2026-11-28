@@ -3,7 +3,6 @@ import { useState } from "react";
 import { updatePreferences } from "../api/preferences.js";
 import { getErrorMessage } from "../api/errors.js";
 import { emptyWeeklyTags } from "../constants/weekDays.js";
-import { layeringOptions } from "../constants/pairingQuestions.js";
 import {
   DEFAULT_FORMALITY_MIXING_ANSWER,
   DEFAULT_SEASONALITY_ANSWER,
@@ -18,8 +17,8 @@ import { getQuizSteps } from "../styleQuiz/quizSteps.js";
 /*
  * The style quiz a new user takes: gender → temperature (1-5) → the style
  * grid (colour and pattern, 1-5 each) → mixing smart and casual (1-5) →
- * favourite colour families (up to 3, optional) →
- * layering (some genders only) → weekly tags → seasonality (1-5) → trends
+ * favourite colour families (up to 3, optional) → weekly tags →
+ * seasonality (1-5) → trends
  * (1-5, optional), whose Finish (or Skip) saves everything. `onComplete`
  * runs once the answers are saved, with the server's answer (its
  * `outfitRebuild` and `refreshToday` - see updatePreferences on the server).
@@ -27,8 +26,7 @@ import { getQuizSteps } from "../styleQuiz/quizSteps.js";
  * `retake`: Style Preferences' retake, starting from the `saved`
  * preferences. There's no weekly step, and every step can be skipped -
  * Skip keeps the saved answer, so it's the same as Next on the steps that
- * start filled in. Layering isn't saved, so it starts blank, and skipping
- * it keeps what's saved too. Finish with a
+ * start filled in. Finish with a
  * new gender asks `confirmGenderChange` (resolves true to go ahead) first.
  */
 export const useStyleQuiz = ({
@@ -54,8 +52,6 @@ export const useStyleQuiz = ({
   const [formalityMixing, setFormalityMixing] = useState(
     start.formalityMixing ?? DEFAULT_FORMALITY_MIXING_ANSWER
   );
-  const [layeredTops, setLayeredTops] = useState([]);
-  const [layeringAnswered, setLayeringAnswered] = useState(false);
   const [weeklyTags, setWeeklyTags] = useState(emptyWeeklyTags);
   const [temperature, setTemperature] = useState(start.temperature ?? DEFAULT_TEMPERATURE_ANSWER);
   const [seasonality, setSeasonality] = useState(start.seasonality ?? DEFAULT_SEASONALITY_ANSWER);
@@ -65,10 +61,8 @@ export const useStyleQuiz = ({
 
   /* -------------------- Moving between steps -------------------- */
 
-  // `forGender`: the gender the steps are for, when it's just been changed
-  // (skipping the gender step puts the saved one back).
-  const moveBy = (offset, forGender = gender) => {
-    const steps = getQuizSteps(forGender, { retake });
+  const moveBy = (offset) => {
+    const steps = getQuizSteps({ retake });
 
     setStep(steps[steps.indexOf(step) + offset]);
     setError("");
@@ -107,28 +101,6 @@ export const useStyleQuiz = ({
     goToNextStep();
   };
 
-  /* -------------------- Layering -------------------- */
-  // Tick all that apply. Next answers every option (ticked or not);
-  // Skip answers none of them.
-
-  const toggleLayering = (key) => {
-    setLayeredTops((current) =>
-      current.includes(key)
-        ? current.filter((tickedKey) => tickedKey !== key)
-        : [...current, key]
-    );
-  };
-
-  const finishLayering = () => {
-    setLayeringAnswered(true);
-    goToNextStep();
-  };
-
-  const skipLayering = () => {
-    setLayeringAnswered(false);
-    goToNextStep();
-  };
-
   /* -------------------- Weekly tags -------------------- */
 
   const setWeeklyTag = (dayKey, tagName) => {
@@ -142,12 +114,12 @@ export const useStyleQuiz = ({
   };
 
   /* -------------------- Skipping a retake's steps -------------------- */
-  // Put the saved answer back and move on. Colours, layering and trends
-  // have their own skips (skipColours / skipLayering / skipTrends).
+  // Put the saved answer back and move on. Colours and trends have their
+  // own skips (skipColours / skipTrends).
 
   const skipGender = () => {
     chooseGender(start.gender ?? null);
-    moveBy(1, start.gender ?? null);
+    goToNextStep();
   };
 
   const skipTemperature = () => {
@@ -191,8 +163,6 @@ export const useStyleQuiz = ({
           patternLevel,
           formalityMixing,
           favouriteColourFamilies,
-          layeredTops,
-          layeringAnswered,
           weeklyTags,
           seasonality,
           temperature,
@@ -240,12 +210,6 @@ export const useStyleQuiz = ({
     favouriteColourFamilies,
     toggleColourFamily: pickColourFamily,
     skipColours,
-
-    layeringOptions,
-    layeredTops,
-    toggleLayering,
-    finishLayering,
-    skipLayering,
 
     weeklyTags,
     setWeeklyTag,

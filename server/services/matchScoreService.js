@@ -3,12 +3,10 @@
 // Reads and writes a user's personal score adjustments, and resolves which
 // baseline matrix/colour palettes a user is on. Storage is sparse: a
 // MatchScore document only exists for a subtype pair once the user has
-// answered a pairing question covering it, built, claimed or favourited an
-// outfit containing it, or marked it as a mismatch. A pair's score is
-// always baseline + quiz part + learned part (see outfitScoreService.js),
-// so the baseline matrix stays the single source of truth. This file
-// writes the learned part (`adjustment`); the quiz part
-// (`quizAdjustment`) is pairingQuizService.js's.
+// built, claimed or favourited an outfit containing it, or marked it as a
+// mismatch. A pair's score is always baseline + learned part (see
+// outfitScoreService.js), so the baseline matrix stays the single source
+// of truth.
 //
 // Adjustments only ever change scores. They are never stored for a pair
 // that can't be matched, and compatibility never reads them.
@@ -57,13 +55,10 @@ async function loadUserAdjustments(userId) {
 
   const adjustments = new Map();
 
-  // The quiz part plus the learned part (the pair's score clamps the total
-  // to 0-100 - outfitScoreService.getPairScore).
+  // The learned part (the pair's score clamps the total to 0-100 -
+  // outfitScoreService.getPairScore).
   docs.forEach((doc) => {
-    adjustments.set(
-      pairKey(doc.subtypeA, doc.subtypeB),
-      (doc.adjustment || 0) + (doc.quizAdjustment || 0)
-    );
+    adjustments.set(pairKey(doc.subtypeA, doc.subtypeB), doc.adjustment || 0);
   });
 
   return adjustments;

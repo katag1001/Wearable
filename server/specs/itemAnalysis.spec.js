@@ -30,7 +30,7 @@ const answer = (overrides = {}) => ({
   length: "Not applicable",
   rise: "Mid",
   offShoulder: false,
-  bigSleeves: false,
+  sleeves: "Not applicable",
   occasions: occasions("Comfy casual", "Beach / pool"),
   name: "Cream linen trousers",
   specificName: "Cream drawstring linen trousers",
@@ -110,14 +110,14 @@ test("a good clothing answer becomes the item's fields", () => {
   assert.equal(parsed.needsOccasion, false);
 });
 
-test("a top gets its length and the two yes/no answers, but no rise", () => {
+test("a top gets its length, off the shoulder and sleeves, but no rise", () => {
   const parsed = parseAnalysis(
-    answer({ subtype: "Peasant/boho blouse", length: "Hip", rise: "High", bigSleeves: true }),
+    answer({ subtype: "Peasant/boho blouse", length: "Hip", rise: "High", sleeves: "Big" }),
     "woman"
   );
 
   assert.equal(parsed.fields.length, "Hip");
-  assert.equal(parsed.fields.bigSleeves, true);
+  assert.equal(parsed.fields.sleeves, "Big");
   assert.equal(parsed.fields.offShoulder, false);
   assert.equal("rise" in parsed.fields, false);
 });

@@ -67,7 +67,7 @@ test("a colour level change rebuilds everything", () => {
 
 test("a gender change wins over any partial change", () => {
   assert.deepEqual(
-    plan({ gender: "man", pattern: "max" }, { changedPairs: [{ subtypeA: "A", subtypeB: "B" }] }).rebuild,
+    plan({ gender: "man", pattern: "max" }).rebuild,
     { allItems: true }
   );
 });
@@ -87,20 +87,6 @@ test("a pattern level change rebuilds only the patterned outfits", () => {
   assert.deepEqual(plan({ pattern: "mid" }).rebuild, {
     allItems: false,
     patterned: true,
-    subtypes: [],
-  });
-});
-
-test("changed pairing quiz parts rebuild the outfits with those subtypes", () => {
-  const changedPairs = [
-    { subtypeA: "Linen shirt", subtypeB: "Vest" },
-    { subtypeA: "Linen shirt", subtypeB: "Croptop" },
-  ];
-
-  assert.deepEqual(plan({}, { changedPairs }).rebuild, {
-    allItems: false,
-    patterned: false,
-    subtypes: ["Linen shirt", "Vest", "Croptop"],
   });
 });
 
@@ -151,21 +137,8 @@ test("a pattern rebuild takes only the patterned items", () => {
   ];
 
   assert.deepEqual(
-    rebuildItemsFor({ allItems: false, patterned: true, subtypes: [] }, wardrobe),
+    rebuildItemsFor({ allItems: false, patterned: true }, wardrobe),
     { allItems: false, itemIds: ["striped"] }
-  );
-});
-
-test("a pairing rebuild takes the items of the changed subtypes", () => {
-  const wardrobe = [
-    item("shirt", { subtype: "Linen shirt" }),
-    item("vest", { subtype: "Vest" }),
-    ...["j1", "j2", "j3"].map((id) => item(id, { subtype: "Jeans", type: "bottom" })),
-  ];
-
-  assert.deepEqual(
-    rebuildItemsFor({ allItems: false, patterned: false, subtypes: ["Linen shirt", "Vest"] }, wardrobe),
-    { allItems: false, itemIds: ["shirt", "vest"] }
   );
 });
 
@@ -177,14 +150,14 @@ test("a partial rebuild covering most of the wardrobe is done as a full one", ()
   );
 
   assert.equal(
-    rebuildItemsFor({ allItems: false, patterned: true, subtypes: [] }, wardrobe).allItems,
+    rebuildItemsFor({ allItems: false, patterned: true }, wardrobe).allItems,
     true
   );
 });
 
 test("a partial rebuild with no matching items rebuilds nothing", () => {
   assert.deepEqual(
-    rebuildItemsFor({ allItems: false, patterned: false, subtypes: ["Kilt"] }, [item("a")]),
+    rebuildItemsFor({ allItems: false, patterned: true }, [item("a")]),
     { allItems: false, itemIds: [] }
   );
 });

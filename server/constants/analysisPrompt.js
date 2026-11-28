@@ -21,7 +21,7 @@ const PATTERN = `pattern - one from the list below, by its definition. For footw
 
 const FABRIC = `fabric - the piece's main fabric, from the list below, judged by how it looks: its surface, weave or knit, sheen, drape and creasing. Choose the fabric most of the piece is made of, not trims or linings. If you can't tell, answer "Not sure". Satin / silky needs a clear sheen or a fluid drape - don't choose it for a matte dark piece.`;
 
-// Where the piece ends, where it sits, and two yes/no questions - used by
+// Where the piece ends, where it sits, off the shoulder and sleeves - used by
 // the proportion rules (services/proportionRules.js).
 const LENGTH = `length - tops, outerwear, dresses, jumpsuits and playsuits: where the piece ends on the body when worn. Cropped (above the natural waist), Waist, Hip, Thigh, Knee, Calf (below the knee), Ankle. Use the same end point you gave in pieceDescription. For bottoms and footwear, "Not applicable".`;
 
@@ -29,7 +29,7 @@ const RISE = `rise - trousers, jeans, shorts and skirts only: where the waistban
 
 const OFF_SHOULDER = `offShoulder - true only if the neckline sits below the shoulders and leaves them bare (bardot, off-the-shoulder, one-shoulder). A wide neckline that still sits on the shoulders is false. Always false for bottoms and footwear.`;
 
-const BIG_SLEEVES = `bigSleeves - true if the sleeves are big and full: puffed, balloon, bishop, billowy, bell or flutter sleeves, on a top or a dress. Fitted, regular or slightly loose sleeves are false, and so is anything sleeveless. Always false for bottoms and footwear.`;
+const SLEEVES = `sleeves - tops, dresses, jumpsuits and playsuits: Sleeveless (no sleeves at all - straps, a halter, strapless or a sleeveless cut), Big (big, full sleeves: puffed, balloon, bishop, billowy, bell or flutter) or Regular (any other sleeves, short or long - fitted or slightly loose). For bottoms, outerwear and footwear, "Not applicable".`;
 
 // Colours: names only (lighting causes most colour mistakes, so long
 // definitions don't help), except the two Gemini mixes up.
@@ -73,7 +73,7 @@ module.exports = {
   LENGTH,
   RISE,
   OFF_SHOULDER,
-  BIG_SLEEVES,
+  SLEEVES,
   COLOURS,
   COLOUR_NOTES,
   OCCASIONS,

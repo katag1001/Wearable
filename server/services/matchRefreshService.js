@@ -7,7 +7,7 @@
 //
 // A change to a field that decides the outfits (REMATCH_ITEM_FIELDS:
 // type, subtype, colours, tags, pattern, fabric and the shape fields -
-// length, rise, offShoulder, bigSleeves - which the proportion rules and
+// length, rise, offShoulder, sleeves - which the proportion rules and
 // texture score read) rematches the item: every
 // one of its outfits that isn't protected is deleted, and the search that
 // follows builds them again with new scores (it skips the protected ones,
@@ -53,7 +53,7 @@ const ITEM_FIELD_TO_OUTFIT_FIELDS = {
   length: [],
   rise: [],
   offShoulder: [],
-  bigSleeves: [],
+  sleeves: [],
   type: ["min_temp", "max_temp", "tights", ...ROLE_COUNT_FIELDS, ...SEASON_FLAGS],
 };
 
@@ -62,7 +62,7 @@ const MATCHING_ITEM_FIELDS = Object.keys(ITEM_FIELD_TO_OUTFIT_FIELDS);
 // Item fields whose change rematches the item from scratch.
 const REMATCH_ITEM_FIELDS = [
   "type", "subtype", "colors", "tags", "pattern", "fabric",
-  "length", "rise", "offShoulder", "bigSleeves",
+  "length", "rise", "offShoulder", "sleeves",
 ];
 
 const needsRematch = (changedItemFields) =>
