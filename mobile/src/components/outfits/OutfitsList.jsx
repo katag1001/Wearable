@@ -5,6 +5,11 @@
 //
 // `itemFilter` shows only outfits with one item ("View new matches"
 // after adding clothes), waiting for them to be made if `waitForNew`.
+//
+// `onPick(match)`: the Plan tab's Search (plan-search.jsx) - a tap picks
+// the outfit instead of opening it, and there's no selecting or building.
+// `title`, `onBack` (a back arrow) and `error` (shown with the list's
+// own) go with it.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
@@ -35,7 +40,17 @@ const COLUMNS_ROW = [{ key: "columns" }];
 
 const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export const OutfitsList = ({ itemFilter, waitForNew, onClearItemFilter }) => {
+export const OutfitsList = ({
+  itemFilter,
+  waitForNew,
+  onClearItemFilter,
+  onPick,
+  title = "Outfits",
+  onBack,
+  error,
+}) => {
+  const picking = Boolean(onPick);
+
   const outfits = useMatchesPage({
     itemFilter,
     waitForNewMatches: waitForNew,
@@ -74,6 +89,8 @@ export const OutfitsList = ({ itemFilter, waitForNew, onClearItemFilter }) => {
       selected={selectedIds.has(match._id)}
       selectMode={selectMode}
       onEdit={() => {
+        if (picking) return onPick(match);
+
         handOverOutfit(match);
         router.push("/outfit");
       }}
@@ -81,7 +98,8 @@ export const OutfitsList = ({ itemFilter, waitForNew, onClearItemFilter }) => {
         handOverOutfit(match);
         router.push({ pathname: "/outfit", params: { mismatch: "1" } });
       }}
-      onToggleSelect={toggleSelected}
+      // Picking: no selecting several.
+      onToggleSelect={picking ? () => {} : toggleSelected}
       onFavouriteToggle={outfits.onFavouriteToggle}
       onChanged={refreshList}
       onError={outfits.setError}
@@ -148,8 +166,9 @@ export const OutfitsList = ({ itemFilter, waitForNew, onClearItemFilter }) => {
     <>
       <View style={styles.header}>
         <PageHeader
-          title="Outfits"
-          icon="plus"
+          title={title}
+          onBack={onBack}
+          icon={picking ? undefined : "plus"}
           iconLabel="Build an outfit"
           onIconPress={() => router.push("/build-outfit")}
         />
@@ -183,7 +202,7 @@ export const OutfitsList = ({ itemFilter, waitForNew, onClearItemFilter }) => {
           onFilters={() => setShowFilters(true)}
         />
 
-        <Message text={outfits.error} />
+        <Message text={error ?? outfits.error} />
         <OutfitRebuildNote />
       </View>
 
@@ -218,11 +237,13 @@ export const OutfitsList = ({ itemFilter, waitForNew, onClearItemFilter }) => {
                 title="No outfits yet"
                 text="Outfits are made for you when you add clothes to your Wardrobe - or build one yourself."
               >
-                <Button
-                  label="Build an outfit"
-                  variant="secondary"
-                  onPress={() => router.push("/build-outfit")}
-                />
+                {picking ? null : (
+                  <Button
+                    label="Build an outfit"
+                    variant="secondary"
+                    onPress={() => router.push("/build-outfit")}
+                  />
+                )}
               </EmptyState>
             ) : (
               <EmptyState

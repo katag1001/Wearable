@@ -105,14 +105,16 @@ footwear: [{ type: mongoose.Schema.Types.ObjectId, ref: "Footwear" }],
 // The days this outfit is planned for on the Plan tab: the user's local
 // date ("2026-11-14") and the one shoe locked to that day (or null). One
 // outfit per day per user. On the day the plan becomes a real "worn
-// today" and the entry is removed (services/planService.js); a planned
-// outfit is protected from rematching (matchProtection.js).
+// today" and is marked `worn` - kept, so the Plan tab still shows it -
+// and removed once the day has passed (services/planService.js); a
+// planned outfit is protected from rematching (matchProtection.js).
 plannedFor: {
   type: [
     {
       _id: false,
       date: { type: String, required: true },
       footwear: { type: mongoose.Schema.Types.ObjectId, ref: "Footwear", default: null },
+      worn: { type: Boolean, default: false },
     },
   ],
   default: [],

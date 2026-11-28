@@ -10,7 +10,8 @@
 //  - On the day (applyDuePlans, run by every /today/create, and straight
 //    away when today itself is planned) the plan becomes a real "worn
 //    today": the outfit, its clothes and the locked shoe are counted worn
-//    now, the shoe goes first on the outfit, and the entry is removed. The
+//    now, the shoe goes first on the outfit, and the entry is marked worn
+//    (kept for the day, so the Plan tab shows it; never worn again). The
 //    "before" values come back so the app can undo it like its own wear
 //    (core/plan/plannedWorn.js) if something else is worn instead.
 //  - Passed days the app wasn't opened on are counted worn on their own
@@ -123,6 +124,13 @@ const applyDuePlans = async ({ userId, todayDate, todayStart, now = new Date() }
     const dayStart = dayStartOf(entry.date, todayDate, todayStart);
     const isToday = entry.date === todayDate;
 
+    // Already worn on its day (today's, kept for the Plan tab): never worn
+    // twice, even if something else was worn instead since.
+    if (entry.worn) {
+      if (!isToday) await pullPlan(match, entry.date);
+      continue;
+    }
+
     const wornThatDay = isWithinDay(match.lastWornDate, dayStart);
     const otherWornThatDay =
       !isToday &&
@@ -140,11 +148,22 @@ const applyDuePlans = async ({ userId, todayDate, todayStart, now = new Date() }
       if (isToday) plannedWorn = undo;
     }
 
-    await Match.updateOne({ _id: match._id, userId }, { $pull: { plannedFor: { date: entry.date } } });
+    // Today's stays (marked worn), so the Plan tab shows it like any other.
+    if (isToday) {
+      await Match.updateOne(
+        { _id: match._id, userId, "plannedFor.date": entry.date },
+        { $set: { "plannedFor.$.worn": true } }
+      );
+    } else {
+      await pullPlan(match, entry.date);
+    }
   }
 
   return plannedWorn;
 };
+
+const pullPlan = (match, date) =>
+  Match.updateOne({ _id: match._id, userId: match.userId }, { $pull: { plannedFor: { date } } });
 
 /* -------------------- Making plans -------------------- */
 

@@ -23,12 +23,10 @@ export const PlannedOutfit = ({ plan, removing, onChange, onRemove }) => (
 
 const styles = StyleSheet.create({
   // Fills the space it's given: the outfit takes what the buttons leave.
+  // The milk panel round it (plan.jsx's BottomPanel) has the padding.
   planned: {
     flex: 1,
     gap: space.md,
-    paddingHorizontal: space.gutter,
-    paddingTop: space.sm,
-    paddingBottom: space.sm,
   },
   outfit: {
     flex: 1,

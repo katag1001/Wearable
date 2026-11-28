@@ -164,7 +164,8 @@ normal Build outfit screen no longer has a plan mode.
   short name over today and each 1st). No title, no tuck-up.
 - **The rest, never scrolling:** a planned day shows its outfit + shoe
   with **Change** and **Remove plan**; a day with nothing (or Change) shows
-  two buttons in the middle: **Build your own** and **Generate**.
+  three buttons in the middle: **Build your own**, **Generate** and
+  **Search**.
 - **Build your own** (`plan-build.jsx`): works exactly as Build outfit -
   top milk panel with back arrow, title and **+**, then the day's line; the
   outfit in the middle; groups / Shoes (one pair) / search / clothes in a
@@ -176,10 +177,16 @@ normal Build outfit screen no longer has a plan mode.
   ShoeChooser over the page), "By plan | By tag" + chips in the PullUpPanel,
   + plans the outfit on show with its shoe. Searches are remembered for
   the session (`core/plan/suggestionsMemory.js`).
-- After either: back to the Plan tab, which reloads and plays the bubbles
+- **Search** (`plan-search.jsx`): the Outfits tab's list (OutfitsList with
+  `onPick` - seasons, search, filters; no selecting, no +) under a back
+  arrow; tapping an outfit plans it at once with the shoe on its card
+  (`cardShoe`, else none) - `core/hooks/usePlanPick.js`.
+- After any of them: back to the Plan tab, which reloads and plays the bubbles
   (`planChanged.js` `takePlannedDate`).
 - No month calendar, no "Coming up", no Change shoes on a planned day.
-- Planning today itself wears it at once, so today never shows a plan.
+- Planning today itself wears it at once; the plan is kept (marked `worn`,
+  never worn twice) and removed once the day passes, so today shows it
+  like any other day, with Change and Remove plan.
 - A tour step for the tab (`mobile/src/tour`).
 
 ## Known limits

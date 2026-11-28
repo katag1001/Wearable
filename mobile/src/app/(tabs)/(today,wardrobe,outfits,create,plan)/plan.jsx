@@ -3,11 +3,12 @@
 // Today's (PlanDayHeader), then the date strip (every plannable day, today
 // first, a dot on planned ones - DateStrip).
 // The rest, for the picked day: its outfit (PlannedOutfit - Change /
-// Remove plan), or - nothing planned, or Change - the two ways to plan it
-// in the middle: Build your own (plan-build.jsx) and Generate
-// (plan-generate.jsx). Coming back from planning reloads the plans and
+// Remove plan), or - nothing planned, or Change - the three ways to plan it
+// in the middle: Build your own (plan-build.jsx), Generate
+// (plan-generate.jsx) and Search (plan-search.jsx). Coming back from planning reloads the plans and
 // plays the bubbles. Planning today puts the outfit straight on Today as
-// worn (server/services/planService.js), so today never shows a plan.
+// worn (server/services/planService.js); the plan stays, so today shows
+// it like any other day.
 // Logic: usePlanDates, useDayWeather, usePlanDay.
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -17,9 +18,9 @@ import { StyleSheet, View } from "react-native";
 import { useDayWeather } from "@core/hooks/useDayWeather.js";
 import { usePlanDates } from "@core/hooks/usePlanDates.js";
 import { usePlanDay } from "@core/hooks/usePlanDay.js";
-import { getTodayDate } from "@core/utils/dates.js";
 
 import {
+  BottomPanel,
   BubbleCelebration,
   BubbleLoader,
   panelPage,
@@ -32,7 +33,7 @@ import { DateStrip } from "../../../components/plan/DateStrip";
 import { PlanDayHeader } from "../../../components/plan/PlanDayHeader";
 import { PlannedOutfit } from "../../../components/plan/PlannedOutfit";
 import { takePlannedDate } from "../../../components/plan/planChanged";
-import { ActionCard, ActionCards, Button } from "../../../components/ui";
+import { Button, ListRow } from "../../../components/ui";
 import { useLocation } from "../../../platform/useLocation";
 import { choiceTints, space } from "../../../theme/soft";
 
@@ -51,7 +52,7 @@ export default function PlanScreen() {
     onChange: (plan) => dates.setPlan(date, plan),
   });
 
-  // Change: the two ways to plan, in place of the outfit.
+  // Change: the ways to plan, in place of the outfit.
   const [changing, setChanging] = useState(false);
   // The day just planned on Build your own / Generate, while the bubbles play.
   const [celebrating, setCelebrating] = useState(null);
@@ -83,15 +84,8 @@ export default function PlanScreen() {
     }, [])
   );
 
-  // After the bubbles: the day shows its outfit (today: it's on Today).
-  const afterCelebration = () => {
-    const planned = celebrating;
-    setCelebrating(null);
-
-    if (planned === getTodayDate()) {
-      showDialog("Planned for today", "It's on Today now, marked as worn.");
-    }
-  };
+  // After the bubbles: the day shows its outfit.
+  const afterCelebration = () => setCelebrating(null);
 
   const confirmRemove = () =>
     showDialog("Remove plan", "Take this outfit off this day? The outfit stays in your outfits.", [
@@ -104,35 +98,42 @@ export default function PlanScreen() {
     if (!dates.loaded) return <BubbleLoader text="Loading your plans" />;
 
     if (day.plan && !changing) {
+      // On its own milk panel, like the outfit on Today.
       return (
-        <PlannedOutfit
-          plan={day.plan}
-          removing={day.saving}
-          onChange={() => setChanging(true)}
-          onRemove={confirmRemove}
-        />
+        <BottomPanel>
+          <PlannedOutfit
+            plan={day.plan}
+            removing={day.saving}
+            onChange={() => setChanging(true)}
+            onRemove={confirmRemove}
+          />
+        </BottomPanel>
       );
     }
 
-    // The two ways to plan, in the middle of the page.
+    // The three ways to plan, in the middle of the page.
     return (
       <View style={styles.ways}>
-        <ActionCards>
-          <ActionCard
-            icon="layers"
-            title="Build your own"
+        <View style={styles.choices}>
+          <ListRow
+            label="Build your own"
             text="From your wardrobe"
             tint={choiceTints.buildOwnOutfit}
             onPress={() => router.push({ pathname: "/plan-build", params: { date } })}
           />
-          <ActionCard
-            icon="star"
-            title="Generate"
+          <ListRow
+            label="Generate"
             text="For the day's weather"
             tint={choiceTints.recommendOutfits}
             onPress={() => router.push({ pathname: "/plan-generate", params: { date } })}
           />
-        </ActionCards>
+          <ListRow
+            label="Search"
+            text="From your outfits"
+            tint={choiceTints.searchOutfits}
+            onPress={() => router.push({ pathname: "/plan-search", params: { date } })}
+          />
+        </View>
 
         {changing ? (
           <Button label="Keep this outfit" variant="text" onPress={() => setChanging(false)} />
@@ -176,5 +177,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: space.md,
     paddingHorizontal: space.gutter,
+  },
+  choices: {
+    gap: space.sm,
   },
 });

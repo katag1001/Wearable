@@ -251,8 +251,9 @@ export default function TodayScreen() {
       <BottomPanel>
         <SoftNote text={location.error} />
         <SoftNote text={weather.error} />
-        {/* When few outfits fit the weather (shared/todayMessages.json). */}
-        <SoftNote text={today.weatherNoticeText} type="info" />
+        {/* When few outfits fit the weather (shared/todayMessages.json) -
+            only while swiping them, not on the outfit worn today. */}
+        <SoftNote text={showingWorn ? null : today.weatherNoticeText} type="info" />
         <OutfitRebuildNote />
 
         <View style={styles.outfit}>{outfitSection()}</View>

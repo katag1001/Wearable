@@ -5,7 +5,7 @@
 // back into view.
 //  - Today: "today itself was planned" - the server wore the outfit
 //    straight away, so Today fetches its list again.
-//  - the Plan tab: "a day was just planned" (Build your own / Generate) -
+//  - the Plan tab: "a day was just planned" (Build your own / Generate / Search) -
 //    it reloads its plans and plays the bubbles.
 
 let todayChanged = false;

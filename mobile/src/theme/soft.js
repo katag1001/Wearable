@@ -113,9 +113,11 @@ export const choiceTints = {
   buildOutfit: loved.wash,
   takePhoto: accent.wash,
   choosePhoto: wash.sky,
-  // A planned day's two ways in (the Plan tab's day screen).
-  recommendOutfits: accent.wash,
-  buildOwnOutfit: loved.wash,
+  // A planned day's three ways in (the Plan tab's dots) - Profile's darker
+  // menu shades.
+  recommendOutfits: accent.mid,
+  buildOwnOutfit: loved.mid,
+  searchOutfits: mid.sky,
 };
 
 // The Plan tab's date strip (components/plan/DateStrip): the day cells,
