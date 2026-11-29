@@ -63,6 +63,7 @@ const {
 const { deleteMatches } = require("../services/matchLifecycleService.js");
 const { markMismatch, forgetMismatches } = require("../services/mismatchService.js");
 const { isManualEdit } = require("../services/matchProtection.js");
+const { editOutfit } = require("../services/outfitEditService.js");
 const {
   isTemperatureFeel,
   applyTemperatureFeedback,
@@ -932,21 +933,48 @@ exports.updateMatch = async (req, res) => {
   }
 };
 
-// The outfit's shoes, set by hand on the outfit screen. Body: `footwear`
-// (the user's shoe ids, best first - others are dropped). Responds
-// { footwear }.
-exports.setMatchFootwear = async (req, res) => {
+// The outfit's items and shoes, edited by hand (Build outfit opened from
+// the outfit screen's pencil) - the rules are services/outfitEditService.js.
+// Body: `clothes` (ids), `footwear` (a shoe id picked, null for the pair
+// it started with unticked, left out for no change), and optionally
+// today's weather as /today/create takes it (min_temp_today,
+// max_temp_today, today_start), to check the outfit against Today again.
+// Responds { match (populated), deletedId, today } - see editOutfit.
+exports.editMatch = async (req, res) => {
   const userId = req.user?.userId;
 
   try {
-    const footwear = await setMatchShoes(userId, req.params.id, req.body?.footwear);
+    const body = req.body || {};
+    const result = await editOutfit({
+      userId,
+      matchId: req.params.id,
+      clothesIds: body.clothes,
+      footwear: body.footwear,
+      today: {
+        min_temp_today: body.min_temp_today,
+        max_temp_today: body.max_temp_today,
+        today_start: body.today_start,
+      },
+    });
 
-    if (!footwear) {
+    if (!result) {
       return res.status(404).json({ message: "Match not found" });
     }
 
-    return res.json({ footwear });
+    if (result.error) {
+      return res.status(400).json({ error: result.error });
+    }
+
+    const match = await Match.findById(result.matchId).populate("clothes");
+
+    return res.json({ match, deletedId: result.deletedId, today: result.today });
   } catch (error) {
+    // Saved by a matching run between the check and this save
+    // (Match.clothesKey is unique per user).
+    if (error.code === 11000) {
+      return res.status(409).json({ error: "Match already exists." });
+    }
+
     return res.status(500).json({ error: error.message });
   }
 };

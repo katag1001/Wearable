@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import { fetchAllClothing } from "../api/clothing.js";
 import { getErrorMessage } from "../api/errors.js";
 import { fetchTodayFootwear } from "../api/footwear.js";
-import { createMatch } from "../api/matches.js";
+import { createMatch, editMatchItems } from "../api/matches.js";
 import { planDay } from "../api/plan.js";
+import { cachedTodayWeatherParams } from "../today/cachedTodayWeather.js";
 import { ITEM_CATEGORIES } from "../filters/filterDefaults.js";
 import {
   emptyByCategory,
@@ -37,10 +38,22 @@ export const SHOES_CATEGORY = "footwear";
  * tab - one pair of shoes only, locked to the day; saving plans the outfit
  * (and favourites it). An outfit the user built before is planned as it is.
  *
+ * `editing`: an outfit (its clothes populated, its shoe ids) whose items
+ * and shoes are being edited - it starts picked, with its first pair of
+ * shoes; `changed` says whether anything differs from that, and saving
+ * edits it (core/api/matches.js editMatchItems; the rules are
+ * server/services/outfitEditService.js) instead of building a new one.
+ *
  * `result` ({ title, message, ok }) is the outcome to show after a
- * submit, until `clearResult`.
+ * submit, until `clearResult`. An edit's has `edited` (editMatchItems'
+ * answer) and `shoe` (the pair picked, or null) instead of a message.
  */
-export const useCreateMatch = ({ planDate = null } = {}) => {
+
+// A set of clothes, the same whatever order they were picked in.
+const clothesKeyOf = (items) =>
+  items.map(({ item }) => String(item._id)).sort().join(",");
+
+export const useCreateMatch = ({ planDate = null, editing = null } = {}) => {
   const [clothesByCategory, setClothesByCategory] = useState(emptyByCategory);
   const [footwear, setFootwear] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -59,6 +72,34 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
 
+  // Editing: what the outfit started with picked ({ clothesKey, shoeId }),
+  // once its items are loaded.
+  const [startedWith, setStartedWith] = useState(null);
+
+  // The outfit being edited, picked from the loaded items (so each has
+  // every field the tiles show). Its first pair of shoes, if it's still in
+  // the shoe box.
+  const pickEditedOutfit = (clothesGroups, shoes) => {
+    const ids = new Set((editing.clothes || []).map((item) => String(item?._id ?? item)));
+    const picked = emptyByCategory();
+
+    ITEM_CATEGORIES.forEach((type) => {
+      picked[type] = clothesGroups[type].filter((item) => ids.has(String(item._id)));
+    });
+
+    const firstShoeId = editing.footwear?.[0] ? String(editing.footwear[0]) : null;
+    const shoe = shoes.find((entry) => String(entry._id) === firstShoeId) ?? null;
+
+    setSelected(picked);
+    setSelectedShoes(shoe ? [shoe] : []);
+    setStartedWith({
+      clothesKey: clothesKeyOf(
+        ITEM_CATEGORIES.flatMap((type) => picked[type].map((item) => ({ item })))
+      ),
+      shoeId: shoe ? String(shoe._id) : null,
+    });
+  };
+
   useEffect(() => {
     const fetchItems = async () => {
       try {
@@ -71,8 +112,12 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
           }),
         ]);
 
-        setClothesByCategory(groupClothesByType(clothes));
+        const clothesGroups = groupClothesByType(clothes);
+
+        setClothesByCategory(clothesGroups);
         setFootwear(shoes?.items || []);
+
+        if (editing) pickEditedOutfit(clothesGroups, shoes?.items || []);
       } catch (err) {
         console.error("Error fetching clothing data:", err);
       } finally {
@@ -81,6 +126,8 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
     };
 
     fetchItems();
+    // Once, on opening - with the outfit being edited, if any.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const allClothes = ITEM_CATEGORIES.flatMap((type) =>
@@ -153,7 +200,27 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
     selected[itemCategory].map((item) => ({ category: itemCategory, item }))
   );
 
+  // The picked pair of shoes' id, or null.
+  const pickedShoeId = selectedShoes[0] ? String(selectedShoes[0]._id) : null;
+
+  // Editing: whether anything differs from what the outfit started with.
+  const changed =
+    !!startedWith &&
+    (clothesKeyOf(selectedItems) !== startedWith.clothesKey ||
+      pickedShoeId !== startedWith.shoeId);
+
   /* -------------------- Submit -------------------- */
+
+  const saveEdit = async (clothesIds) => {
+    const edited = await editMatchItems(editing._id, {
+      clothesIds,
+      // Left out when the shoes didn't change.
+      footwearId: pickedShoeId === startedWith?.shoeId ? undefined : pickedShoeId,
+      today: cachedTodayWeatherParams(),
+    });
+
+    setResult({ ok: true, edited, shoe: selectedShoes[0] ?? null });
+  };
 
   // The id of the outfit made of these clothes: new, or the one the user
   // built before (the server says which).
@@ -198,6 +265,11 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
     try {
       const clothesIds = selectedItems.map(({ item }) => item._id);
 
+      if (editing) {
+        await saveEdit(clothesIds);
+        return;
+      }
+
       if (planDate) {
         await savePlan(clothesIds);
 
@@ -231,10 +303,16 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
     } catch (err) {
       console.error("Submit failed:", err);
 
+      const failure = editing
+        ? ["Unable to Save Outfit", "Failed to save the outfit"]
+        : planDate
+          ? ["Unable to Plan Outfit", "Failed to plan the outfit"]
+          : ["Unable to Submit Outfit", "Failed to create match"];
+
       setResult({
         ok: false,
-        title: planDate ? "Unable to Plan Outfit" : "Unable to Submit Outfit",
-        message: getErrorMessage(err, planDate ? "Failed to plan the outfit" : "Failed to create match"),
+        title: failure[0],
+        message: getErrorMessage(err, failure[1]),
       });
     } finally {
       setSubmitting(false);
@@ -255,6 +333,7 @@ export const useCreateMatch = ({ planDate = null } = {}) => {
     selectedItems,
     selectedShoes,
     hasFootwear: footwear.length > 0,
+    changed,
 
     // Takes everything out of the outfit (the Plan tab, on picking
     // another day).

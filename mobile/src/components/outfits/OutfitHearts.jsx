@@ -1,6 +1,7 @@
 // An outfit's favourite heart with the broken heart (mark two of its items
 // as a mismatch) straight underneath - in an outfit card's corner (small)
-// and the outfit screen's (regular). Position it with `style`.
+// and the outfit screen's (regular). With `onEdit` (the outfit screen), a
+// pencil under those edits its items. Position it with `style`.
 
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { StyleSheet, View } from "react-native";
@@ -9,7 +10,7 @@ import { space } from "../../theme/soft";
 import { IconButton } from "../soft/IconButton";
 import { FavouriteHeart } from "../ui/FavouriteHeart";
 
-export const OutfitHearts = ({ favourite, onFavourite, onMismatch, size = "regular", style }) => (
+export const OutfitHearts = ({ favourite, onFavourite, onMismatch, onEdit, size = "regular", style }) => (
   <View style={[styles.hearts, style]}>
     <FavouriteHeart favourite={favourite} onPress={onFavourite} size={size} />
     <IconButton
@@ -21,6 +22,17 @@ export const OutfitHearts = ({ favourite, onFavourite, onMismatch, size = "regul
       tone="quiet"
       hitSlop={10}
     />
+    {onEdit ? (
+      <IconButton
+        icon="pencil-outline"
+        iconSet={MaterialCommunityIcons}
+        label="Edit outfit"
+        onPress={onEdit}
+        size={size}
+        tone="quiet"
+        hitSlop={10}
+      />
+    ) : null}
   </View>
 );
 

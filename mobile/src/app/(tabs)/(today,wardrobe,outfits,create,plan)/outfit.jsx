@@ -1,6 +1,6 @@
 // One outfit, full screen: its photos (with a heart to favourite it and a
 // broken heart to mark two of its items as a mismatch) filling the page,
-// and its star rating, temperature range, tags and shoes to edit on a pull-up
+// and its star rating, temperature range and tags to edit on a pull-up
 // panel (as on Build outfit): it opens part way up, drags down to see the
 // outfit on its own, or up to see every field. The outfit shrinks and
 // moves up as the panel rises to part way (useOutfitFollowsPanel).
@@ -17,10 +17,15 @@
 // list refreshes (markOutfitsChanged). From Today, wearing and deleting
 // stay on Today's own buttons (they wear the shoes too), so only Save
 // shows here. Logic: useMatchCard (shared with the web's expanded card).
+//
+// The pencil under the broken heart edits its items and shoes on Build
+// outfit (?edit=1), which starts with them picked. Coming back from a
+// saved edit, the screen switches to the outfit the edit became
+// (server/services/outfitEditService.js - it can be another outfit).
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Animated, StyleSheet, Text, View } from "react-native";
 
 import { deleteMatches } from "@core/api/matches.js";
@@ -40,14 +45,15 @@ import {
 import { OutfitDetails } from "../../../components/outfits/OutfitDetails";
 import { OutfitHearts } from "../../../components/outfits/OutfitHearts";
 import { OutfitMismatch } from "../../../components/outfits/OutfitMismatch";
-import { OutfitShoes } from "../../../components/outfits/OutfitShoes";
 import {
   useAutoSaveOutfit,
 } from "../../../components/outfits/useAutoSaveOutfit";
 import {
+  handOverOutfitToEdit,
   markOutfitEdited,
   markOutfitsRemoved,
   takeOutfit,
+  takeOutfitEditResult,
 } from "../../../components/outfits/outfitHandoff";
 import { markOutfitsChanged } from "../../../components/outfits/outfitsChanged";
 import { ActionButton } from "../../../components/today/ActionButton";
@@ -83,10 +89,35 @@ const MarkWorn = ({ worn, loading, onPress }) => (
 
 export default function OutfitScreen() {
   const { from, mismatch } = useLocalSearchParams();
-  const openedForMismatch = mismatch === "1";
-  const fromToday = from === "today";
+  // The outfit on show ({ match, footwear, rating }), and how many saved
+  // edits have switched it - each starts the screen afresh.
+  const [shown, setShown] = useState(() => ({ handedOver: takeOutfit(), edits: 0 }));
 
-  const [handedOver] = useState(() => takeOutfit());
+  useFocusEffect(
+    useCallback(() => {
+      const result = takeOutfitEditResult();
+
+      if (result) {
+        setShown((prev) => ({
+          handedOver: { match: result.match, footwear: result.shoe, rating: null },
+          edits: prev.edits + 1,
+        }));
+      }
+    }, [])
+  );
+
+  return (
+    <OutfitView
+      key={shown.edits}
+      handedOver={shown.handedOver}
+      fromToday={from === "today"}
+      // Only as first opened - not after an edit.
+      openedForMismatch={mismatch === "1" && shown.edits === 0}
+    />
+  );
+}
+
+function OutfitView({ handedOver, fromToday, openedForMismatch }) {
   const [match, setMatch] = useState(handedOver?.match ?? null);
   const [error, setError] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -199,6 +230,12 @@ export default function OutfitScreen() {
     router.back();
   };
 
+  // The pencil: its items and shoes on Build outfit.
+  const editItems = () => {
+    handOverOutfitToEdit(match);
+    router.push({ pathname: "/build-outfit", params: { edit: "1" } });
+  };
+
   const confirmDelete = () =>
     showDialog("Delete outfit", "Are you sure you want to delete this outfit?", [
       { text: "Cancel", style: "cancel" },
@@ -244,6 +281,7 @@ export default function OutfitScreen() {
             favourite={match.favourite}
             onFavourite={card.toggleFavourite}
             onMismatch={() => setMismatching(true)}
+            onEdit={editItems}
             style={styles.cornerIcons}
           />
         </View>
@@ -276,8 +314,6 @@ export default function OutfitScreen() {
                   )
                 }
               />
-
-              <OutfitShoes match={match} onChanged={changeMatch} />
 
               <Message text={error} />
 

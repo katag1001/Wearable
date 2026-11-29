@@ -25,6 +25,7 @@ import { useSession } from "../../../auth/SessionProvider";
 import {
   takeEditedOutfits,
   takeRemovedOutfits,
+  takeReplacedOutfits,
 } from "../../../components/outfits/outfitHandoff";
 import { OutfitRebuildNote } from "../../../components/outfits/OutfitRebuildNote";
 import { takePlanChanged } from "../../../components/plan/planChanged";
@@ -84,6 +85,12 @@ export default function TodayScreen() {
 
       Object.entries(edited).forEach(([matchId, fields]) =>
         today.updateMatch(matchId, fields)
+      );
+
+      // An outfit's items edited there: what it became takes its place
+      // (before the removals - the edit may have deleted it).
+      takeReplacedOutfits().forEach(({ fromId, match, onList }) =>
+        today.replaceOutfit(fromId, match, onList)
       );
 
       const removed = takeRemovedOutfits();

@@ -8,10 +8,9 @@
 // run carries on from there.
 
 import { continueOutfitRebuild } from "../api/preferences.js";
-import { todayWeatherParams } from "../today/createTodayOnce.js";
+import { cachedTodayWeatherParams } from "../today/cachedTodayWeather.js";
 import { getCachedToday } from "../today/todayCache.js";
-import { getSeason, getTodayDayOfWeek } from "../utils/dates.js";
-import { getTodayWeatherEntry } from "../weather/weatherCache.js";
+import { getTodayDayOfWeek } from "../utils/dates.js";
 
 // A failed chunk is tried again this many times, this far apart, before
 // giving up until the next run.
@@ -23,12 +22,12 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // Today's weather (as /today/create takes it), weekday and picked tag - or
 // null without a forecast for today.
 const todayParams = () => {
-  const entry = getTodayWeatherEntry();
+  const weather = cachedTodayWeatherParams();
 
-  if (!entry) return null;
+  if (!weather) return null;
 
   return {
-    ...todayWeatherParams(entry.weather, getSeason(new Date(), entry.location?.latitude)),
+    ...weather,
     dayOfWeek: getTodayDayOfWeek(),
     tag: getCachedToday()?.pickedTag ?? null,
   };

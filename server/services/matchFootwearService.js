@@ -7,8 +7,9 @@
 //    twice) and hands back the list from before, so the app can undo it;
 //  - undoing puts that earlier list back - a shoe worn with the outfit on
 //    an earlier day keeps its place;
-//  - the user can set the list by hand: picked in Build Outfit, or added /
-//    removed on the outfit screen (setMatchShoes);
+//  - the user can set the list by hand: picked in Build Outfit
+//    (setMatchShoes), or when editing an outfit there
+//    (outfitEditService.js);
 //  - deleting a shoe takes it off every outfit, and off any day it was
 //    planned for (the plan stays, with no shoe).
 // A worn outfit is protected from rematching (matchProtection.js), so the

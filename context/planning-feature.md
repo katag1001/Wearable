@@ -15,7 +15,7 @@ Mobile app only for now; server changes also reach the web Today page.
 | Plan logic | `core/plan/*`, `core/api/plan.js`, `core/hooks/usePlan*.js` |
 | Undo of a plan worn by the server | `core/plan/plannedWorn.js` (read by useToday / useTodayFootwear) |
 | Screens | `mobile/src/app/(tabs)/(today,wardrobe,outfits,create,plan)/plan.jsx` (the whole tab, one page); `mobile/src/components/plan/*` (DateStrip, PlannedOutfit, PlanBuilder, PlanGenerator) |
-| Outfit shoes by hand | `PUT /match/:id/footwear`, `core/hooks/useOutfitShoes.js`, `mobile/src/components/outfits/OutfitShoes.jsx` |
+| Outfit shoes by hand | Editing the outfit (its pencil → Build outfit ?edit=1): `PUT /match/:id/items`, `server/services/outfitEditService.js` |
 
 ## The idea
 

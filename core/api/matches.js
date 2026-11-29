@@ -26,12 +26,26 @@ export const createMatch = async (clothesIds, footwearIds = []) => {
   return response.data;
 };
 
-// The outfit's shoes, set by hand (the outfit screen), best first.
-// Resolves the saved list of ids.
-export const setMatchFootwear = async (matchId, footwearIds) => {
-  const response = await api.put(`/match/${matchId}/footwear`, { footwear: footwearIds });
+// An outfit's items and shoes, edited in Build outfit (the outfit
+// screen's pencil). `footwearId`: the pair picked, null for the pair it
+// started with unticked, undefined for no change. `today`: today's
+// weather as createToday sends it (core/today/cachedTodayWeather.js), or
+// null - the edited outfit is checked against Today with it. The rules:
+// server/services/outfitEditService.js. Resolves { match, deletedId,
+// today } - `match` the outfit the edit became (populated), `today` null
+// when Today was left alone, else { fromId, onList }.
+export const editMatchItems = async (matchId, { clothesIds, footwearId, today = null }) => {
+  const response = await api.put(`/match/${matchId}/items`, {
+    clothes: clothesIds,
+    ...(footwearId !== undefined ? { footwear: footwearId } : {}),
+    ...(today && {
+      min_temp_today: today.minTemp,
+      max_temp_today: today.maxTemp,
+      today_start: today.todayStart,
+    }),
+  });
 
-  return response.data?.footwear ?? [];
+  return response.data;
 };
 
 // Only the fields sent change. Also used for favourite and worn-today.

@@ -70,7 +70,7 @@ router.put("/match/:id/temperature-feedback", authMiddleware, allControllers.giv
 router.put("/match/:id/tights-feedback", authMiddleware, allControllers.giveTightsFeedback);
 router.put("/match/:id/tag-feedback", authMiddleware, allControllers.giveTagFeedback);
 router.post("/match/:id/mismatch", authMiddleware, allControllers.mismatchMatch);
-router.put("/match/:id/footwear", authMiddleware, allControllers.setMatchFootwear);
+router.put("/match/:id/items", authMiddleware, allControllers.editMatch);
 router.delete("/match/:id", authMiddleware, allControllers.deleteMatch);
 
 /* TODAY ROUTES */

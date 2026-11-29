@@ -556,6 +556,37 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     );
   };
 
+  // An outfit's items edited elsewhere (the mobile outfit screen's
+  // pencil - server/services/outfitEditService.js): `match`, the outfit
+  // the edit became, takes the place of `fromId` (the same outfit if only
+  // its shoes changed). `onList` false: it's off today's list. Never
+  // listed twice - if it's already there, fromId's place just goes.
+  const replaceOutfit = (fromId, match, onList) => {
+    const from = String(fromId);
+    const to = String(match._id);
+
+    if (!onList) {
+      removeFromToday([from, to]);
+      return;
+    }
+
+    const listed = filteredOutfitsRef.current.some(
+      (outfit) => String(outfit.matchId?._id) === to
+    );
+
+    if (from !== to && listed) {
+      removeFromToday([from]);
+    }
+
+    setOutfits((prev) =>
+      prev.map((outfit) => {
+        const id = String(outfit.matchId?._id);
+
+        return id === from || id === to ? { ...outfit, matchId: match } : outfit;
+      })
+    );
+  };
+
   const feedbackError = (err) =>
     setNotice({
       title: "Error",
@@ -668,6 +699,7 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     markMismatch,
     // Outfits deleted elsewhere (the mobile outfit screen's mismatch).
     dropOutfits: (matchIds) => removeFromToday(matchIds, matchIds),
+    replaceOutfit,
     // Fetches today's list again from the first outfit - after it's been
     // built again on the server (core/outfitRebuild/runOutfitRebuild.js).
     reload: () => {

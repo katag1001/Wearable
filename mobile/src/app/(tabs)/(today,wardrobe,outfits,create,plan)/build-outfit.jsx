@@ -15,11 +15,16 @@
 // Today shows first with it, and on its card in Outfits. Building an
 // outfit that already exists just adds the shoes to it. (The Plan tab
 // builds for a day on its own screen - plan-build.jsx.)
+// ?edit=1 (the outfit screen's pencil): "Edit outfit" - the outfit handed
+// over (takeOutfitToEdit) starts picked, with its first pair of shoes, and
+// the header's + is a tick, faded until something's changed. Saving goes
+// back to the outfit screen, which switches to what the edit became, and
+// tells Today and the Outfits list; leaving with a change asks first.
 // Logic: useCreateMatch (shared with the web's Build Outfits page).
 
 import { useEffect, useRef, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { router, Stack } from "expo-router";
+import { router, Stack, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { Animated, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -37,6 +42,12 @@ import {
 } from "../../../components/ui";
 import { cardBox } from "../../../components/ui/cardBox";
 import { markOutfitsChanged } from "../../../components/outfits/outfitsChanged";
+import {
+  markOutfitEditResult,
+  markOutfitReplaced,
+  markOutfitsRemoved,
+  takeOutfitToEdit,
+} from "../../../components/outfits/outfitHandoff";
 import {
   Atmosphere,
   BubbleLoader,
@@ -57,16 +68,42 @@ const TILE_SIZE = 96;
 const TILE_GAP = space.xs;
 
 // The header's save button: a plain +, faded until the outfit has an
-// item; the breathing bubble while it saves.
-const SaveButton = ({ onPress, empty, saving }) =>
+// item (editing: a tick, faded until something's changed too); the
+// breathing bubble while it saves.
+const SaveButton = ({ onPress, disabled, saving, editing }) =>
   saving ? (
     <BubbleLoader size={iconSizes.regular} fill={false} />
   ) : (
-    <IconButton icon="plus" label="Save this outfit" onPress={onPress} disabled={empty} />
+    <IconButton
+      icon={editing ? "check" : "plus"}
+      label={editing ? "Save changes" : "Save this outfit"}
+      onPress={onPress}
+      disabled={disabled}
+    />
   );
 
+// A saved edit, handed back: the outfit screen switches to what it
+// became, Today swaps it in (or drops it), the Outfits list refreshes.
+const handBackEdit = (editingId, { edited, shoe }) => {
+  const { match, deletedId, today } = edited;
+
+  markOutfitEditResult(match, shoe);
+  if (deletedId) markOutfitsRemoved([deletedId]);
+  if (today) markOutfitReplaced(today.fromId, match, today.onList);
+  // Only its shoes changed: the same outfit, with its new shoes.
+  if (!today && String(match._id) === String(editingId)) {
+    markOutfitReplaced(editingId, match, true);
+  }
+  markOutfitsChanged();
+};
+
 export default function BuildOutfitScreen() {
-  const builder = useCreateMatch();
+  const { edit } = useLocalSearchParams();
+  // Editing: the outfit handed over (once - opened with none, it builds).
+  const [editing] = useState(() => (edit === "1" ? takeOutfitToEdit() : null));
+  const builder = useCreateMatch({ editing });
+  // Set once a saved edit may leave without asking.
+  const [editSaved, setEditSaved] = useState(false);
   // The header is transparent: start below it.
   const headerSpace = useHeaderSpace();
   // The clothes panel's position and height, for the outfit to follow.
@@ -88,9 +125,29 @@ export default function BuildOutfitScreen() {
   const categoryOf = (item) =>
     selectedItems.find((selected) => selected.item._id === item._id)?.category;
 
+  // Editing: the back arrow, Android's back button and swiping back ask
+  // before letting a change go.
+  usePreventRemove(!!editing && builder.changed && !editSaved, ({ repeat }) => {
+    showDialog("Discard changes?", "Your changes to this outfit aren't saved.", [
+      { text: "Keep editing", style: "cancel" },
+      { text: "Discard", style: "destructive", onPress: repeat },
+    ]);
+  });
+
+  // A saved edit goes straight back, once it may leave.
+  useEffect(() => {
+    if (editSaved) router.back();
+  }, [editSaved]);
+
   // Show the outcome of a submit once.
   useEffect(() => {
     if (!result) return;
+
+    if (result.ok && result.edited) {
+      handBackEdit(editing._id, result);
+      setEditSaved(true);
+      return;
+    }
 
     if (result.ok) {
       markOutfitsChanged();
@@ -131,12 +188,13 @@ export default function BuildOutfitScreen() {
 
       <Stack.Screen
         options={{
-          title: "Build outfit",
+          title: editing ? "Edit outfit" : "Build outfit",
           headerRight: () => (
             <SaveButton
               onPress={builder.submit}
-              empty={empty}
+              disabled={empty || (!!editing && !builder.changed)}
               saving={builder.submitting}
+              editing={!!editing}
             />
           ),
         }}
