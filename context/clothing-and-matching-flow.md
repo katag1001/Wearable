@@ -1389,6 +1389,7 @@ Files: `server/services/matchScoreService.js`,
 | User favourites an outfit | **+3** |
 | User unfavourites an outfit | none |
 | User marks two items as a mismatch (Today → broken heart → Mismatch, 7.3) | **−5**, to that one pair only |
+| ...with "Always mismatch [these] with [those]" ticked (7.3) | that pair then capped at **49** |
 | User deletes one or several outfits | none |
 | User deletes a clothing item (its outfits are deleted with it) | none |
 | Delete-by-piece (`deleteMatchesByPiece`, no route currently) | none |
@@ -1638,16 +1639,37 @@ closes the screen and shows the next outfit.
   Deleting either item takes it off the other's list (`forgetMismatches`).
   There's no way to undo a mismatch yet.
 
+  **Always mismatch these subtypes** (November 2026). Once two items of
+  different subtypes are picked, a tick box under the tiles reads "Always
+  mismatch crop tops with waistcoats" (`alwaysMismatchLabel` in
+  `core/today/outfitFeedback.js`; unticked by default, and unticked again
+  on any new pick). Ticked, the request sends `alwaysForSubtypes: true`
+  and, on top of steps 1-3:
+  - every outfit with **an item of each subtype** is deleted, with the
+    same favourite / user-built rule as step 2
+    (`mismatchedSubtypesFilter`);
+  - the subtype pair's score drops to at most
+    **`MISMATCHED_SUBTYPE_PAIR_SCORE` = 49** (`capSubtypePairScore`) - just
+    under `MIN_PAIR_SCORE` (50), so automatic matching stops making the
+    pairing. A pair already lower stays where it is;
+  - the pair's MatchScore is marked **`blocked`**. While a blocked pair is
+    under `MIN_PAIR_SCORE`, two actual items of it only take the proportion
+    *penalties* (3.13) - no bonus (cropped top + high rise...) lifts it
+    over the gate (`getItemPairScore`, reading `adjustments.blockedPairs`
+    from `loadUserAdjustments`). Other pairs under 50 still get bonuses.
+  Nothing goes on other items' `mismatchedWith`, so this isn't permanent:
+  building an outfit with the pair (+3) lifts it back over the gate, which
+  clears `blocked` (`adjustScoresForOutfit` / `isUnblocked`) and its
+  bonuses count again.
+
   **From an outfit card.** The same mismatch is on every outfit's
-  expanded card (web: `viewMatchesCard.jsx` → `outfitMismatchModal.jsx`;
-  mobile: the outfit screen, `mobile/src/app/outfit.jsx` →
+  expanded card (mobile: the outfit screen, `mobile/src/app/outfit.jsx` →
   `OutfitMismatch.jsx`, whether opened from Outfits or Today). A broken
   heart sits next to the favourite heart in the top corner and goes
   straight to picking the two items; Back closes it. Once saved the card
   closes (mobile: the screen goes back) and the outfit list reloads; on
   mobile, Today drops the deleted outfits too (`markOutfitsRemoved` in
-  `outfitHandoff.js`). The pickers are shared: `mismatchPicker.jsx`
-  (web) and `MismatchPicker.jsx` (mobile).
+  `outfitHandoff.js`). Both use the same picker, `MismatchPicker.jsx`.
 - **Can't wear this with tights** (`PUT /match/:id/tights-feedback`,
   `{ scope: "outfit" | "item" }`), only for an outfit on today's list
   thanks to its tights range. It asks:

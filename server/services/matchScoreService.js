@@ -13,7 +13,7 @@
 
 const { MatchScore, Preferences } = require("../models/AllModels.js");
 const { matchScoreBaseline } = require("../constants/matchScoreBaseline.js");
-const { LEARNING_DELTAS } = require("../constants/scoring.js");
+const { LEARNING_DELTAS, MIN_PAIR_SCORE } = require("../constants/scoring.js");
 const { canonicalPairKey, pairKey, isCompatible } = require("./matrixService.js");
 const { clampAdjustment } = require("./outfitScoreService.js");
 const { DEFAULT_SEASONALITY } = require("../constants/seasonality.js");
@@ -55,10 +55,17 @@ async function loadUserAdjustments(userId) {
 
   const adjustments = new Map();
 
+  // Pairs blocked with "Always mismatch" - no proportion bonuses while
+  // they're under the gate (outfitScoreService.getItemPairScore).
+  adjustments.blockedPairs = new Set();
+
   // The learned part (the pair's score clamps the total to 0-100 -
   // outfitScoreService.getPairScore).
   docs.forEach((doc) => {
-    adjustments.set(pairKey(doc.subtypeA, doc.subtypeB), doc.adjustment || 0);
+    const key = pairKey(doc.subtypeA, doc.subtypeB);
+    adjustments.set(key, doc.adjustment || 0);
+
+    if (doc.blocked) adjustments.blockedPairs.add(key);
   });
 
   return adjustments;
@@ -113,11 +120,13 @@ async function adjustScoresForOutfit(userId, items, delta, baselineMatrix) {
   const operations = pairs.map(([subtypeA, subtypeB]) => {
     const current = existingAdjustments.get(pairKey(subtypeA, subtypeB)) || 0;
     const baseline = baselineMatrix[subtypeA][subtypeB];
+    const adjustment = clampAdjustment(baseline, current + delta);
 
     return {
       updateOne: {
         filter: { userId, subtypeA, subtypeB },
-        update: { $set: { adjustment: clampAdjustment(baseline, current + delta) } },
+        // Back at the gate, a blocked pair ("Always mismatch") is unblocked.
+        update: { $set: { adjustment, ...(isUnblocked(baseline, adjustment) && { blocked: false }) } },
         upsert: true,
       },
     };
@@ -143,6 +152,38 @@ async function recordMismatch(userId, itemA, itemB, baselineMatrix) {
   await adjustScoresForOutfit(userId, [itemA, itemB], LEARNING_DELTAS.mismatched, baselineMatrix);
 }
 
+// The learned part that keeps a pair at most `ceiling`: unchanged when the
+// pair is already there or lower, otherwise ceiling - baseline.
+function cappedAdjustment(baseline, current, ceiling) {
+  return baseline + current <= ceiling ? current : clampAdjustment(baseline, ceiling - baseline);
+}
+
+// Whether a pair's score is back at the gate, so it's no longer blocked.
+function isUnblocked(baseline, adjustment) {
+  return baseline + adjustment >= MIN_PAIR_SCORE;
+}
+
+// "Always mismatch [these] with [those]": the two items' subtype pair drops
+// to at most `ceiling` and is marked blocked - no proportion bonuses lift
+// it over the gate until the user's own outfits bring its score back
+// (adjustScoresForOutfit). Skipped for a pair that can't be matched.
+async function capSubtypePairScore(userId, itemA, itemB, ceiling, baselineMatrix) {
+  if (!isCompatible(baselineMatrix, itemA, itemB)) {
+    return;
+  }
+
+  const [subtypeA, subtypeB] = canonicalPairKey(itemA.subtype, itemB.subtype);
+  const existing = await MatchScore.findOne({ userId, subtypeA, subtypeB });
+  const current = existing?.adjustment || 0;
+  const adjustment = cappedAdjustment(baselineMatrix[subtypeA][subtypeB], current, ceiling);
+
+  await MatchScore.updateOne(
+    { userId, subtypeA, subtypeB },
+    { $set: { adjustment, blocked: true } },
+    { upsert: true }
+  );
+}
+
 async function wipeUserScores(userId) {
   await MatchScore.deleteMany({ userId });
 }
@@ -157,5 +198,8 @@ module.exports = {
   recordOutfitClaimed,
   recordOutfitFavourited,
   recordMismatch,
+  cappedAdjustment,
+  isUnblocked,
+  capSubtypePairScore,
   wipeUserScores,
 };

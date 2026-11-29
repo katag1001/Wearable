@@ -19,6 +19,13 @@
 //  - Their subtype pair's personal adjustment drops by
 //    LEARNING_DELTAS.mismatched (constants/scoring.js). Nothing else in the
 //    outfit changes.
+//  - With "Always mismatch [these] with [those]" ticked (`alwaysForSubtypes`)
+//    the same goes for the two subtypes: every outfit with an item of each
+//    is deleted (same favourite / user-built rule), and the subtype pair's
+//    score drops to at most MISMATCHED_SUBTYPE_PAIR_SCORE - under the pair
+//    gate, so automatic matching stops pairing them. Nothing is added to
+//    other items' `mismatchedWith`, so user-built outfits with the pair can
+//    lift the score back and the subtypes can match again.
 //
 // Outfits the user builds never check mismatches. Deleting an item takes
 // it off every other item's list (forgetMismatches).
@@ -26,7 +33,12 @@
 const { Clothes, Match, Today } = require("../models/AllModels.js");
 const { isValidId } = require("./queryHelpers.js");
 const { deleteMatches } = require("./matchLifecycleService.js");
-const { getBaselineMatrixForUser, recordMismatch } = require("./matchScoreService.js");
+const {
+  getBaselineMatrixForUser,
+  recordMismatch,
+  capSubtypePairScore,
+} = require("./matchScoreService.js");
+const { MISMATCHED_SUBTYPE_PAIR_SCORE } = require("../constants/scoring.js");
 
 /* -------------------- Marking a mismatch -------------------- */
 
@@ -58,9 +70,32 @@ function mismatchedOutfitsFilter(userId, pair) {
   };
 }
 
+// "Always mismatch": the outfits to delete are every one with an item of
+// each subtype (`idsA`, `idsB` - the user's clothes of each), apart from
+// favourites and user-built ones.
+function mismatchedSubtypesFilter(userId, idsA, idsB) {
+  return {
+    userId,
+    $and: [{ clothes: { $in: idsA } }, { clothes: { $in: idsB } }],
+    favourite: { $ne: true },
+    userMade: { $ne: true },
+  };
+}
+
+// Whether "Always mismatch" applies to these two items - not for two of
+// the same subtype, which are never matched together anyway.
+function appliesToSubtypes(itemA, itemB) {
+  return Boolean(itemA.subtype && itemB.subtype && itemA.subtype !== itemB.subtype);
+}
+
+async function idsOfSubtype(userId, subtype) {
+  const clothes = await Clothes.find({ userId, subtype }).select("_id");
+  return clothes.map((item) => item._id);
+}
+
 // Returns { deletedMatchIds } (the outfit on screen among them unless it's
 // a favourite or user-built), or { notFound: true } / { invalid: true }.
-async function markMismatch(userId, matchId, clothesIds) {
+async function markMismatch(userId, matchId, clothesIds, { alwaysForSubtypes = false } = {}) {
   const match = await Match.findOne({ _id: matchId, userId }).select("clothes");
 
   if (!match) {
@@ -96,7 +131,17 @@ async function markMismatch(userId, matchId, clothesIds) {
     },
   ]);
 
-  const outfits = await Match.find(mismatchedOutfitsFilter(userId, pair)).select("_id");
+  const forSubtypes = alwaysForSubtypes && appliesToSubtypes(itemA, itemB);
+
+  const filter = forSubtypes
+    ? mismatchedSubtypesFilter(
+        userId,
+        await idsOfSubtype(userId, itemA.subtype),
+        await idsOfSubtype(userId, itemB.subtype)
+      )
+    : mismatchedOutfitsFilter(userId, pair);
+
+  const outfits = await Match.find(filter).select("_id");
   const deletedMatchIds = outfits.map((outfit) => outfit._id);
 
   if (deletedMatchIds.length) {
@@ -108,7 +153,13 @@ async function markMismatch(userId, matchId, clothesIds) {
     await Today.updateMany({ userId, matchId: match._id }, { $set: { hidden: true } });
   }
 
-  await recordMismatch(userId, itemA, itemB, await getBaselineMatrixForUser(userId));
+  const baselineMatrix = await getBaselineMatrixForUser(userId);
+
+  await recordMismatch(userId, itemA, itemB, baselineMatrix);
+
+  if (forSubtypes) {
+    await capSubtypePairScore(userId, itemA, itemB, MISMATCHED_SUBTYPE_PAIR_SCORE, baselineMatrix);
+  }
 
   return { deletedMatchIds: deletedMatchIds.map(String) };
 }
@@ -125,6 +176,8 @@ async function forgetMismatches(userId, itemId) {
 module.exports = {
   parseMismatchPair,
   mismatchedOutfitsFilter,
+  mismatchedSubtypesFilter,
+  appliesToSubtypes,
   markMismatch,
   forgetMismatches,
 };

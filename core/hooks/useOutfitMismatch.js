@@ -25,7 +25,11 @@ export const useOutfitMismatch = ({ match, onMismatched, onError }) => {
     setSaving(true);
 
     try {
-      const { deletedMatchIds = [] } = await sendMismatch(match._id, picker.selectedIds);
+      const { deletedMatchIds = [] } = await sendMismatch(
+        match._id,
+        picker.selectedIds,
+        picker.alwaysForSubtypes
+      );
       setSaving(false);
       onMismatched?.(deletedMatchIds);
     } catch (err) {
@@ -40,6 +44,9 @@ export const useOutfitMismatch = ({ match, onMismatched, onError }) => {
     isSelected: picker.isSelected,
     toggleItem: picker.toggleItem,
     canConfirm: picker.isComplete,
+    alwaysLabel: picker.alwaysLabel,
+    alwaysForSubtypes: picker.alwaysForSubtypes,
+    toggleAlways: picker.toggleAlways,
     confirm,
   };
 };

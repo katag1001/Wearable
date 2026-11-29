@@ -1121,8 +1121,9 @@ exports.giveTagFeedback = async (req, res) => {
 
 // "Mismatch" on the Today page: two clothing items from this outfit are
 // never matched again, and the outfits with both are deleted
-// (mismatchService.js). Body: { clothesIds: [id, id] }. Returns the ids of
-// every outfit deleted.
+// (mismatchService.js). Body: { clothesIds: [id, id], alwaysForSubtypes }
+// - alwaysForSubtypes (optional) does the same for the two items'
+// subtypes. Returns the ids of every outfit deleted.
 exports.mismatchMatch = async (req, res) => {
   const userId = req.user?.userId;
 
@@ -1131,7 +1132,9 @@ exports.mismatchMatch = async (req, res) => {
   }
 
   try {
-    const result = await markMismatch(userId, req.params.id, req.body?.clothesIds);
+    const result = await markMismatch(userId, req.params.id, req.body?.clothesIds, {
+      alwaysForSubtypes: req.body?.alwaysForSubtypes === true,
+    });
 
     if (result.notFound) {
       return res.status(404).json({ message: "Match not found" });

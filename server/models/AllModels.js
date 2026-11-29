@@ -437,6 +437,11 @@ const matchScoreSchema = new mongoose.Schema({
 
   adjustment: { type: Number, default: 0 },
 
+  // Set by "Always mismatch [these] with [those]" (mismatchService.js):
+  // while the pair is under MIN_PAIR_SCORE, proportion bonuses can't lift
+  // it back over. Cleared once the pair's score climbs back to the gate.
+  blocked: { type: Boolean, default: false },
+
 });
 
 matchScoreSchema.index(

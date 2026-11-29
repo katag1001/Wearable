@@ -21,6 +21,29 @@ export const NOT_FOR_TAG = "not_for_tag";
 // How many items a mismatch is between.
 export const MISMATCH_ITEM_COUNT = 2;
 
+// A subtype as a lower-case plural for "Always mismatch crop tops with
+// waistcoats": each part of "Hoodie/sweatshirt" gets its own plural, and
+// names already ending in s ("Slim jeans") stay as they are.
+const pluralWord = (word) => {
+  if (/(ss|x|ch|sh)$/.test(word)) return `${word}es`;
+  if (word.endsWith("s")) return word;
+  return `${word}s`;
+};
+
+export const pluralSubtype = (subtype) =>
+  String(subtype).toLowerCase().split("/").map(pluralWord).join("/");
+
+// The "Always mismatch ..." label for two picked items, or null when it
+// doesn't apply (a subtype missing, or both the same subtype).
+export const alwaysMismatchLabel = (itemA, itemB) => {
+  const a = itemA?.subtype;
+  const b = itemB?.subtype;
+
+  if (!a || !b || a === b) return null;
+
+  return `Always mismatch ${pluralSubtype(a)} with ${pluralSubtype(b)}`;
+};
+
 const isIn = (ids) => {
   const set = new Set(ids.map(String));
 

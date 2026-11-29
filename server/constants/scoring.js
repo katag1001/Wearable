@@ -148,6 +148,13 @@ const LEARNING_DELTAS = {
   mismatched: -5,
 };
 
+// Ticking "Always mismatch [these] with [those]" when marking a mismatch
+// drops that subtype pair's score to at most this - just under
+// MIN_PAIR_SCORE, so automatic matching stops pairing them, while a
+// user-built outfit with them (LEARNING_DELTAS.created) lifts it back over
+// the line (services/mismatchService.js).
+const MISMATCHED_SUBTYPE_PAIR_SCORE = 49;
+
 // Rejecting an outfit on the Today page (at most once per outfit per day)
 // keeps it out of the top REJECTED_OUTFIT_TOP_GAP places of the Today list
 // for this many days. It never changes a score
@@ -198,6 +205,7 @@ module.exports = {
   MAX_AUTO_SCORE,
   USER_MADE_SCORE,
   LEARNING_DELTAS,
+  MISMATCHED_SUBTYPE_PAIR_SCORE,
   REJECTION_COOLDOWN_DAYS,
   REJECTED_OUTFIT_TOP_GAP,
   TEMPERATURE_FEEDBACK_SHIFT,

@@ -90,10 +90,15 @@ export const useOutfitFeedback = ({ today, onClose }) => {
     isSelected: picker.isSelected,
     toggleItem: picker.toggleItem,
     canConfirmMismatch: picker.isComplete,
+    alwaysLabel: picker.alwaysLabel,
+    alwaysForSubtypes: picker.alwaysForSubtypes,
+    toggleAlways: picker.toggleAlways,
     confirmMismatch: () => {
       if (!picker.isComplete) return;
 
-      run("mismatch", () => today.markMismatch(matchId, picker.selectedIds));
+      run("mismatch", () =>
+        today.markMismatch(matchId, picker.selectedIds, picker.alwaysForSubtypes)
+      );
     },
   };
 };

@@ -80,6 +80,9 @@ export const OutfitFeedback = ({ today, onClose }) => {
           isSelected={feedback.isSelected}
           onToggle={feedback.toggleItem}
           canConfirm={feedback.canConfirmMismatch}
+          alwaysLabel={feedback.alwaysLabel}
+          alwaysForSubtypes={feedback.alwaysForSubtypes}
+          onToggleAlways={feedback.toggleAlways}
           saving={feedback.saving === "mismatch"}
           onConfirm={feedback.confirmMismatch}
           onBack={back}

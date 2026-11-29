@@ -605,9 +605,9 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   // with both is deleted apart from favourites and user-built ones (the
   // server says which). The outfit on screen leaves the list either way -
   // a kept one is hidden for today. Resolves true once saved.
-  const markMismatch = async (matchId, clothesIds) => {
+  const markMismatch = async (matchId, clothesIds, alwaysForSubtypes = false) => {
     try {
-      const { deletedMatchIds = [] } = await sendMismatch(matchId, clothesIds);
+      const { deletedMatchIds = [] } = await sendMismatch(matchId, clothesIds, alwaysForSubtypes);
       removeFromToday([matchId, ...deletedMatchIds], deletedMatchIds);
       return true;
     } catch (err) {

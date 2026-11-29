@@ -94,9 +94,11 @@ export const sendTagFeedback = async (matchId, tag) => {
 
 // "Mismatch" on the Today page: two clothing ids from the outfit that are
 // never matched again. Returns { deletedMatchIds } - every outfit deleted
-// for having both. Rules: server/services/mismatchService.js.
-export const sendMismatch = async (matchId, clothesIds) => {
-  const response = await api.post(`/match/${matchId}/mismatch`, { clothesIds });
+// for having both. `alwaysForSubtypes` ("Always mismatch [these] with
+// [those]") does the same for the two items' subtypes. Rules:
+// server/services/mismatchService.js.
+export const sendMismatch = async (matchId, clothesIds, alwaysForSubtypes = false) => {
+  const response = await api.post(`/match/${matchId}/mismatch`, { clothesIds, alwaysForSubtypes });
 
   return response.data;
 };

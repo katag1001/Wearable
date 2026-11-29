@@ -25,3 +25,4 @@ export { Sheet } from "./Sheet";
 export { StarRating } from "./StarRating";
 export { TextAction } from "./TextAction";
 export { TextField } from "./TextField";
+export { TickBox } from "./TickBox";

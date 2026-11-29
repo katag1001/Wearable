@@ -33,7 +33,7 @@ const {
 } = require("../constants/scoring.js");
 const { colourFit } = require("./colourLevelService.js");
 const { computePatternEchoAdjustment } = require("./patternLevelService.js");
-const { pairAdjustmentTotal } = require("./proportionRules.js");
+const { pairAdjustments, pairAdjustmentTotal } = require("./proportionRules.js");
 const { computeTextureScore } = require("./textureScoreService.js");
 
 function clampScore(value) {
@@ -63,9 +63,18 @@ function getPairScore(baselineMatrix, adjustments, subtypeA, subtypeB) {
   return clampScore(baseline + adjustment);
 }
 
+// Whether the user blocked this subtype pair ("Always mismatch [these]
+// with [those]"): `adjustments.blockedPairs` is a Set of pair keys
+// (matchScoreService.loadUserAdjustments); a plain Map has none.
+function isBlockedPair(adjustments, subtypeA, subtypeB) {
+  return Boolean(adjustments?.blockedPairs?.has(pairKey(subtypeA, subtypeB)));
+}
+
 // The score of two actual items: their pair score plus the proportion
-// changes for these two pieces, kept between 0 and 100. Undefined for a
-// pair that can't be matched.
+// changes for these two pieces, kept between 0 and 100. A blocked pair
+// still under MIN_PAIR_SCORE only takes the proportion penalties, so no
+// bonus lifts it back over the gate. Undefined for a pair that can't be
+// matched.
 function getItemPairScore(baselineMatrix, adjustments, itemA, itemB) {
   const score = getPairScore(baselineMatrix, adjustments, itemA.subtype, itemB.subtype);
 
@@ -73,7 +82,12 @@ function getItemPairScore(baselineMatrix, adjustments, itemA, itemB) {
     return undefined;
   }
 
-  return clampScore(score + pairAdjustmentTotal(itemA, itemB));
+  const held = score < MIN_PAIR_SCORE && isBlockedPair(adjustments, itemA.subtype, itemB.subtype);
+  const proportion = held
+    ? pairAdjustments(itemA, itemB).reduce((sum, { amount }) => sum + Math.min(amount, 0), 0)
+    : pairAdjustmentTotal(itemA, itemB);
+
+  return clampScore(score + proportion);
 }
 
 // The colour score before the pattern echo, from colourLevelService's

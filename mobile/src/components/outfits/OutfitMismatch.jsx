@@ -42,6 +42,9 @@ export const OutfitMismatch = ({ match, onClose, onMismatched }) => {
         isSelected={mismatch.isSelected}
         onToggle={mismatch.toggleItem}
         canConfirm={mismatch.canConfirm}
+        alwaysLabel={mismatch.alwaysLabel}
+        alwaysForSubtypes={mismatch.alwaysForSubtypes}
+        onToggleAlways={mismatch.toggleAlways}
         saving={mismatch.saving}
         onConfirm={mismatch.confirm}
         onBack={close}
