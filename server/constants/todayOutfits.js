@@ -48,6 +48,11 @@ const SHOPPING_COVERAGE = 0.5;
 const COLD_BELOW = 10;
 const HOT_ABOVE = 20;
 
+// A wardrobe with fewer pieces than this (clothes and footwear together)
+// and no outfits for today gets "add more pieces" on Today in place of
+// the notice - there just isn't enough to dress them yet.
+const SMALL_WARDROBE_PIECES = 20;
+
 // Points added on Today only (services/todayScoreService.js) - never to
 // the saved score: an outfit with a favourite item, and one whose colours
 // are in the user's favourite colour families
@@ -92,6 +97,7 @@ module.exports = {
   SHOPPING_COVERAGE,
   COLD_BELOW,
   HOT_ABOVE,
+  SMALL_WARDROBE_PIECES,
   FAVOURITE_ITEM_BONUS,
   FAVOURITE_COLOURS_BONUS,
   RANKING_WEIGHTS,

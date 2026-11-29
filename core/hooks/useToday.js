@@ -92,6 +92,10 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   // piece instead of saying none fit).
   const [hasOutfits, setHasOutfits] = useState(cachedToday?.hasOutfits ?? true);
 
+  // True with fewer than 20 pieces (server SMALL_WARDROBE_PIECES): with no
+  // outfits for today too, Today asks for more pieces instead of the notice.
+  const [smallWardrobe, setSmallWardrobe] = useState(cachedToday?.smallWardrobe ?? false);
+
   const [loading, setLoading] = useState(!cachedToday);
   const [checkingToday, setCheckingToday] = useState(false);
   const [message, setMessage] = useState(null);
@@ -180,6 +184,7 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
         wornToday: serverWorn,
         notice,
         hasOutfits: anyOutfits,
+        smallWardrobe: fewPieces,
       } = await fetchTodayOutfits(getTodayStartISO());
 
       if (unmounted.current) return;
@@ -187,6 +192,7 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
       applyServerWorn(serverWorn);
       setWeatherNotice(notice);
       setHasOutfits(anyOutfits);
+      setSmallWardrobe(Boolean(fewPieces));
 
       // Today is still being created (not worth waiting for with no
       // outfits at all).
@@ -263,8 +269,8 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   useEffect(() => {
     if (loading) return;
 
-    cacheToday({ todayTag: weeklyTag, pickedTag, outfits, wornToday, weatherNotice, hasOutfits });
-  }, [outfits, weeklyTag, pickedTag, wornToday, weatherNotice, hasOutfits, loading]);
+    cacheToday({ todayTag: weeklyTag, pickedTag, outfits, wornToday, weatherNotice, hasOutfits, smallWardrobe });
+  }, [outfits, weeklyTag, pickedTag, wornToday, weatherNotice, hasOutfits, smallWardrobe, loading]);
 
   /* -------------------- Tag filter -------------------- */
 
@@ -616,14 +622,19 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     }
   };
 
+  // A small wardrobe with no outfits for today: the empty card asks for
+  // more pieces, in place of the notice.
+  const needsMorePieces = smallWardrobe && outfits.length === 0;
+
   return {
     loading,
     checkingToday,
     message,
     // "Brrr! It's cold today..." (shared/todayMessages.json), or null.
-    weatherNoticeText: weatherNoticeText(weatherNotice),
+    weatherNoticeText: needsMorePieces ? null : weatherNoticeText(weatherNotice),
     // False with no outfits at all.
     hasOutfits,
+    needsMorePieces,
 
     outfits,
     filteredOutfits,

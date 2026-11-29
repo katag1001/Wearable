@@ -77,7 +77,7 @@ const { todayFitOf } = require("../services/todaySelectionService.js");
 const { hasEnoughForTag, reorderForTag } = require("../services/todayTagService.js");
 const { withUserLock } = require("../services/userLock.js");
 const { OCCASION_TAGS } = require("../constants/occasionTags.js");
-const { DEFAULT_TODAY_TAG } = require("../constants/todayOutfits.js");
+const { DEFAULT_TODAY_TAG, SMALL_WARDROBE_PIECES } = require("../constants/todayOutfits.js");
 const {
   resolveTodayStart,
   applyRejection,
@@ -1463,7 +1463,7 @@ exports.getToday = async (req, res) => {
   try {
     const todayStart = resolveTodayStart(req.query.today_start);
 
-    const [outfits, wornMatch, preferences, anyOutfit] = await Promise.all([
+    const [outfits, wornMatch, preferences, anyOutfit, clothesCount, footwearCount] = await Promise.all([
       // Not the ones hidden with "too hot" / "too cold".
       Today.find({ userId, hidden: { $ne: true } })
         .sort({ rank: 1, _id: 1 })
@@ -1480,9 +1480,14 @@ exports.getToday = async (req, res) => {
 
       // Whether the user has any outfits at all.
       Match.exists({ userId }),
+
+      // The wardrobe's size (see SMALL_WARDROBE_PIECES).
+      Clothes.countDocuments({ userId }),
+      Footwear.countDocuments({ userId }),
     ]);
 
     const hasOutfits = Boolean(anyOutfit);
+    const smallWardrobe = clothesCount + footwearCount < SMALL_WARDROBE_PIECES;
 
     // Only today's list's notice (see buildToday) - and none with no
     // outfits at all: Today asks for a first piece instead.
@@ -1500,6 +1505,8 @@ exports.getToday = async (req, res) => {
       // null - the message is picked from shared/todayMessages.json.
       notice: todayNotice,
       hasOutfits,
+      // Fewer than SMALL_WARDROBE_PIECES clothes and footwear.
+      smallWardrobe,
     });
   } catch (err) {
     console.error(err);

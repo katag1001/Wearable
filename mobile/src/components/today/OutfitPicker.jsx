@@ -14,6 +14,9 @@
 // are on show, without wrapping round: past the last one is a note that
 // there are no more, and with none at all the note stands in for them.
 //
+// With no outfits for today and fewer than 20 pieces, the empty card asks
+// for more pieces (with a link to add one) in place of the weather notice.
+//
 // The tights and trend notes sit in a banner along the top of the outfit
 // card (NoteBanner), sliding with it; each note's X hides it for this
 // outfit.
@@ -85,22 +88,42 @@ export const OutfitPicker = ({
   }
 
   if (!outfit) {
-    // No outfits at all yet: start them off with a first piece.
-    return today.hasOutfits ? (
-      <EmptyState bubble={false} title="No outfits saved for today" />
-    ) : (
-      <EmptyState
-        bubble={false}
-        title="No outfits saved for today"
-        text="Add your first piece to get started"
-      >
-        <Button
-          label="Add a piece"
-          variant="secondary"
-          onPress={() => router.push("/item/add")}
-        />
-      </EmptyState>
+    const addPiece = (
+      <Button
+        label="Add a piece"
+        variant="secondary"
+        onPress={() => router.push("/item/add")}
+      />
     );
+
+    // No outfits at all yet: start them off with a first piece.
+    if (!today.hasOutfits) {
+      return (
+        <EmptyState
+          bubble={false}
+          title="No outfits saved for today"
+          text="Add your first piece to get started"
+        >
+          {addPiece}
+        </EmptyState>
+      );
+    }
+
+    // Under 20 pieces and nothing for today: more pieces, not the weather
+    // notice (useToday's needsMorePieces).
+    if (today.needsMorePieces) {
+      return (
+        <EmptyState
+          bubble={false}
+          title="Your wardrobe needs a few more pieces"
+          text="Add more clothes so we can put together outfits for days like today"
+        >
+          {addPiece}
+        </EmptyState>
+      );
+    }
+
+    return <EmptyState bubble={false} title="No outfits saved for today" />;
   }
 
   const trendNote = trendNoteText(outfit.trendNote);
