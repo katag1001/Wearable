@@ -23,7 +23,9 @@
 // tap it again to take it off; a sticker (Beauty, Food & drink, ...) is
 // added in the middle, on top, to arrange like the clothes - each once,
 // tap it again (or bin it) to take it off. Both are saved with the
-// arrangement.
+// arrangement. Stickers > Mine are the user's own (platform/myStickers.js):
+// "Add your own" picks a photo, cuts it out on the phone and puts it on
+// the outfit; hold one to delete it from the phone.
 //
 // `outfitAreaStyle`: the outfit space's margins on that screen. Fills the
 // space it's given, and clips the outfit as it moves with the panel.
@@ -47,10 +49,14 @@ import { iconSizes, ink, loaderSizes, radii, space } from "../../theme/soft";
 import { Button, Chip, ChipRow, ImageTile, SegmentedControl, TextField } from "../ui";
 import { BubbleLoader, LoopingRow, PULL_UP_PEEK, PullUpPanel } from "../soft";
 import { useOutfitFollowsPanel } from "../today/useOutfitFollowsPanel";
+import { showDialog } from "../soft/Dialog";
+import { PermissionDeniedError } from "../../platform/imagePicker";
+import { addMySticker, deleteMySticker, useMyStickers } from "../../platform/myStickers";
 import { ArrangeCanvas } from "./ArrangeCanvas";
 import { OutfitBackground } from "./OutfitBackground";
 import {
   BACKGROUND_GROUPS,
+  MY_STICKERS_GROUP,
   STICKER_GROUPS,
   backgroundById,
   outfitPieces,
@@ -67,6 +73,8 @@ const LAYERS = [
   { key: "stickers", label: "Stickers" },
 ];
 const DECORATION_GROUPS = { backgrounds: BACKGROUND_GROUPS, stickers: STICKER_GROUPS };
+// The tile that adds one of your own, first in Mine.
+const ADD_OWN = { id: "add-own", label: "Add your own" };
 
 export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   const { selectedItems, selectedShoes } = builder;
@@ -87,6 +95,9 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
     stickers: STICKER_GROUPS[0].key,
   });
   const [decorationSearch, setDecorationSearch] = useState("");
+  const myStickers = useMyStickers();
+  // A photo being turned into a sticker.
+  const [addingOwn, setAddingOwn] = useState(false);
 
   // The outfit as it's arranged (core/outfits/outfitLayout.js); each item
   // keeps its category (which is its role) for taking it out again.
@@ -111,6 +122,61 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
         ? pieces.filter((piece) => piece.key !== stickerKey(sticker.id))
         : [...pieces, newStickerPiece(sticker.id, sticker)]
     );
+  };
+
+  // Picks a photo (camera or library), cuts it out, keeps it on the phone
+  // and puts it on the outfit.
+  const addOwnSticker = async (source) => {
+    setAddingOwn(true);
+
+    try {
+      const added = await addMySticker(source);
+
+      if (!added?.sticker) return;
+
+      builder.arrange([...pieces, newStickerPiece(added.sticker.id, added.sticker)]);
+
+      if (!added.cutOut) {
+        showDialog(
+          "Added as it is",
+          "This phone couldn't cut the background out of that photo, so the whole photo is your sticker."
+        );
+      }
+    } catch (error) {
+      showDialog(
+        "Couldn't add it",
+        error instanceof PermissionDeniedError ? error.message : "Something went wrong adding that photo."
+      );
+    } finally {
+      setAddingOwn(false);
+    }
+  };
+
+  const chooseOwnSticker = () => {
+    if (addingOwn) return;
+
+    showDialog("Add your own sticker", "The background is cut out, and it's kept on this phone only.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Take a photo", onPress: () => addOwnSticker("camera") },
+      { text: "Choose a photo", onPress: () => addOwnSticker("library") },
+    ]);
+  };
+
+  // Held down: deleted from the phone (and taken off this outfit).
+  const confirmDeleteOwn = (sticker) => {
+    showDialog("Delete this sticker?", "It comes off this phone and every outfit it's on.", [
+      { text: "Keep it", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => {
+          if (hasSticker(sticker.id)) {
+            builder.arrange(pieces.filter((piece) => piece.key !== stickerKey(sticker.id)));
+          }
+          deleteMySticker(sticker.id);
+        },
+      },
+    ]);
   };
 
   const toggleBackground = (item) =>
@@ -142,12 +208,15 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   const decorating = layer !== "clothes";
   const decorationGroups = decorating ? DECORATION_GROUPS[layer] : [];
   const searchFor = decorationSearch.trim().toLowerCase();
-  const decorationItems = decorating
-    ? (
-        decorationGroups.find((group) => group.key === decorationGroup[layer]) ??
-        decorationGroups[0]
-      ).items.filter((item) => item.label.toLowerCase().includes(searchFor))
-    : [];
+  const showingMine = layer === "stickers" && decorationGroup.stickers === MY_STICKERS_GROUP;
+  const decorationItems = showingMine
+    ? [ADD_OWN, ...myStickers.filter((item) => item.label.toLowerCase().includes(searchFor))]
+    : decorating
+      ? (
+          decorationGroups.find((group) => group.key === decorationGroup[layer]) ??
+          decorationGroups[0]
+        ).items.filter((item) => item.label.toLowerCase().includes(searchFor))
+      : [];
 
   const chooseLayer = (key) => {
     setLayer(key);
@@ -277,12 +346,20 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
                 contentPadding={space.gutter}
                 keyExtractor={(item) => item.id}
                 renderItem={(item) =>
-                  layer === "stickers" ? (
+                  item === ADD_OWN ? (
+                    <ImageTile
+                      placeholder={addingOwn ? "Cutting out…" : "+ Add your own"}
+                      label={ADD_OWN.label}
+                      onPress={chooseOwnSticker}
+                      style={styles.tile}
+                    />
+                  ) : layer === "stickers" ? (
                     <ImageTile
                       source={item.source}
                       label={item.label}
                       selected={hasSticker(item.id)}
                       onPress={() => toggleSticker(item)}
+                      onLongPress={item.mine ? () => confirmDeleteOwn(item) : undefined}
                       resizeMode="contain"
                       style={styles.tile}
                     />

@@ -1,7 +1,7 @@
 // A picture on pearl (the item background, a hue-free warm white),
 // optionally tappable and selectable (just the selected tick,
 // ui/SelectedTick - no ring). Squeezes when pressed. Without a source it shows
-// `placeholder` text instead.
+// `placeholder` text instead. `onLongPress`: holding it down (e.g. to delete).
 
 // expo-image, as everywhere else photos show: React Native's own Image
 // didn't load our photos (sent with the login token) in Expo Go.
@@ -19,6 +19,7 @@ export const ImageTile = ({
   placeholder,
   selected = false,
   onPress,
+  onLongPress,
   aspectRatio = 1,
   resizeMode = "cover",
   style,
@@ -44,6 +45,7 @@ export const ImageTile = ({
   return (
     <PressableScale
       onPress={onPress}
+      onLongPress={onLongPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}

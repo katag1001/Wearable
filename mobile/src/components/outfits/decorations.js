@@ -16,6 +16,12 @@
 
 import { resolveLayout } from "@core/outfits/outfitLayout.js";
 
+import { myStickerById } from "../../platform/myStickers";
+
+// The Stickers chip for the user's own (platform/myStickers.js) - its
+// items come from the phone, not from here.
+export const MY_STICKERS_GROUP = "mine";
+
 // The plain backgrounds' colours are picture content, like the patterns,
 // not the app's look - so they're here, not in the theme.
 export const BACKGROUND_GROUPS = [
@@ -77,6 +83,7 @@ export const STICKER_GROUPS = [
       { id: "notepad", label: "Notepad", source: require("../../../assets/decorations/stickers/notepad.png") },
     ],
   },
+  { key: MY_STICKERS_GROUP, label: "Mine", items: [] },
 ];
 
 // id -> the item, with `name` (the label - pieces are labelled by name, as
@@ -95,7 +102,8 @@ const STICKERS = byId(STICKER_GROUPS);
 export const backgroundById = (id) => (id ? BACKGROUNDS.get(id) ?? null : null);
 
 // What a sticker piece draws - { id, label, name, source } - or null.
-export const stickerById = (id) => STICKERS.get(id) ?? null;
+// The user's own too, if they're on this phone.
+export const stickerById = (id) => STICKERS.get(id) ?? myStickerById(id);
 
 // An outfit's pieces to draw, stickers included (core resolveLayout).
 export const outfitPieces = (match, shoe = null) => resolveLayout(match, shoe, stickerById);
