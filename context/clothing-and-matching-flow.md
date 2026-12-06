@@ -494,6 +494,7 @@ proportion rule. Men are untouched. The pictures are kept, unused, in
 | Shirts over tops | Woman: Buttondown, Denim, Oversized shirt (unisex also Corduroy shirt, Short-sleeve buttondown) over Vest, Croptop, Short t-shirt - allowed at their matrix score. Croptop × Denim shirt never. Linen shirt × Short t-shirt 60 (× Vest / Croptop unchanged). |
 | Turtleneck under a shirt | Only Long turtleneck under Buttondown shirt. Short turtleneck under any shirt or blouse, and Long turtleneck under any other shirt or blouse, never. |
 | Shirts with dresses | Every shirt (Linen included) × every dress never. |
+| Corset top (December 2026) | Layered only over a Buttondown shirt (85) or a Long-sleeve t-shirt (82); every other top never, and nothing under a dress. Fine on its own too. It has no layer rank (`TOP_LAYER_RANK`), so the "layer underneath is longer" rule never stops the tucked-in shirt under it. A dressy top for the high-low rules (`DRESSY_TOPS`: + jeans is W8, never with leggings or joggers). |
 | Tops under dresses | Only these, and only when the dress is **sleeveless** (3.13, `UNDER_DRESS_TOPS`): Long turtleneck, Long-sleeve t-shirt → Work, Winter, Casual dress; Short t-shirt → Winter, Casual dress, Summer, Strappy summer dress (70); Thin turtleneck jumper → Winter dress. Short turtleneck and 3/4 sleeve top go under no dress. |
 
 ### 2.7 What a preference change rebuilds
@@ -571,9 +572,9 @@ coats, two short t-shirts).
 
 | Gender | File | Subtypes |
 |---|---|---|
-| woman | `woman.js` | 68 |
-| unisex | `unisex.js` | 72 |
-| man | `man.js` | 36 |
+| woman | `woman.js` | 100 |
+| unisex | `unisex.js` | 107 |
+| man | `man.js` | 57 |
 
 Each matrix is a symmetric grid. `scores[i][j]` is either:
 
@@ -703,6 +704,23 @@ used by `passesColorCheck` and the colour score), in order:
    must not be passed, and it picks the colour-count score. So four quiet
    colours pass at level 1 through a neutral palette, but swap one for
    Turquoise and only the bright palettes fit, where the cap is 3.
+
+5. **Blue jeans never block** (`server/services/jeansRule.js`, numbers in
+   `server/constants/jeansRules.js`, December 2026). If the outfit fails
+   steps 2-4 only because of its blue jeans (they put it in no palette, or
+   over the cap), it is judged on its other pieces instead, which must
+   still pass, and marked `jeansMisfit`. That caps the whole score at
+   **70** (3.10). Jeans that fit a palette count like any other colour.
+
+**Blue jeans** are a **bottom** that is denim: fabric `Denim` (jeans,
+denim skirts, denim shorts) or any jeans subtype (`JEANS_SUBTYPES`, every
+bottom named "... jeans", whatever its fabric). Their colours must all be
+`Light Blue`, `Dark Blue` or `Navy` (a mix is fine), and their pattern
+Plain or Simple (a two-tone wash). Black or coloured jeans, patterned or
+embroidered denim, denim jackets and denim shirts are ordinary pieces.
+The rule exists because jeans go with nearly any top: a wardrobe of only
+jeans still gets outfits, while outfits where the blue really fits rank
+first.
 
 This is pass/fail; the tiers only rank outfits that pass. A palette can
 be bigger than its level's cap. The cap limits how many of its colours one
@@ -848,8 +866,14 @@ from 3.
   Light warm neutrals, Greens, Blues, Aquas, Reds, Hot pinks and purples,
   Pastels, Warm yellows and oranges, Rust, Metallics). So black comes in
   with brown or navy, but not with pale colours.
-- Light and Dark Blue are always fine on a denim piece; untagged outers
-  (coats) are left out; a one-colour pattern, Simple, lace, embroidery and
+- **Blue jeans** (3.6) count as **plain**, even when saved as Simple. A
+  black / white / grey pattern gives them a **free pass** at every level.
+  Next to any other pattern their blue is always allowed, but if it isn't
+  in the colours that pattern allows (colourway, close shades or
+  families), the outfit is a misfit and its whole score is capped at 70
+  (`jeansPatternMisfit`). This replaced the old "Light and Dark Blue are
+  fine on any denim piece" free pass (December 2026), so denim jackets and
+  shirts no longer get one. Untagged outers (coats) are left out; a one-colour pattern, Simple, lace, embroidery and
   slogans set no limit (a real pattern still checks their colours).
 - **Share a colour** (level 4, `sharesColour`): one exact colour or close
   shade in both patterns, looked at both ways round.
@@ -926,6 +950,7 @@ unfavouriting one of its items, 3.11):
 | Match | Score |
 |---|---|
 | Automatic, 2+ items | **45% × pair blend + 45% × colour score + 10% × texture score**, rounded, capped at **90** (`MAX_AUTO_SCORE`) so automatic outfits always rank below user-made ones. Only saved if the pair blend, the colour score **and the final score** are all at least 65 (`MIN_AUTO_SCORE`, 4.5) |
+| Automatic with blue jeans that don't fit its colours (3.6, 3.7) | as above, but **capped at 70** (`JEANS_MISFIT_SCORE_CAP`, `jeansScoreCap`). Still dropped under 65. Favouriting, stars or claiming it set the score as usual, and Today's favourite-item / colour points can lift it above 70 |
 | Automatic, single item (a onepiece alone) | **85** (no colour score, never dropped) |
 | User-built, or a claimed automatic match (5.3) | **95** |
 
@@ -1019,7 +1044,7 @@ classic): (70 + 95) / 2 = 82.5.
 `computePatternEchoAdjustment` in `patternLevelService.js`). Only for an
 outfit with a patterned piece. Counts the distinct colours the plain pieces
 add that aren't in any patterned piece (a Simple piece counts as plain
-here) - plain pieces that only echo the
+here; blue jeans are left out altogether) - plain pieces that only echo the
 pattern are rewarded, new colours are penalised. By the user's `pattern`
 level:
 
@@ -1973,6 +1998,7 @@ the backfill script, then be deleted.
 | Tops that need layering / onepieces that need a top | `server/constants/requiresLayering.js` |
 | Outfit score blend, lowest pair score, colour-count (per palette mark) / palette tier / bright-piece / Black-and-White / pattern echo scores, single-item / user-made scores, learning steps | `server/constants/scoring.js` |
 | The colour rules themselves (bright pieces, Black and White, calmest palette mark, caps) | `server/services/colourLevelService.js` |
+| Blue jeans: which pieces count, their blues, the misfit score cap | `server/constants/jeansRules.js`, `server/services/jeansRule.js` (used by `colourLevelService`, `patternLevelService`, `outfitScoreService.jeansScoreCap`) |
 | Allowed outfit shapes | `server/constants/outfitShapes.js` |
 | Colour palettes, their tiers, marks and levels (1-5), colour caps per mark, bright and quiet colours | `shared/colorPalettes.json` (loaded by `server/utils/colorPalettes.js` and `core/utils/colourPalettes.js`) |
 | Colour families and neutrals | `colourFamilies` / `neutralColours` in `shared/colorPalettes.json` |

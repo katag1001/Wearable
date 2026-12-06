@@ -442,6 +442,21 @@ test("scoreItemSet is null when the pair blend or colour score is below MIN_AUTO
   assert.equal(scoreItemSet([top, jeans], scoringContext(openBaseline(["Short t-shirt", "Jeans"], 65))), 70);
 });
 
+test("scoreItemSet caps an outfit at 70 when blue jeans don't fit its colours", () => {
+  const top = clothes({ subtype: "Short t-shirt", type: "top" });
+  const jeans = clothes({ subtype: "Straight leg jeans", type: "bottom", colors: ["Light Blue"], fabric: "Denim" });
+  const baseline = openBaseline(["Short t-shirt", "Straight leg jeans"], 90);
+  const withBlue = testColourRules();
+  withBlue.palettes = [{ ...withBlue.palettes[0], colours: ["Cream", "Light Blue"] }];
+
+  // The test palette has no blue: the colour check passes on the top alone.
+  // pair 90, colour 75, texture 70 = 81, capped at 70.
+  assert.equal(isStillViable([top, jeans], testColourRules()), true);
+  assert.equal(scoreItemSet([top, jeans], scoringContext(baseline)), 70);
+  // A palette with their blue: scored normally.
+  assert.equal(scoreItemSet([top, jeans], context(baseline, { colorRules: withBlue })), 81);
+});
+
 test("dedupeKey is the same whatever order the clothing ids are in", () => {
   assert.equal(dedupeKey(["b", "a", "c"]), dedupeKey(["c", "b", "a"]));
 });

@@ -110,3 +110,10 @@ test("pair changes for cropped jackets and long coats", () => {
   assert.equal(pairAdjustmentTotal(piece("outer", "Bomber", { length: "Waist" }), piece("bottom", "Wide leg jeans")), 0);
   assert.equal(pairAdjustmentTotal(piece("outer", "Wool coat", { length: "Knee" }), piece("top", "Croptop", { length: "Cropped" })), -5);
 });
+
+test("a waist-length Corset top over a longer shirt or long-sleeve t-shirt isn't blocked", () => {
+  const corset = { type: "top", subtype: "Corset top", length: "Waist" };
+
+  assert.equal(pairBlock(corset, { type: "top", subtype: "Buttondown shirt", length: "Hip" }), null);
+  assert.equal(pairBlock(corset, { type: "top", subtype: "Long-sleeve t-shirt", length: "Hip" }), null);
+});

@@ -19,8 +19,12 @@
 //  4. levels 1-2: a black / white / grey pattern (quiet ones, lace,
 //     embroidery and slogans aside) is worn with any other colour;
 //  5. levels 1-3: a piece uses a colour a real 2+ colour pattern doesn't
-//     allow (allowedColours - blues on denim and untagged outers like coats
-//     aside; Simple, lace, embroidery and slogans set no limit).
+//     allow (allowedColours - untagged outers like coats aside; Simple,
+//     lace, embroidery and slogans set no limit).
+// Blue jeans (services/jeansRule.js) count as plain, never break rule 4,
+// and never break rule 5 either - a blue outside a pattern's colours (not
+// a black / white / grey one) is a misfit instead (jeansPatternMisfit),
+// which caps the score.
 // At SIMPLE_AS_PLAIN_LEVELS a Simple piece whose main colour fits every
 // real pattern counts as plain. Otherwise every rule only gets stricter as
 // pieces are added, so a failing partial outfit can be dropped straight
@@ -49,9 +53,8 @@ const {
   SHARED_COLOUR_LEVELS,
   BUSY_PATTERNS_FROM,
   BUSY_COLOURS,
-  DENIM_FABRIC,
-  DENIM_BLUES,
 } = require("../constants/patternRules.js");
+const { isBlueJeans } = require("./jeansRule.js");
 const { PATTERN_ECHO_ADJUSTMENTS, ECHO_BONUS_ONLY_LEVELS } = require("../constants/scoring.js");
 const { UNTAGGED_OUTERS } = require("../constants/outerTags.js");
 
@@ -217,12 +220,45 @@ function simplePiecesAsPlain(items, realPatterns, level) {
   );
 }
 
+// The outfit's real patterns, the Simple pieces that count as plain and
+// the pieces that count as patterned at `level`. Blue jeans are always
+// plain.
+function patternPieces(items, level) {
+  const realPatterns = items.filter(isRealPattern);
+  const asPlain = simplePiecesAsPlain(items.filter((item) => !isBlueJeans(item)), realPatterns, level);
+  const patterned = items.filter((item) => isPatterned(item) && !isBlueJeans(item) && !asPlain.has(item));
+
+  return { asPlain, patterned };
+}
+
+// Every colour a piece uses that a real 2+ colour pattern in the outfit
+// doesn't allow at `level` (allowedColours), as { item, colour, pattern }.
+// Untagged outers (coats) are left out; a Simple piece counted as plain
+// only has its main colour checked.
+function colourwayClashes(items, patterned, asPlain, level) {
+  const clashes = [];
+
+  for (const pattern of patterned.filter((item) => isRealPattern(item) && coloursOf(item).length > 1)) {
+    const allowed = allowedColours(pattern, level);
+
+    if (allowed === null) continue;
+
+    for (const item of items) {
+      if (item === pattern || isUntaggedOuter(item)) continue;
+
+      const colours = asPlain.has(item) ? [coloursOf(item)[0]] : coloursOf(item);
+
+      colours.filter((colour) => !allowed.has(colour)).forEach((colour) => clashes.push({ item, colour, pattern }));
+    }
+  }
+
+  return clashes;
+}
+
 // Why these items break the pattern rules at `level` (resolved 1-5), or
 // null if they pass.
 function patternFailure(items, level = DEFAULT_PATTERN_LEVEL) {
-  const realPatterns = items.filter(isRealPattern);
-  const asPlain = simplePiecesAsPlain(items, realPatterns, level);
-  const patterned = items.filter((item) => isPatterned(item) && !asPlain.has(item));
+  const { asPlain, patterned } = patternPieces(items, level);
 
   if (!patterned.length) return null;
 
@@ -262,30 +298,37 @@ function patternFailure(items, level = DEFAULT_PATTERN_LEVEL) {
   // Levels 1-2: a black / white / grey pattern keeps the outfit to those.
   const monochrome = patterned.some((item) => !isQuiet(item) && !isTexture(item) && isMonochrome(item));
 
+  // Blue jeans are free here.
   if (COLOURWAY_LEVELS.includes(level) && monochrome) {
-    const other = items.flatMap(coloursOf).find((c) => !MONOCHROME.includes(c));
+    const other = items
+      .filter((item) => !isBlueJeans(item))
+      .flatMap(coloursOf)
+      .find((c) => !MONOCHROME.includes(c));
 
     if (other) return `${other} with a black and white pattern`;
   }
 
-  // Every other piece keeps to each real 2+ colour pattern's colours.
-  for (const pattern of patterned.filter((item) => isRealPattern(item) && coloursOf(item).length > 1)) {
-    const allowed = allowedColours(pattern, level);
+  // Every other piece keeps to each real 2+ colour pattern's colours -
+  // blue jeans aside (jeansPatternMisfit).
+  const clash = colourwayClashes(items, patterned, asPlain, level).find(({ item }) => !isBlueJeans(item));
 
-    if (allowed === null) continue;
-
-    for (const item of items) {
-      if (item === pattern || isUntaggedOuter(item)) continue;
-
-      const denim = item.fabric === DENIM_FABRIC;
-      const colours = asPlain.has(item) ? [coloursOf(item)[0]] : coloursOf(item);
-      const off = colours.find((colour) => !allowed.has(colour) && !(denim && DENIM_BLUES.includes(colour)));
-
-      if (off) return `${off} isn't in the ${pattern.pattern} piece's colours`;
-    }
-  }
+  if (clash) return `${clash.colour} isn't in the ${clash.pattern.pattern} piece's colours`;
 
   return null;
+}
+
+// Whether blue jeans use a colour a real 2+ colour pattern in the outfit
+// doesn't allow at `level` - allowed, but the outfit's score is capped
+// (outfitScoreService.jeansScoreCap). A black / white / grey pattern never
+// makes them a misfit.
+function jeansPatternMisfit(items, level = DEFAULT_PATTERN_LEVEL) {
+  if (!items.some(isBlueJeans)) return false;
+
+  const { asPlain, patterned } = patternPieces(items, level);
+
+  return colourwayClashes(items, patterned, asPlain, level).some(
+    ({ item, pattern }) => isBlueJeans(item) && !isMonochrome(pattern)
+  );
 }
 
 function passesPatternCheck(items, level = DEFAULT_PATTERN_LEVEL) {
@@ -303,10 +346,12 @@ function entryFor(list, count) {
 // A Simple piece counts as plain here.
 // At ECHO_BONUS_ONLY_LEVELS (where the plain pieces already have to keep
 // to the patterns' colour families) it's only the bonus, given when every
-// added colour is in those families.
+// added colour is in those families. Blue jeans are left out altogether -
+// their blue neither earns the bonus nor costs anything.
 const echoesAsPattern = (item) => isPatterned(item) && item.pattern !== SIMPLE;
 
-function computePatternEchoAdjustment(items, level = DEFAULT_PATTERN_LEVEL) {
+function computePatternEchoAdjustment(allItems, level = DEFAULT_PATTERN_LEVEL) {
+  const items = allItems.filter((item) => !isBlueJeans(item));
   const patterned = items.filter(echoesAsPattern);
 
   if (!patterned.length) return 0;
@@ -338,5 +383,6 @@ module.exports = {
   pairMinLevel,
   patternFailure,
   passesPatternCheck,
+  jeansPatternMisfit,
   computePatternEchoAdjustment,
 };

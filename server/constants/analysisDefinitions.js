@@ -76,7 +76,7 @@ const SUBTYPE_DEFINITIONS = {
   "Fancy blouse":
     "A dressy blouse for occasions or smart wear: silk, satin or crepe with a sheen, or with statement details - pussy-bow, ruffles, dramatic or puffed sleeves, a statement collar. Looks polished rather than everyday. A sparkly or going-out piece is Party top.",
   "Fancy top":
-    "A dressy top that isn't a blouse or shirt - a structured, embellished or textured top for smart occasions: satin cowl-neck tops, corset-style or peplum tops, tops with feathers, pearls, ruching or sculptural details. Smarter than everyday, but not full sequins/sparkle (that's Party top).",
+    "A dressy top that isn't a blouse or shirt - a structured, embellished or textured top for smart occasions: satin cowl-neck tops, peplum tops, tops with feathers, pearls, ruching or sculptural details. Smarter than everyday, but not full sequins/sparkle (that's Party top). A boned, structured corset-shaped top is Corset top.",
   "Party top":
     "A going-out top made to stand out at night: sequins, sparkle, glitter, metallic or lamé fabric, mesh, rhinestones or other statement embellishment. If it shines or sparkles all over, it's a Party top.",
   "Waistcoat":
@@ -104,7 +104,9 @@ const SUBTYPE_DEFINITIONS = {
   "Croptop":
     "A top that clearly ends above the natural waist, showing the midriff when worn - any sleeve length, including cropped tees and cropped knits. If it has thin straps or a halter neck, use Halter/strappy top instead; strapless is Tube top.",
   "Tube top":
-    "A strapless top that stays up on its own - a straight band of fabric around the chest, often elasticated, smocked, ruched or boned: bandeau tops, boob tubes and strapless corset tops. No straps, halter or sleeves. With thin straps it's Halter/strappy top.",
+    "A strapless top that stays up on its own - a straight band of fabric around the chest, often elasticated, smocked, ruched or boned: bandeau tops and boob tubes. No straps, halter or sleeves. With thin straps it's Halter/strappy top. A boned, structured corset or bustier is Corset top, strapless or not.",
+  "Corset top":
+    "A fitted, structured top shaped like a corset - boning or seams that shape the waist, often lace-up, hook-and-eye or zip fastening, a sweetheart or straight neckline, usually ending at or just below the waist. Strapless or with straps, in satin, cotton, denim, leather or brocade. Worn alone or over a shirt or long-sleeve top. A soft, unstructured strapless band is Tube top; a corset-style dress is a dress.",
   "Off-the-shoulder top":
     "A top whose neckline sits below the shoulders, leaving both shoulders bare - usually an elasticated or bardot neckline, often with sleeves sitting on the upper arm. One-shoulder tops count too.",
   "Tunic":

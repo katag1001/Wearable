@@ -1684,6 +1684,24 @@ const typeOptionsByGender = {
     {
       "type": "top",
       "category": "Tops",
+      "name": "Corset top",
+      "tags": [
+        "Elevated everyday",
+        "Brunch / lunch",
+        "Day out",
+        "Casual dinner",
+        "Restaurant dinner",
+        "Date night",
+        "Drinks / night out",
+        "Party",
+        "Gig / concert",
+        "City break",
+        "Festival"
+      ]
+    },
+    {
+      "type": "top",
+      "category": "Tops",
       "name": "Croptop",
       "tags": [
         "Elevated everyday",
@@ -3696,6 +3714,24 @@ const typeOptionsByGender = {
         "Party",
         "City break",
         "Beach / pool",
+        "Festival"
+      ]
+    },
+    {
+      "type": "top",
+      "category": "Tops",
+      "name": "Corset top",
+      "tags": [
+        "Elevated everyday",
+        "Brunch / lunch",
+        "Day out",
+        "Casual dinner",
+        "Restaurant dinner",
+        "Date night",
+        "Drinks / night out",
+        "Party",
+        "Gig / concert",
+        "City break",
         "Festival"
       ]
     },

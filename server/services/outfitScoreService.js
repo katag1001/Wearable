@@ -10,7 +10,8 @@
 //    score (colour count, palette tier, bright colours, pattern echo - see
 //    constants/scoring.js) and its texture score
 //    (services/textureScoreService.js), worked out once when the match is
-//    created. Favourite palettes and items don't count here - they only add
+//    created, capped at JEANS_MISFIT_SCORE_CAP when blue jeans don't fit
+//    its colours (jeansScoreCap). Favourite palettes and items don't count here - they only add
 //    points on Today (services/todayScoreService.js).
 //
 // Scores never decide whether items can be matched - that's
@@ -32,7 +33,8 @@ const {
   MAX_AUTO_SCORE,
 } = require("../constants/scoring.js");
 const { colourFit } = require("./colourLevelService.js");
-const { computePatternEchoAdjustment } = require("./patternLevelService.js");
+const { computePatternEchoAdjustment, jeansPatternMisfit } = require("./patternLevelService.js");
+const { JEANS_MISFIT_SCORE_CAP } = require("../constants/jeansRules.js");
 const { pairAdjustments, pairAdjustmentTotal } = require("./proportionRules.js");
 const { computeTextureScore } = require("./textureScoreService.js");
 
@@ -115,6 +117,18 @@ function computeColourScore(items, colorRules, patternLevel = DEFAULT_PATTERN_LE
   return clampScore(colourScoreBeforeEcho(fit) + computePatternEchoAdjustment(items, patternLevel));
 }
 
+// The highest whole score these items may get: JEANS_MISFIT_SCORE_CAP when
+// blue jeans' colour doesn't fit the rest of the outfit (the colour check
+// only passed without them, or a pattern's colours don't include their
+// blue - services/jeansRule.js), otherwise MAX_AUTO_SCORE. Only ever for
+// automatic outfits; favourites, stars and user-made outfits set their
+// own score.
+function jeansScoreCap(items, colorRules, patternLevel = DEFAULT_PATTERN_LEVEL) {
+  const misfit = colourFit(items, colorRules).jeansMisfit || jeansPatternMisfit(items, patternLevel);
+
+  return misfit ? JEANS_MISFIT_SCORE_CAP : MAX_AUTO_SCORE;
+}
+
 // 70% average + 30% lowest of every scoreable pair, not rounded - unless a
 // pair is below MIN_PAIR_SCORE, in which case it's that pair's score. Null
 // for an outfit with no scoreable pairs (a single item).
@@ -167,11 +181,13 @@ function computeOutfitScore(items, context) {
     return SINGLE_ITEM_SCORE;
   }
 
-  return combineScores(
+  const score = combineScores(
     pairBlend,
     computeColourScore(items, context.colorRules, context.patternLevel),
     computeTextureScore(items)?.score
   );
+
+  return Math.min(score, jeansScoreCap(items, context.colorRules, context.patternLevel));
 }
 
 module.exports = {
@@ -182,6 +198,7 @@ module.exports = {
   computePatternEchoAdjustment,
   colourScoreBeforeEcho,
   computeColourScore,
+  jeansScoreCap,
   computePairBlend,
   combineScores,
   computeOutfitScore,

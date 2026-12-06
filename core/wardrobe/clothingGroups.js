@@ -21,7 +21,7 @@ const SHIRTS = [
 const TOPS = [
   "Short t-shirt", "Long-sleeve t-shirt", "Polo shirt", "Turtleneck t-shirt",
   "Short turtleneck", "Long turtleneck", "3/4 sleeve top", "Vest",
-  "Knit vest/tank", "Halter/strappy top", "Tube top", "Croptop",
+  "Knit vest/tank", "Halter/strappy top", "Tube top", "Corset top", "Croptop",
   "Off-the-shoulder top", "Bodysuit", "Tunic", "Fancy top", "Party top",
 ];
 

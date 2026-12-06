@@ -44,7 +44,7 @@ const DRESSES = [
 ];
 const OCCASION_DRESSES = ["Cocktail dress", "Evening dress", "Wedding guest dress"];
 const EVENING_PIECES = [...OCCASION_DRESSES, "Party top"];
-const DRESSY_TOPS = ["Fancy blouse", "Fancy top"];
+const DRESSY_TOPS = ["Fancy blouse", "Fancy top", "Corset top"];
 const SPORTSWEAR_FABRICS = ["Technical / nylon"];
 const SATIN = "Satin / silky";
 const SEQUINS = "Sequins / metallic";

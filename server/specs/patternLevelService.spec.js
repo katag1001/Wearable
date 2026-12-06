@@ -10,6 +10,7 @@ const {
   savedPattern,
   sharesColour,
   computePatternEchoAdjustment,
+  jeansPatternMisfit,
 } = require("../services/patternLevelService.js");
 const { PATTERNS, STORED_PATTERNS, PATTERN_META, PLAIN, SIMPLE } = require("../constants/patternRules.js");
 
@@ -205,12 +206,56 @@ test("Simple, lace, embroidery and slogans never limit the other colours", () =>
   assert.equal(passesPatternCheck([piece("Embroidered", ["Navy", "Cream"]), red], 1), true);
 });
 
-test("levels 1-3: blues are fine on denim, and coats are left out", () => {
+const blueJeans = (colors = ["Light Blue"], pattern = PLAIN) =>
+  piece(pattern, colors, { type: "bottom", subtype: "Straight leg jeans", fabric: "Denim" });
+
+test("levels 1-3: blue jeans never break a pattern's colours (a misfit instead), and coats are left out", () => {
   const stripe = piece("Bold stripe", ["Brown", "Cream"]);
 
-  assert.equal(passesPatternCheck([stripe, piece(PLAIN, ["Light Blue"], { fabric: "Denim" })], 1), true);
+  assert.deepEqual(passesAt([stripe, blueJeans()]), [1, 2, 3, 4, 5]);
+  assert.equal(jeansPatternMisfit([stripe, blueJeans()], 1), true);
+  assert.equal(jeansPatternMisfit([stripe, blueJeans()], 4), false); // no colour limit from level 4
   assert.equal(passesPatternCheck([stripe, plain("Light Blue")], 1), false);
   assert.equal(passesPatternCheck([stripe, piece(PLAIN, ["Bright Red"], { type: "outer", subtype: "Wool coat" })], 1), true);
+});
+
+test("blue jeans that fit the pattern's colours aren't a misfit", () => {
+  const stripe = piece("Bold stripe", ["Navy", "White"]);
+
+  assert.equal(jeansPatternMisfit([stripe, blueJeans(["Navy"])], 1), false);
+});
+
+test("the old denim free pass is gone for anything but blue jeans", () => {
+  const stripe = piece("Bold stripe", ["Brown", "Cream"]);
+  const denimShirt = piece(PLAIN, ["Light Blue"], { type: "top", subtype: "Denim shirt", fabric: "Denim" });
+  const blackJeans = piece(PLAIN, ["Black"], { type: "bottom", subtype: "Skinny jeans", fabric: "Denim" });
+
+  assert.equal(passesPatternCheck([stripe, denimShirt], 1), false);
+  assert.equal(passesPatternCheck([stripe, blackJeans], 1), false);
+});
+
+test("a black / white / grey pattern gives blue jeans a free pass (no misfit)", () => {
+  const breton = piece("Bold stripe", ["Black", "White"]);
+
+  assert.deepEqual(passesAt([breton, blueJeans(["Dark Blue"])]), [1, 2, 3, 4, 5]);
+  [1, 2, 3].forEach((level) => assert.equal(jeansPatternMisfit([breton, blueJeans()], level), false));
+  // Another colour is still blocked at levels 1-2.
+  assert.equal(passesPatternCheck([breton, blueJeans(), plain("Bright Red")], 1), false);
+});
+
+test("two-tone blue jeans (Simple) count as plain", () => {
+  const floral = piece("Bold floral", ["Light Blue", "Dark Blue", "White"]);
+  const twoTone = blueJeans(["Light Blue", "Dark Blue"], SIMPLE);
+
+  assert.deepEqual(passesAt([floral, twoTone]), [1, 2, 3, 4, 5]);
+  assert.equal(passesPatternCheck([piece("Bold floral", ["Baby Pink", "Green"]), twoTone], 1), true);
+});
+
+test("the pattern echo leaves blue jeans out", () => {
+  const stripe = piece("Bold stripe", ["Brown", "Cream"]);
+
+  assert.equal(computePatternEchoAdjustment([stripe, blueJeans()], 1), computePatternEchoAdjustment([stripe], 1));
+  assert.equal(computePatternEchoAdjustment([stripe, blueJeans(), plain("Brown")], 5), computePatternEchoAdjustment([stripe, plain("Brown")], 5));
 });
 
 test("level 4: two patterns share a colour (or close shade); level 5: no colour check", () => {

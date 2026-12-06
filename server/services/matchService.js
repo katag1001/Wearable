@@ -81,6 +81,7 @@ const {
   computePairBlend,
   computeColourScore,
   combineScores,
+  jeansScoreCap,
 } = require("./outfitScoreService.js");
 const { passesPatternCheck, passesColorCheck } = require("./styleColorService.js");
 const { resolvePatternLevel } = require("./patternLevelService.js");
@@ -177,7 +178,8 @@ function pairsWithAll(items, candidate, { baselineMatrix, adjustments }) {
 
 // The saved score for a finished item-set, or null if its pair blend,
 // colour score or final score (with texture) is below MIN_AUTO_SCORE. A
-// single item has no pairs and gets SINGLE_ITEM_SCORE.
+// single item has no pairs and gets SINGLE_ITEM_SCORE. Blue jeans that
+// don't fit the outfit's colours cap the final score (jeansScoreCap).
 function scoreItemSet(itemSet, context) {
   const pairBlend = computePairBlend(itemSet, context.baselineMatrix, context.adjustments);
 
@@ -195,7 +197,10 @@ function scoreItemSet(itemSet, context) {
     return null;
   }
 
-  const score = combineScores(pairBlend, colourScore, computeTextureScore(itemSet)?.score);
+  const score = Math.min(
+    combineScores(pairBlend, colourScore, computeTextureScore(itemSet)?.score),
+    jeansScoreCap(itemSet, context.colorRules, context.patternLevel)
+  );
 
   return score < MIN_AUTO_SCORE ? null : score;
 }

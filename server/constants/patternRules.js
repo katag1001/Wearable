@@ -146,10 +146,6 @@ const SHARED_COLOUR_LEVELS = [4];
 const BUSY_PATTERNS_FROM = 4;
 const BUSY_COLOURS = 3;
 
-// Always allowed next to a pattern on a denim piece.
-const DENIM_FABRIC = "Denim";
-const DENIM_BLUES = ["Light Blue", "Dark Blue"];
-
 module.exports = {
   PATTERNS,
   PLAIN,
@@ -174,6 +170,4 @@ module.exports = {
   SHARED_COLOUR_LEVELS,
   BUSY_PATTERNS_FROM,
   BUSY_COLOURS,
-  DENIM_FABRIC,
-  DENIM_BLUES,
 };

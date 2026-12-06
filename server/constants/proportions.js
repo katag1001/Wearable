@@ -40,7 +40,9 @@ const UNDER_DRESS_TOPS = [
 ];
 
 // Which top is worn under which: a lower rank goes underneath. Two tops of
-// the same rank (or one not listed) have no known order.
+// the same rank (or one not listed) have no known order. Corset top is left
+// out on purpose: it goes over a longer, tucked-in shirt or long-sleeve
+// t-shirt, which the "layer underneath is longer" rule would otherwise block.
 const TOP_LAYER_RANK = {
   "Short t-shirt": 1, "Long-sleeve t-shirt": 1, "3/4 sleeve top": 1, "Vest": 1, "Bodysuit": 1,
   "Short turtleneck": 1, "Long turtleneck": 1, "Turtleneck t-shirt": 1, "Halter/strappy top": 1,

@@ -18,7 +18,7 @@
 // Warmth level of every top subtype.
 const TOP_LEVELS = {
   1: [
-    "Vest", "Croptop", "Off-the-shoulder top", "Halter/strappy top", "Tube top",
+    "Vest", "Croptop", "Off-the-shoulder top", "Halter/strappy top", "Tube top", "Corset top",
     "Knit vest/tank", "Short t-shirt", "Bodysuit", "Linen shirt", "Fancy top",
     "Party top", "Tunic", "Waistcoat", "Short-sleeve buttondown", "Polo shirt",
   ],

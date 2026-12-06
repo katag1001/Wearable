@@ -15,6 +15,8 @@
 //     decides the colour cap (maxColors) and the colour-count score
 //     (COLOUR_COUNT_SCORES); the best tier among that mark's palettes
 //     decides the tier score (PALETTE_TIER_SCORES).
+//  5. Blue jeans never block: an outfit that only fails because of their
+//     blue passes on its other pieces, marked jeansMisfit (see colourFit).
 //
 // Every rule only gets stricter as pieces are added, so a failing partial
 // outfit can be dropped straight away (matchService.isStillViable).
@@ -25,6 +27,7 @@ const {
   BRIGHT_COLOUR_ADJUSTMENTS,
 } = require("../constants/scoring.js");
 const { paletteFits, BRIGHT_COLOURS, PALETTE_MARKS } = require("../utils/colorPalettes.js");
+const { hasBlueJeans, withoutBlueJeans } = require("./jeansRule.js");
 
 function distinctColours(items) {
   return [...new Set(items.flatMap((item) => item.colors || []))];
@@ -66,11 +69,33 @@ const withinCap = (colourCount, mark, colorRules) =>
 // score is made of: { single } for one piece, { blackWhite } for Black and
 // White alone, else { mark, palette, countScore, tierScore,
 // brightAdjustment }.
+//
+// Blue jeans (services/jeansRule.js): the outfit is checked with them
+// counted first. If it only fails because of them, it's judged on its
+// other pieces instead and marked `jeansMisfit` (the whole score is then
+// capped - outfitScoreService.jeansScoreCap). Still monotonic: a set that
+// fails both ways fails both ways with more pieces too.
 function colourFit(items, colorRules) {
   if (items.length <= 1) {
     return { passes: true, single: true };
   }
 
+  const fit = fitColours(items, colorRules);
+
+  if (fit.passes || !hasBlueJeans(items)) {
+    return fit;
+  }
+
+  const rest = withoutBlueJeans(items);
+  const restFit = rest.length ? fitColours(rest, colorRules) : { passes: false };
+
+  return restFit.passes ? { ...restFit, jeansMisfit: true } : fit;
+}
+
+// colourFit for 1+ pieces, without the single-piece shortcut - a top
+// judged on its own once the blue jeans are left out still gets a colour
+// score.
+function fitColours(items, colorRules) {
   const { level } = colorRules;
   const colours = distinctColours(items);
   const brightPieces = countBrightPieces(items);

@@ -119,3 +119,17 @@ test("a decided pair (top + top) may be null or a score", () => {
   assert.doesNotThrow(() => toLookupMatrix(smallFile({ "0,1": null }), smallList, "test-file"));
   assert.doesNotThrow(() => toLookupMatrix(smallFile({ "0,1": 0 }), smallList, "test-file"));
 });
+
+test("Corset top (woman, unisex) only layers over a Buttondown shirt or Long-sleeve t-shirt", () => {
+  ["woman", "unisex"].forEach((gender) => {
+    const { roleOf } = canonicalOrder(subtypesByGender[gender]);
+    const tops = Object.entries(matchScoreBaseline[gender]["Corset top"])
+      .filter(([other, value]) => value !== null && roleOf[other] === "top")
+      .map(([other]) => other)
+      .sort();
+
+    assert.deepEqual(tops, ["Buttondown shirt", "Long-sleeve t-shirt"], gender);
+  });
+
+  assert.equal(matchScoreBaseline.man["Corset top"], undefined);
+});
