@@ -17,7 +17,7 @@
 const { Match, Trend } = require("../models/AllModels.js");
 const { getUserMatchingPreferences } = require("./matchScoreService.js");
 const { trendsForGender } = require("./trendService.js");
-const { favouriteFamilyPalettes, getColorRules } = require("../utils/colorPalettes.js");
+const { getColorRules } = require("../utils/colorPalettes.js");
 const { todayScoreBreakdown, trendNoteOf } = require("./todayScoreService.js");
 const { selectTodayMatches, todayTierOf } = require("./todaySelectionService.js");
 const { hasTag } = require("./todayRankingService.js");
@@ -40,7 +40,7 @@ const TODAY_CLOTHES_FIELDS =
 // match, its parts (breakdownOf) and trend note (trendNoteOf), plus the
 // user's temperature preference.
 const todayScorer = async (userId, season) => {
-  const [{ gender, temperature, colour, seasonality, favouriteColourFamilies, trends: trendsLevel }, running] =
+  const [{ gender, temperature, colour, seasonality, trends: trendsLevel }, running] =
     await Promise.all([
       getUserMatchingPreferences(userId),
       Trend.find({ until: { $gte: new Date() } }).sort({ added: -1 }).lean(),
@@ -51,7 +51,6 @@ const todayScorer = async (userId, season) => {
     season,
     seasonality,
     palettes: getColorRules(colour).palettes,
-    favouriteColourPalettes: favouriteFamilyPalettes(favouriteColourFamilies),
     trends,
     trendsLevel,
   };

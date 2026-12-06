@@ -7,31 +7,24 @@
 //    the user dresses by season (services/seasonalityService.js);
 //  - trend points for being on current trends, by how much the user
 //    follows them (services/trendService.js);
-//  - FAVOURITE_ITEM_BONUS if any of its items is a favourite;
-//  - FAVOURITE_COLOURS_BONUS if its colours are in the user's favourite
-//    colour families (utils/colorPalettes.js fitsFavouriteColours).
+//  - FAVOURITE_ITEM_BONUS if any of its items is a favourite.
 // Pure - no DB access. todayScoreBreakdown gives the parts (shown on the
 // web Today page only, to see how scores are being moved).
 
-const {
-  FAVOURITE_ITEM_BONUS,
-  FAVOURITE_COLOURS_BONUS,
-} = require("../constants/todayOutfits.js");
+const { FAVOURITE_ITEM_BONUS } = require("../constants/todayOutfits.js");
 const { seasonalPoints } = require("./seasonalityService.js");
 const { showsTrendNote, trendPoints, trendsOn } = require("./trendService.js");
-const { fitsFavouriteColours } = require("../utils/colorPalettes.js");
 
 // `match.clothes` must be populated (subtype, colors, pattern, fabric,
 // favourite).
 const itemsOf = (match) => (match.clothes || []).filter(Boolean);
 
 // `context`: { season, seasonality, palettes (the user's colour level),
-// favouriteColourPalettes (favouriteFamilyPalettes of the user's favourite
-// colour families), trends (the running ones), trendsLevel }.
-// Returns { saved, season, trend, favouriteItem, favouriteColours, total }.
+// trends (the running ones), trendsLevel }.
+// Returns { saved, season, trend, favouriteItem, total }.
 function todayScoreBreakdown(
   match,
-  { season, seasonality, palettes, favouriteColourPalettes = [], trends = [], trendsLevel }
+  { season, seasonality, palettes, trends = [], trendsLevel }
 ) {
   const items = itemsOf(match);
   const colours = match.colors || [];
@@ -41,12 +34,11 @@ function todayScoreBreakdown(
     season: seasonalPoints({ items, colours, palettes, season, level: seasonality }).total,
     trend: trendPoints(trendsOn(items, trends).length, trendsLevel),
     favouriteItem: items.some((item) => item.favourite) ? FAVOURITE_ITEM_BONUS : 0,
-    favouriteColours: fitsFavouriteColours(colours, favouriteColourPalettes) ? FAVOURITE_COLOURS_BONUS : 0,
   };
 
   return {
     ...parts,
-    total: parts.saved + parts.season + parts.trend + parts.favouriteItem + parts.favouriteColours,
+    total: parts.saved + parts.season + parts.trend + parts.favouriteItem,
   };
 }
 

@@ -7,17 +7,6 @@
   },
   "brightColours": ["Fuchsia", "Lime Green", "Orange", "Bright Yellow", "Turquoise", "Bright Blue", "Bright Pink", "Bright Red"],
   "quietColours": ["White", "Cream", "Grey", "Black", "Silver", "Gold", "Copper", "Navy", "Dark Blue", "Light Blue", "Olive Green", "Camel", "Tan", "Brown"],
-  "neutralColours": ["White", "Cream", "Grey", "Black", "Silver", "Gold", "Copper"],
-  "colourFamilies": [
-    {"id": "blues", "name": "Blues", "colours": ["Navy", "Dark Blue", "Light Blue", "Bright Blue"]},
-    {"id": "greens", "name": "Greens", "colours": ["Forest Green", "Olive Green", "Green", "Lime Green"]},
-    {"id": "aquas", "name": "Aquas", "colours": ["Teal", "Turquoise"]},
-    {"id": "reds", "name": "Reds", "colours": ["Burgundy", "Dark Red", "Bright Red"]},
-    {"id": "pinks", "name": "Pinks", "colours": ["Baby Pink", "Bright Pink", "Fuchsia"]},
-    {"id": "purples", "name": "Purples", "colours": ["Purple", "Lilac"]},
-    {"id": "earth", "name": "Earth tones", "colours": ["Camel", "Tan", "Brown"]},
-    {"id": "warm-brights", "name": "Warm brights", "colours": ["Orange", "Peach", "Bright Yellow", "Butter Yellow"]}
-  ],
   "patternColourFamilies": [
     {"id": "light-neutrals", "name": "Light neutrals", "neutral": true, "colours": ["White", "Cream", "Grey", "Silver"]},
     {"id": "dark-neutrals", "name": "Dark neutrals", "neutral": true, "colours": ["Black", "Grey", "Navy", "Brown", "Burgundy", "Forest Green"]},

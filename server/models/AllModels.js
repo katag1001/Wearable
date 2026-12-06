@@ -298,7 +298,6 @@ const todaySchema = new mongoose.Schema({
     season: Number,
     trend: Number,
     favouriteItem: Number,
-    favouriteColours: Number,
     total: Number,
   },
 
@@ -359,11 +358,6 @@ const preferencesSchema = new mongoose.Schema({
   // Today's trend points (constants/trends.js). Optional: unanswered has
   // no effect.
   trends: { type: Number, min: 1, max: 5, default: null },
-
-  // Colour family ids (shared/colorPalettes.json colourFamilies, up to
-  // MAX_FAVOURITE_COLOUR_FAMILIES) the user likes - outfits in them score
-  // FAVOURITE_COLOURS_BONUS higher on Today (services/todayScoreService.js).
-  favouriteColourFamilies: { type: [String], default: [] },
 
   // Whether new item photos may be analysed by AI (Gemini): null until the
   // user answers the consent prompt shown before their first add, then

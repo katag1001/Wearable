@@ -10,16 +10,14 @@ import {
   DEFAULT_TRENDS_ANSWER,
 } from "../constants/styleQuizOptions.js";
 import { buildQuizPreferences } from "../styleQuiz/quizAnswers.js";
-import { colourFamilies, resolveColourLevel, toggleColourFamily } from "../utils/colourPalettes.js";
+import { resolveColourLevel } from "../utils/colourPalettes.js";
 import { resolvePatternLevel } from "../utils/patternLevels.js";
 import { getQuizSteps } from "../styleQuiz/quizSteps.js";
 
 /*
  * The style quiz a new user takes: gender → temperature (1-5) → the style
  * grid (colour and pattern, 1-5 each) → mixing smart and casual (1-5) →
- * favourite colour families (up to 3, optional) → weekly tags →
- * seasonality (1-5) → trends
- * (1-5, optional), whose Finish (or Skip) saves everything. `onComplete`
+ * weekly tags → seasonality (1-5) → trends (1-5, optional), whose Finish (or Skip) saves everything. `onComplete`
  * runs once the answers are saved, with the server's answer (its
  * `outfitRebuild` and `refreshToday` - see updatePreferences on the server).
  *
@@ -46,9 +44,6 @@ export const useStyleQuiz = ({
     : { colour: null, pattern: null };
   const [colourLevel, setColourLevel] = useState(savedStyle.colour);
   const [patternLevel, setPatternLevel] = useState(savedStyle.pattern);
-  const [favouriteColourFamilies, setFavouriteColourFamilies] = useState(
-    start.favouriteColourFamilies ?? []
-  );
   const [formalityMixing, setFormalityMixing] = useState(
     start.formalityMixing ?? DEFAULT_FORMALITY_MIXING_ANSWER
   );
@@ -88,19 +83,6 @@ export const useStyleQuiz = ({
     setError("");
   };
 
-  /* -------------------- Favourite colours -------------------- */
-  // Up to 3 families. Skip saves none, even ones picked before skipping -
-  // on a retake it keeps the saved ones.
-
-  const pickColourFamily = (id) => {
-    setFavouriteColourFamilies((current) => toggleColourFamily(current, id));
-  };
-
-  const skipColours = () => {
-    setFavouriteColourFamilies(retake ? start.favouriteColourFamilies ?? [] : []);
-    goToNextStep();
-  };
-
   /* -------------------- Weekly tags -------------------- */
 
   const setWeeklyTag = (dayKey, tagName) => {
@@ -114,8 +96,8 @@ export const useStyleQuiz = ({
   };
 
   /* -------------------- Skipping a retake's steps -------------------- */
-  // Put the saved answer back and move on. Colours and trends have their
-  // own skips (skipColours / skipTrends).
+  // Put the saved answer back and move on. Trends has its own skip
+  // (skipTrends).
 
   const skipGender = () => {
     chooseGender(start.gender ?? null);
@@ -162,7 +144,6 @@ export const useStyleQuiz = ({
           colourLevel,
           patternLevel,
           formalityMixing,
-          favouriteColourFamilies,
           weeklyTags,
           seasonality,
           temperature,
@@ -205,11 +186,6 @@ export const useStyleQuiz = ({
 
     formalityMixing,
     setFormalityMixing,
-
-    colourFamilies,
-    favouriteColourFamilies,
-    toggleColourFamily: pickColourFamily,
-    skipColours,
 
     weeklyTags,
     setWeeklyTag,

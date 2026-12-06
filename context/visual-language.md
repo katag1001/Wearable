@@ -256,8 +256,7 @@ Code is not loaded. Instrument Serif Italic is loaded but not used.
   bar (a house box) over the bottom of the list.
 - **Item add / edit / AI review**: photo large, fields below, each labelled
   with `eyebrow`; Change / Done are text actions.
-- **Style quiz / colour families**: colour-family tiles on pure pearl, no
-  tint. There is no progress indicator. Back is a text action beside the
+- **Style quiz**: no progress indicator. Back is a text action beside the
   Next pill.
 - **Auth**: the most atmospheric screen, with fields as floating white
   fields (radius 14) straight on the atmosphere.

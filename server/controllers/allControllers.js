@@ -41,7 +41,7 @@ const {
   rebuildStatus,
   startOutfitRebuild,
 } = require("../services/outfitRebuildService.js");
-const { cleanFavouriteColourFamilies, getColorRules } = require("../utils/colorPalettes.js");
+const { getColorRules } = require("../utils/colorPalettes.js");
 const {
   findPage,
   parseIdList,
@@ -1593,7 +1593,6 @@ exports.updatePreferences = async (req, res) => {
       temperature,
       seasonality,
       trends,
-      favouriteColourFamilies,
       aiAnalysis,
     } = req.body;
 
@@ -1627,7 +1626,6 @@ exports.updatePreferences = async (req, res) => {
       temperature,
       seasonality,
       trends,
-      favouriteColourFamilies: cleanFavouriteColourFamilies(favouriteColourFamilies),
     });
 
     const plan = planPreferenceChange(before, after);
@@ -1661,7 +1659,6 @@ exports.updatePreferences = async (req, res) => {
           temperature,
           seasonality,
           trends,
-          favouriteColourFamilies: cleanFavouriteColourFamilies(favouriteColourFamilies),
           aiAnalysis,
         },
         $setOnInsert: {

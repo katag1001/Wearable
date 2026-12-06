@@ -10,7 +10,6 @@ export const buildQuizPreferences = ({
   colourLevel,
   patternLevel,
   formalityMixing,
-  favouriteColourFamilies,
   weeklyTags,
   seasonality,
   temperature,
@@ -21,7 +20,6 @@ export const buildQuizPreferences = ({
   pattern: patternLevel,
   // Mixing smart and casual, 1-5 (Preferences.formalityMixing).
   formalityMixing,
-  favouriteColourFamilies,
   seasonality,
   temperature,
   // Left out when the trends step is skipped.

@@ -22,8 +22,8 @@ const { DEFAULT_TRENDS_LEVEL } = require("../constants/trends.js");
 const DEFAULT_GENDER = "unisex";
 
 // Single source for every Preferences-derived matching setting (gender,
-// colour level, pattern level, temperature, favourite colour families,
-// seasonality, trends) - one Preferences fetch per call, reused by
+// colour level, pattern level, temperature, seasonality, trends,
+// formality mixing) - one Preferences fetch per call, reused by
 // every caller that needs any of these, rather than each resolving its own.
 async function getUserMatchingPreferences(userId) {
   const preferences = await Preferences.findOne({ userId });
@@ -32,13 +32,12 @@ async function getUserMatchingPreferences(userId) {
   const colour = preferences?.colour || null;
   const pattern = preferences?.pattern || null;
   const temperature = preferences?.temperature || null;
-  const favouriteColourFamilies = preferences?.favouriteColourFamilies || [];
   const seasonality = preferences?.seasonality || DEFAULT_SEASONALITY;
   const trends = preferences?.trends || DEFAULT_TRENDS_LEVEL;
   // High-low mixing (constants/highLow.js); null = the default level.
   const formalityMixing = preferences?.formalityMixing || null;
 
-  return { gender, colour, pattern, temperature, favouriteColourFamilies, seasonality, trends, formalityMixing };
+  return { gender, colour, pattern, temperature, seasonality, trends, formalityMixing };
 }
 
 function getBaselineMatrix(gender) {

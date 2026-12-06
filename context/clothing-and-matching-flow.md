@@ -53,8 +53,7 @@ In short:
   specific items ever being matched together (7.3).
 - The **matrix** used depends on the user's gender. The **colour palettes**,
   colour caps, bright-piece rule and colour score depend on their colour
-  level (1-5). Both come from the style quiz, as do the user's favourite colour families
-  (which only add Today points, 7.1).
+  level (1-5). Both come from the style quiz.
 - User-made outfits are **never rejected** and always score 95. Building
   one (+3) or favouriting (+3) adjusts the user's personal score for every
   compatible subtype pair in it; marking a mismatch (−5) adjusts just that
@@ -394,10 +393,6 @@ sits at the bottom of every page:
    2026-11-26): a 1-5 scale, "Keep it matched" to "Love high-low"
    (starts at 3). Saved as `formalityMixing` - the high-low rules and
    which occasions count (3.14).
-   - **"Which colours do you love?"** (`ColoursStep.jsx`, both apps):
-     the 8 colour families as pie charts (`ColourFamilyPicker`), pick up
-     to 3, with Skip under the question (saves none). Saved as
-     `favouriteColourFamilies` (3.10).
 5. **"Do you have a regular schedule to dress for?"** (mobile
    `WeeklyStep.jsx` / `WeekTagList.jsx`, web `WeeklyTagStep.jsx`): the
    days down the side, each with a tag box that opens every tag; a "Set
@@ -424,8 +419,8 @@ a majority vote over style pictures (the pictures are still in
   (3.7) and the pattern echo (3.10). Values saved before 1-5 read as
   min 1, mid 3, max 5 (`resolvePatternLevel`, server and core).
 
-`PUT /preferences` is sent with `{ gender, colour, pattern, seasonality,
-temperature, favouriteColourFamilies }`, plus `trends` if answered and
+`PUT /preferences` is sent with `{ gender, colour, pattern, formalityMixing,
+seasonality, temperature }`, plus `trends` if answered and
 any weekly days picked.
 
 ### 2.3 Changing preferences later
@@ -458,7 +453,6 @@ mobile app carries the rebuild out.
 |---|---|---|---|
 | `gender` | man / woman / unisex | Which subtype list the add form shows. Which matrix is used. Which layering lists are used. | `typeOptions.jsx`, `getBaselineMatrix`, `getLayeringRules` |
 | `colour` | 1-5 | Which palettes are used, the colour caps, the bright-piece rule and the colour score (3.6, 3.10) | `getColorRules`, `colourLevelService.js` |
-| `favouriteColourFamilies` | up to 3 colour family ids | Outfits in them get +4 on Today (7.1). Unknown ids and any past 3 are dropped on save (`cleanFavouriteColourFamilies`) | `fitsFavouriteColours` |
 | `pattern` | 1-5 | The pattern rules (3.7) and the pattern echo (3.10). Missing → 3. | `patternLevelService.js` |
 | `formalityMixing` | 1-5 | Which high-low mixes automatic outfits may use, never-rules aside, and from 3 whether "possible" occasions count (3.14). Missing → 3. | `highLowService.js`, `helpers.js` |
 | `temperature` | cold / normal / hot | Shifts every new match's temperature range ±2° | `temperature-ranges.md` |
@@ -515,7 +509,7 @@ empty answer and the default) changes nothing:
 | Mixing smart and casual (`formalityMixing`) | Every outfit rebuilt (the high-low rules and the occasions that count both change) |
 | Pattern level | Only outfits with a patterned item; the patterned items are matched again |
 | Temperature | Nothing rebuilt - every unprotected outfit's range and season flags worked out again in place |
-| Colour families, seasonality, trends | No outfit changes - Today's ranking only |
+| Seasonality, trends | No outfit changes - Today's ranking only |
 | Nothing, or all skipped | Nothing |
 
 A partial rebuild covering at least `FULL_REBUILD_SHARE` (80%) of the
@@ -1078,20 +1072,11 @@ it.
 Since November 2026 a favourite **never changes a saved score**. An outfit
 with at least one favourite item gets **+7** only while Today's list is
 chosen (`FAVOURITE_ITEM_BONUS` in `server/constants/todayOutfits.js`,
-`server/services/todayScoreService.js`) - see 7.1. Favourite colours
-work the same way (+4 on Today, `FAVOURITE_COLOURS_BONUS`), and are no
-longer part of the colour score.
+`server/services/todayScoreService.js`) - see 7.1.
 
-**Favourite colours.** The user picks up to 3 of the 8 colour families
-(`colourFamilies` in `shared/colorPalettes.json` - the same at every
-colour level). Every palette colour is either a neutral (`neutralColours`:
-white, cream, grey, black, silver, gold, copper - they go with
-everything) or in exactly one family; the server refuses to start
-otherwise. A palette is a favourite only if **every** family in it was
-picked - liking one colour in a palette isn't enough
-(`favouriteFamilyPalettes`). An outfit gets the bonus if its colours fit
-one of those palettes, at any level, and at least one of its colours
-isn't a neutral (`fitsFavouriteColours`, `server/utils/colorPalettes.js`).
+The favourite colour families question (and its +4 on Today) was removed
+on 2026-12-06 - testers said it didn't do much. A `favouriteColourFamilies`
+still stored on an old Preferences document is ignored.
 
 ---
 
@@ -1236,7 +1221,7 @@ Match.insertMany in chunks of 5,000, best first   (stops near the Vercel deadlin
 1. If the item's `type` isn't one of the four roles, stop.
 2. Load in parallel:
    - preferences (`getUserMatchingPreferences`) → gender, colour,
-     temperature, favourite colour families;
+     temperature;
    - personal adjustments (`loadUserAdjustments`) → a `Map` of
      `"A B" → adjustment`;
    - the user's existing matches, as sorted-clothing-id keys.
@@ -1508,7 +1493,6 @@ are never saved:
 | **+ seasonality** | Any item's fabric belongs to today's season, and/or its colours fit a palette of today's season |
 | **− seasonality** | Any item's fabric belongs only to other seasons (linen + velvet in summer = 0) |
 | **+7** | Any item is a favourite |
-| **+4** | Its colours are in the user's favourite colour families (3.10) |
 
 "Seasonality" is the user's answer to *How much does the season affect
 what you wear?* (`Preferences.seasonality`, 1–5, style quiz and Style
@@ -1519,7 +1503,7 @@ many points - an in-season fabric and palette together are still +8 at
 5, and an out-of-season fabric with an in-season palette is 0.
 
 The web Today page (only) shows how each outfit's Today score was made
-up - saved score, season, favourite item, favourite colours - from the
+up - saved score, season, trend, favourite item - from the
 `scoreBreakdown` saved on each Today entry when the list is built.
 
 **4. The order** (`rankTodayGroups`) of everything in the running,
@@ -2001,8 +1985,6 @@ the backfill script, then be deleted.
 | Blue jeans: which pieces count, their blues, the misfit score cap | `server/constants/jeansRules.js`, `server/services/jeansRule.js` (used by `colourLevelService`, `patternLevelService`, `outfitScoreService.jeansScoreCap`) |
 | Allowed outfit shapes | `server/constants/outfitShapes.js` |
 | Colour palettes, their tiers, marks and levels (1-5), colour caps per mark, bright and quiet colours | `shared/colorPalettes.json` (loaded by `server/utils/colorPalettes.js` and `core/utils/colourPalettes.js`) |
-| Colour families and neutrals | `colourFamilies` / `neutralColours` in `shared/colorPalettes.json` |
-| Favourite colours picker (pie charts) | `ColourFamilyPicker.jsx` (web: `src/components/preferences/`, app: `mobile/src/components/styleQuiz/`, with `ColourPie.jsx`) |
 | Pattern list | `shared/patterns.json` (the item form and the analysis read it); definitions for the photo analysis in `server/constants/analysisDefinitions.js` |
 | Pattern groups, pair levels, piece limits, colour-rule levels | `server/constants/patternRules.js` (rules in `server/services/patternLevelService.js`) |
 | Colour families for the pattern rules | `patternColourFamilies` in `shared/colorPalettes.json` |
@@ -2013,7 +1995,7 @@ the backfill script, then be deleted.
 | Default gender when missing | `DEFAULT_GENDER` in `matchScoreService.js` |
 | Top layering rules (2.6) | woman / unisex matrices; `UNDER_DRESS_TOPS`, `DRESSES`, `SLEEVELESS_TYPES` in `server/constants/proportions.js` |
 | Today page weights, tiers and cap | `server/constants/todayOutfits.js` |
-| Today-only points: favourite item / colours | `FAVOURITE_ITEM_BONUS` / `FAVOURITE_COLOURS_BONUS` in `server/constants/todayOutfits.js`, logic in `server/services/todayScoreService.js` (7.1) |
+| Today-only points: favourite item | `FAVOURITE_ITEM_BONUS` in `server/constants/todayOutfits.js`, logic in `server/services/todayScoreService.js` (7.1) |
 | Seasonality points, season temperature bands, season-named types | `server/constants/seasonality.js`, logic in `server/services/seasonalityService.js` (3.8, 7.1) |
 | Fabrics and their seasons | `shared/fabrics.json` |
 | Palette seasons | `seasons` in `shared/colorPalettes.json` |

@@ -79,11 +79,6 @@ export const weeklyQuestion = {
   subtitle: "If so, you can set it here.",
 };
 
-// Favourite colour families (core/utils/colourPalettes.js). Optional.
-export const coloursQuestion = {
-  title: "Which colours do you love?",
-};
-
 /* --------------------------------------------------------------------
    STYLE GRID (colour and pattern)
 

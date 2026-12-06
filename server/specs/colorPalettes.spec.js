@@ -59,9 +59,6 @@ const {
   BRIGHT_COLOURS,
   QUIET_COLOURS,
   checkPalettes,
-  cleanFavouriteColourFamilies,
-  favouriteFamilyPalettes,
-  fitsFavouriteColours,
 } = require("../utils/colorPalettes.js");
 
 // The colours the user can pick (core's colorOptions reads the same file).
@@ -135,16 +132,14 @@ test("checkPalettes rejects a colour missing at a level, a missing cap or an unk
     maxColors: CAPS,
     brightColours: [],
     quietColours: [],
-    neutralColours: ["White"],
-    colourFamilies: [{ id: "reds", name: "Reds", colours: ["Red"] }],
     palettes: [
       { id: "a", tier: "classic", mark: "colour", levels: [1, 2, 3, 4, 5], colours: ["White"], seasons: [] },
-      { id: "b", tier: "bold", mark: "colour", levels: [4, 5], colours: ["Red"], seasons: [] },
+      { id: "b", tier: "bold", mark: "colour", levels: [4, 5], colours: ["Bright Red"], seasons: [] },
     ],
     ...fields,
   });
 
-  assert.throws(() => checkPalettes(file({})), /no level 1 palette has Red/);
+  assert.throws(() => checkPalettes(file({})), /no level 1 palette has Bright Red/);
   assert.throws(() => checkPalettes(file({ maxColors: { ...CAPS, bright: { 1: 3 } } })), /maxColors\.bright/);
   assert.throws(() => checkPalettes(file({ defaultLevel: "mid" })), /defaultLevel/);
 });
@@ -155,14 +150,12 @@ test("checkPalettes rejects a duplicate id, an unknown tier, mark, level or seas
     maxColors: CAPS,
     brightColours: [],
     quietColours: ["Navy"],
-    neutralColours: ["White"],
-    colourFamilies: [{ id: "blues", name: "Blues", colours: ["Navy"] }, { id: "reds", name: "Reds", colours: ["Red"] }],
     palettes: [
-      { id: "a", tier: "classic", mark: "neutral", levels: [1, 2, 3, 4, 5], colours: ["Navy", "Red"], seasons: [] },
+      { id: "a", tier: "classic", mark: "neutral", levels: [1, 2, 3, 4, 5], colours: ["Navy", "Bright Red"], seasons: [] },
       palette,
     ],
   });
-  const palette = (fields) => ({ id: "b", tier: "bold", mark: "colour", levels: [5], colours: ["Red"], seasons: ["summer"], ...fields });
+  const palette = (fields) => ({ id: "b", tier: "bold", mark: "colour", levels: [5], colours: ["Bright Red"], seasons: ["summer"], ...fields });
 
   assert.doesNotThrow(() => checkPalettes(file(palette({}))));
   assert.throws(() => checkPalettes(file(palette({ id: "a" }))), /used twice/);
@@ -172,52 +165,5 @@ test("checkPalettes rejects a duplicate id, an unknown tier, mark, level or seas
   assert.throws(() => checkPalettes(file(palette({ colours: [] }))), /colour/);
   assert.throws(() => checkPalettes(file(palette({ seasons: ["monsoon"] }))), /seasons/);
   assert.throws(() => checkPalettes(file(palette({ seasons: undefined }))), /seasons/);
-  assert.throws(() => checkPalettes(file(palette({ colours: ["Red", "Pink"] }))), /neither a neutral nor in a colour family/);
-});
-
-test("checkPalettes rejects a colour that is in two families, or both a neutral and in a family", () => {
-  const file = (colourFamilies) => ({
-    defaultLevel: 3,
-    maxColors: CAPS,
-    brightColours: [],
-    quietColours: [],
-    neutralColours: ["White"],
-    colourFamilies,
-    palettes: [],
-  });
-
-  assert.throws(
-    () => checkPalettes(file([{ id: "a", name: "A", colours: ["Navy"] }, { id: "b", name: "B", colours: ["Navy"] }])),
-    /another family/
-  );
-  assert.throws(() => checkPalettes(file([{ id: "a", name: "A", colours: ["White"] }])), /neutral/);
-  assert.throws(() => checkPalettes(file([{ id: "a", name: "A", colours: ["Navy"] }, { id: "a", name: "B", colours: ["Red"] }])), /id of its own/);
-});
-
-test("cleanFavouriteColourFamilies keeps only real family ids, once each, at most 3", () => {
-  assert.deepEqual(cleanFavouriteColourFamilies(["blues", "nope", "blues"]), ["blues"]);
-  assert.deepEqual(cleanFavouriteColourFamilies(["blues", "reds", "pinks", "greens"]), ["blues", "reds", "pinks"]);
-  assert.deepEqual(cleanFavouriteColourFamilies("blues"), []);
-  assert.equal(cleanFavouriteColourFamilies(undefined), undefined);
-});
-
-test("a palette is a favourite only if every family in it was picked", () => {
-  const ids = (familyIds) => favouriteFamilyPalettes(familyIds).map((palette) => palette.id);
-
-  // Light blue / dark blue / silver / white: Blues only.
-  assert.ok(ids(["blues"]).includes("light-blue-dark-blue-silver"));
-  // Navy / orange / white: Blues and Warm brights.
-  assert.ok(!ids(["blues"]).includes("navy-orange-white"));
-  assert.ok(ids(["blues", "warm-brights"]).includes("navy-orange-white"));
-  assert.deepEqual(ids([]), []);
-});
-
-test("favourite colours need at least one non-neutral colour in a favourite palette", () => {
-  const palettes = favouriteFamilyPalettes(["blues"]);
-
-  assert.ok(fitsFavouriteColours(["Light Blue", "White"], palettes));
-  assert.ok(!fitsFavouriteColours(["Light Blue", "Orange"], palettes));
-  // All neutral: fits a palette, but isn't anyone's favourite colours.
-  assert.ok(!fitsFavouriteColours(["Black", "White"], palettes));
-  assert.ok(!fitsFavouriteColours(["Light Blue"], []));
+  assert.throws(() => checkPalettes(file(palette({ colours: ["Bright Red", "Pink"] }))), /isn't a colour/);
 });

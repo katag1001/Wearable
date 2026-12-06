@@ -9,7 +9,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import {
-  coloursQuestion,
   formalityMixingQuestion,
   genderQuestionOptions,
   seasonalityQuestion,
@@ -21,7 +20,6 @@ import {
 
 import { scaleRun, space, type } from "../../theme/soft";
 import { ChoiceCard, Message, Screen } from "../ui";
-import { ColoursStep } from "./ColoursStep";
 import { PointScale } from "./PointScale";
 import { QuizActions } from "./QuizActions";
 import { StyleGrid } from "./StyleGrid";
@@ -37,9 +35,8 @@ const STEP_TITLES = {
   formalityMixing: {},
   seasonality: {},
   trends: {},
-  // The optional steps show their subtitle themselves, on one line with
-  // Skip (SubtitleWithSkip).
-  colours: { title: coloursQuestion.title },
+  // The optional step shows its subtitle itself, on one line with Skip
+  // (SubtitleWithSkip).
   weekly: { title: weeklyQuestion.title },
 };
 
@@ -134,8 +131,6 @@ export const StyleQuizSteps = ({ quiz, edges, pageTitle, onBack, children }) => 
           <QuizActions onBack={quiz.goBack} onNext={quiz.goToNextStep} />
         </>
       )}
-
-      {quiz.step === "colours" && <ColoursStep quiz={quiz} />}
 
       {quiz.step === "weekly" && <WeeklyStep quiz={quiz} />}
 

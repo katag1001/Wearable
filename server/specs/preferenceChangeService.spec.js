@@ -15,7 +15,6 @@ const saved = {
   temperature: 2,
   seasonality: 5,
   trends: 4,
-  favouriteColourFamilies: ["reds", "greens", "blues"],
 };
 
 const plan = (changes, options) =>
@@ -51,10 +50,6 @@ test("saving the same answers changes nothing", () => {
     temperatureChanged: false,
     todayChanged: false,
   });
-});
-
-test("colour families in another order are the same answer", () => {
-  assert.equal(plan({ favouriteColourFamilies: ["blues", "reds", "greens"] }).todayChanged, false);
 });
 
 test("a gender change rebuilds everything", () => {
@@ -98,8 +93,8 @@ test("a temperature change rebuilds nothing but updates the ranges and Today", (
   });
 });
 
-test("colour families, seasonality and trends only change Today", () => {
-  [{ favouriteColourFamilies: ["pinks"] }, { seasonality: 1 }, { trends: 2 }].forEach((changes) => {
+test("seasonality and trends only change Today", () => {
+  [{ seasonality: 1 }, { trends: 2 }].forEach((changes) => {
     assert.deepEqual(plan(changes), {
       rebuild: null,
       temperatureChanged: false,

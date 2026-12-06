@@ -41,7 +41,6 @@ const resolved = (preferences = {}) => ({
   pattern: resolvePatternLevel(preferences.pattern),
   formalityMixing: resolveFormalityMixing(preferences.formalityMixing),
   temperatureShift: preferenceShiftOf(preferences.temperature),
-  favouriteColourFamilies: [...(preferences.favouriteColourFamilies || [])].sort().join(","),
   seasonality: preferences.seasonality || DEFAULT_SEASONALITY,
   trends: preferences.trends || DEFAULT_TRENDS_LEVEL,
 });
@@ -83,7 +82,6 @@ function planPreferenceChange(before, after) {
   const todayChanged =
     Boolean(rebuild) ||
     temperatureChanged ||
-    changed("favouriteColourFamilies") ||
     changed("seasonality") ||
     changed("trends");
 

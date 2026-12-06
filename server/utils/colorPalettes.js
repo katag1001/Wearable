@@ -25,17 +25,11 @@
 // every caller needs both. Every colour must be in some palette at every
 // level, so anything in a wardrobe can pair with something.
 //
-// Colour families (colourFamilies: { id, name, colours }) are what the
-// user picks as favourites (Preferences.favouriteColourFamilies, up to
-// MAX_FAVOURITE_COLOUR_FAMILIES). Every palette colour is either a neutral
-// (neutralColours - goes with everything) or in exactly one family. A
-// palette counts as a favourite only if every family in it was picked -
-// its neutrals don't count (favouriteFamilyPalettes).
-//
 // The file is checked when the server starts, and the server refuses to
 // start if any palette is broken (see checkPalettes).
 
 const colorPalettes = require("../../shared/colorPalettes.json");
+const COLOUR_NAMES = new Set(require("../../shared/colors.json").map(({ name }) => name));
 
 const COLOUR_LEVELS = [1, 2, 3, 4, 5];
 const PALETTE_MARKS = ["neutral", "colour", "bright"];
@@ -46,7 +40,7 @@ const SEASONS = ["spring", "summer", "autumn", "winter"];
 const PALETTE_TIERS = ["classic", "common", "bold"];
 
 // Throws a message pointing at the broken palette if the file breaks a rule.
-function checkPalettes({ palettes, maxColors, defaultLevel, brightColours, quietColours, neutralColours, colourFamilies }) {
+function checkPalettes({ palettes, maxColors, defaultLevel, brightColours, quietColours }) {
   const ids = new Set();
 
   if (!COLOUR_LEVELS.includes(defaultLevel)) {
@@ -68,8 +62,6 @@ function checkPalettes({ palettes, maxColors, defaultLevel, brightColours, quiet
   if (!Array.isArray(quietColours)) {
     throw new Error("colorPalettes.json: quietColours must be a list of colour names.");
   }
-
-  const familyOf = familyByColour({ neutralColours, colourFamilies });
 
   palettes.forEach((palette, index) => {
     const where = `colorPalettes.json palette ${palette.id || `#${index + 1}`}`;
@@ -106,8 +98,8 @@ function checkPalettes({ palettes, maxColors, defaultLevel, brightColours, quiet
     }
 
     palette.colours.forEach((colour) => {
-      if (!neutralColours.includes(colour) && !familyOf.has(colour)) {
-        throw new Error(`${where}: ${colour} is neither a neutral nor in a colour family.`);
+      if (!COLOUR_NAMES.has(colour)) {
+        throw new Error(`${where}: ${colour} isn't a colour in shared/colors.json.`);
       }
     });
   });
@@ -125,50 +117,6 @@ function checkPalettes({ palettes, maxColors, defaultLevel, brightColours, quiet
       throw new Error(`colorPalettes.json: no level ${level} palette has ${missing.join(", ")}.`);
     }
   });
-}
-
-// colour name → its family id, checking each family has an id, a name and
-// colours, and that no colour is both a neutral and in a family, or in two
-// families.
-function familyByColour({ neutralColours, colourFamilies }) {
-  if (!Array.isArray(neutralColours)) {
-    throw new Error("colorPalettes.json: neutralColours must be a list of colour names.");
-  }
-
-  if (!Array.isArray(colourFamilies) || !colourFamilies.length) {
-    throw new Error("colorPalettes.json: colourFamilies must be a list of families.");
-  }
-
-  const familyOf = new Map();
-  const familyIds = new Set();
-
-  colourFamilies.forEach((family, index) => {
-    const where = `colorPalettes.json colour family ${family.id || `#${index + 1}`}`;
-
-    if (typeof family.id !== "string" || !family.id || familyIds.has(family.id)) {
-      throw new Error(`${where} needs an id of its own.`);
-    }
-
-    familyIds.add(family.id);
-
-    if (typeof family.name !== "string" || !family.name) {
-      throw new Error(`${where} needs a name.`);
-    }
-
-    if (!Array.isArray(family.colours) || !family.colours.length) {
-      throw new Error(`${where} needs at least one colour.`);
-    }
-
-    family.colours.forEach((colour) => {
-      if (neutralColours.includes(colour) || familyOf.has(colour)) {
-        throw new Error(`${where}: ${colour} is already a neutral or in another family.`);
-      }
-
-      familyOf.set(colour, family.id);
-    });
-  });
-
-  return familyOf;
 }
 
 checkPalettes(colorPalettes);
@@ -192,55 +140,8 @@ const BRIGHT_COLOURS = colorPalettes.brightColours;
 // The colours a "neutral" palette is made of.
 const QUIET_COLOURS = colorPalettes.quietColours;
 
-const COLOUR_FAMILIES = colorPalettes.colourFamilies;
-const FAMILY_BY_COLOUR = familyByColour(colorPalettes);
-
-// How many colour families a user can pick as favourites.
-const MAX_FAVOURITE_COLOUR_FAMILIES = 3;
-
-// The families a palette's non-neutral colours belong to.
-function paletteFamilies(palette) {
-  return new Set(palette.colours.map((colour) => FAMILY_BY_COLOUR.get(colour)).filter(Boolean));
-}
-
 function paletteFits(palette, colours) {
   return colours.every((colour) => palette.colours.includes(colour));
-}
-
-// The palettes (any level) every one of whose families is a favourite -
-// liking one colour in a palette isn't enough.
-function favouriteFamilyPalettes(familyIds = []) {
-  if (!familyIds.length) return [];
-
-  const favourites = new Set(familyIds);
-
-  return allPalettes.filter((palette) => [...paletteFamilies(palette)].every((id) => favourites.has(id)));
-}
-
-// Whether an outfit's colours fit one of the favourite palettes
-// (favouriteFamilyPalettes) and include at least one non-neutral colour -
-// an all-neutral outfit isn't in anyone's favourite colours.
-function fitsFavouriteColours(colours, palettes) {
-  return (
-    colours.some((colour) => FAMILY_BY_COLOUR.has(colour)) &&
-    palettes.some((palette) => paletteFits(palette, colours))
-  );
-}
-
-// A list of favourite colour family ids from the client, keeping only real
-// ids, each once, at most MAX_FAVOURITE_COLOUR_FAMILIES. Undefined (not
-// sent) stays undefined, so a save without it leaves the stored favourites
-// alone.
-function cleanFavouriteColourFamilies(ids) {
-  if (ids === undefined) {
-    return undefined;
-  }
-
-  const knownIds = new Set(COLOUR_FAMILIES.map((family) => family.id));
-
-  return [...new Set(Array.isArray(ids) ? ids : [])]
-    .filter((id) => knownIds.has(id))
-    .slice(0, MAX_FAVOURITE_COLOUR_FAMILIES);
 }
 
 // A saved Preferences.colour as a level 1-5: a number (or numeric
@@ -271,16 +172,11 @@ module.exports = {
   PALETTE_MARKS,
   BRIGHT_COLOURS,
   QUIET_COLOURS,
-  COLOUR_FAMILIES,
-  MAX_FAVOURITE_COLOUR_FAMILIES,
   allPalettes,
   colorPalettesByLevel,
   maxColorsByMark,
   checkPalettes,
   paletteFits,
-  favouriteFamilyPalettes,
-  fitsFavouriteColours,
-  cleanFavouriteColourFamilies,
   getColorRules,
   resolveColourLevel,
   DEFAULT_COLOUR_LEVEL,
