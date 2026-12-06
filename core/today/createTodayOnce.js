@@ -23,9 +23,9 @@ import { getWeatherTempOffset } from "../weather/weatherCodes.js";
 // A request already on its way - start-up can ask more than once.
 let pending = null;
 
-export const createTodayOnce = (weather, season) => {
+export const createTodayOnce = (weather) => {
   if (!pending) {
-    pending = sendCreateToday(weather, season).finally(() => {
+    pending = sendCreateToday(weather).finally(() => {
       pending = null;
     });
   }
@@ -35,21 +35,20 @@ export const createTodayOnce = (weather, season) => {
 
 // The day's weather as the server builds today's list from it (also for
 // picking another tag - api/today.js changeTodayTag).
-export const todayWeatherParams = (weather, season) => {
+export const todayWeatherParams = (weather) => {
   const offset = getWeatherTempOffset(weather.code);
 
   return {
     minTemp: weather.min + offset,
     maxTemp: weather.max + offset,
-    season,
     todayStart: getTodayStartISO(),
   };
 };
 
-const sendCreateToday = async (weather, season) => {
+const sendCreateToday = async (weather) => {
   try {
     const data = await createToday({
-      ...todayWeatherParams(weather, season),
+      ...todayWeatherParams(weather),
       dayOfWeek: getTodayDayOfWeek(),
       todayDate: getTodayDate(),
     });

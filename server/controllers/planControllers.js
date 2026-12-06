@@ -25,8 +25,6 @@ const {
   setPlanShoe,
 } = require("../services/planService.js");
 
-const SEASONS = ["spring", "summer", "autumn", "winter"];
-
 const badRequest = (res) =>
   res.status(400).json({ message: "Invalid input data.", success: false });
 
@@ -59,19 +57,18 @@ exports.getPlans = async (req, res) => {
 
 // POST /plan/suggest - the recommendations for a day. Body: `date`,
 // `min_temp` / `max_temp` (the day's, already shifted by the weather
-// offset), `season`, `tags` (only outfits with one of them). Nothing is
+// offset), `tags` (only outfits with one of them). Nothing is
 // saved. Responds { outfits: [{ matchId: <match>, withTights }] }, best
 // first, at most PLAN_OUTFIT_LIMIT.
 exports.suggestForDay = async (req, res) => {
   const userId = req.user?.userId;
-  const { date, min_temp, max_temp, season } = req.body || {};
+  const { date, min_temp, max_temp } = req.body || {};
   const tags = knownTags(req.body?.tags);
 
   if (
     !isPlanDate(date) ||
     typeof min_temp !== "number" ||
     typeof max_temp !== "number" ||
-    !SEASONS.includes(season) ||
     !tags.length
   ) {
     return badRequest(res);
@@ -83,7 +80,6 @@ exports.suggestForDay = async (req, res) => {
     const { chosen, temperature } = await selectOutfitsForDay({
       userId,
       todayRange,
-      season,
       onlyTags: tags,
       leaveOut: await plannedNearbyIds(userId, date, PLANNED_NEARBY_DAYS),
       // Freshness as it will be on the day.

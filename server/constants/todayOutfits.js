@@ -54,8 +54,7 @@ const HOT_ABOVE = 20;
 const SMALL_WARDROBE_PIECES = 20;
 
 // Points added on Today only (services/todayScoreService.js) - never to
-// the saved score: an outfit with a favourite item. Seasonal points are
-// in constants/seasonality.js.
+// the saved score: an outfit with a favourite item.
 const FAVOURITE_ITEM_BONUS = 7;
 
 // Outfits with today's tag (from the weekly preferences) come first, then

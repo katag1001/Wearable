@@ -18,12 +18,11 @@ export const fetchPlans = async (from, to) => {
 // first. `minTemp` / `maxTemp` already shifted by the weather offset
 // (core/plan/dayWeather.js dayWeatherParams). Only outfits with one of
 // `tags`.
-export const suggestOutfits = async ({ date, minTemp, maxTemp, season, tags }) => {
+export const suggestOutfits = async ({ date, minTemp, maxTemp, tags }) => {
   const response = await api.post("/plan/suggest", {
     date,
     min_temp: minTemp,
     max_temp: maxTemp,
-    season,
     tags,
   });
 

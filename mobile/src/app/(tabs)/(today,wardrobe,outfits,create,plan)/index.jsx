@@ -269,7 +269,7 @@ export default function TodayScreen() {
       <TagPicker
         visible={pickingTag}
         todayTag={today.todayTag}
-        onPick={(tagName) => today.pickTag(tagName, weather.weather, weather.season)}
+        onPick={(tagName) => today.pickTag(tagName, weather.weather)}
         onClose={() => setPickingTag(false)}
       />
 

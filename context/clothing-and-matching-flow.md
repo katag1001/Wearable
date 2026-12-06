@@ -401,9 +401,9 @@ sits at the bottom of every page:
    are saved, so retaking the quiz never clears a day set on the Weekly
    Preferences page (which uses the same list on mobile). Skip saves no
    days. Saved as `monday` … `sunday`.
-6. **"How much does the season affect what you wear?"**: a 1-5 scale.
-   Saved as `seasonality`. Then trends (1-5, optional), whose Finish saves
-   the whole quiz.
+6. Trends (1-5, optional), whose Finish saves the whole quiz. (The
+   "How much does the season affect what you wear?" question was removed
+   on 2026-12-06, with its Today points.)
 
 ### 2.2 Colour and pattern levels
 
@@ -420,7 +420,7 @@ a majority vote over style pictures (the pictures are still in
   min 1, mid 3, max 5 (`resolvePatternLevel`, server and core).
 
 `PUT /preferences` is sent with `{ gender, colour, pattern, formalityMixing,
-seasonality, temperature }`, plus `trends` if answered and
+temperature }`, plus `trends` if answered and
 any weekly days picked.
 
 ### 2.3 Changing preferences later
@@ -509,7 +509,7 @@ empty answer and the default) changes nothing:
 | Mixing smart and casual (`formalityMixing`) | Every outfit rebuilt (the high-low rules and the occasions that count both change) |
 | Pattern level | Only outfits with a patterned item; the patterned items are matched again |
 | Temperature | Nothing rebuilt - every unprotected outfit's range and season flags worked out again in place |
-| Seasonality, trends | No outfit changes - Today's ranking only |
+| Trends | No outfit changes - Today's ranking only |
 | Nothing, or all skipped | Nothing |
 
 A partial rebuild covering at least `FULL_REBUILD_SHARE` (80%) of the
@@ -903,8 +903,7 @@ season flags are worked out in `describeOutfit` by `outfitSeasonFlags`
 
 The flags are only for the Outfits page season buttons and filter. They're
 refreshed when an item's fabric, colours, type or subtype changes
-(`matchRefreshService.js`). Today uses the season differently - points,
-not a filter (7.1).
+(`matchRefreshService.js`). Today doesn't use seasons at all (7.1).
 
 All items must share **at least one** tag (`hasSharedTag` in
 `server/services/helpers.js`). An item with no tags shares nothing, so it
@@ -1450,14 +1449,15 @@ Today's list is chosen, ordered and capped **on the server, once a day**
 order. Files: `server/services/todaySelectionService.js` (which outfits),
 `server/services/todayScoreService.js` (Today's points),
 `server/services/todayRankingService.js` (the order), numbers in
-`server/constants/todayOutfits.js` and `server/constants/seasonality.js`.
+`server/constants/todayOutfits.js`.
 
 **Today's weather.** The client (`core/weather/forecast.js`, web and
 mobile) asks our server (`/weather/forecast`), which takes the min and max of
 MET Norway's temperatures from **07:30 to 22:30** local time
 (`shared/daytimeHours.json`) - the overnight low isn't what anyone dresses for. It's shifted by the weather
-offset (sunny / rain) and sent to `/today/create` with the season (from
-the date and latitude, `getSeason`) and the user's weekday.
+offset (sunny / rain) and sent to `/today/create` with the user's
+weekday. (The season, `getSeason`, is only shown on the page; older apps
+still send `season_today`, which the server ignores.)
 
 **1. Who's in the running** - the weather alone, every outfit the user has
 (no season filter):
@@ -1490,20 +1490,14 @@ are never saved:
 
 | Points | When |
 |---|---|
-| **+ seasonality** | Any item's fabric belongs to today's season, and/or its colours fit a palette of today's season |
-| **− seasonality** | Any item's fabric belongs only to other seasons (linen + velvet in summer = 0) |
+| **+ trends** | The outfit is on a current trend, by how much the user follows trends |
 | **+7** | Any item is a favourite |
 
-"Seasonality" is the user's answer to *How much does the season affect
-what you wear?* (`Preferences.seasonality`, 1–5, style quiz and Style
-Preferences): 1 = 0, 2 = 2, 3 = 4, 4 = 6, 5 = 8 points
-(`SEASONALITY_POINTS`; unanswered counts as 3). The season moves the
-score **once**: fabric and palette are added, then limited to ± that
-many points - an in-season fabric and palette together are still +8 at
-5, and an out-of-season fabric with an in-season palette is 0.
+Seasonal points (and the seasonality question behind them) were removed
+on 2026-12-06.
 
 The web Today page (only) shows how each outfit's Today score was made
-up - saved score, season, trend, favourite item - from the
+up - saved score, trend, favourite item - from the
 `scoreBreakdown` saved on each Today entry when the list is built.
 
 **4. The order** (`rankTodayGroups`) of everything in the running,
@@ -1996,7 +1990,7 @@ the backfill script, then be deleted.
 | Top layering rules (2.6) | woman / unisex matrices; `UNDER_DRESS_TOPS`, `DRESSES`, `SLEEVELESS_TYPES` in `server/constants/proportions.js` |
 | Today page weights, tiers and cap | `server/constants/todayOutfits.js` |
 | Today-only points: favourite item | `FAVOURITE_ITEM_BONUS` in `server/constants/todayOutfits.js`, logic in `server/services/todayScoreService.js` (7.1) |
-| Seasonality points, season temperature bands, season-named types | `server/constants/seasonality.js`, logic in `server/services/seasonalityService.js` (3.8, 7.1) |
+| Season flags: season temperature bands, season-named types | `server/constants/seasonality.js`, logic in `server/services/seasonalityService.js` (3.8) |
 | Fabrics and their seasons | `shared/fabrics.json` |
 | Palette seasons | `seasons` in `shared/colorPalettes.json` |
 | Today's "few outfits" messages | `shared/todayMessages.json` |

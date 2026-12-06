@@ -103,7 +103,7 @@ export const hearts = {
 // to warm.
 export const temperatureRun = [mid.sky, mid.mint, mid.peach];
 
-// The other 1-5 scales' track (seasonality, trends): the app's own colour,
+// The other 1-5 scales' track (formality mixing, trends): the app's own colour,
 // flat - cold and warm mean nothing there.
 export const scaleRun = [accent.mid, accent.mid, accent.mid];
 

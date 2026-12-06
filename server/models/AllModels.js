@@ -295,7 +295,6 @@ const todaySchema = new mongoose.Schema({
   // page only, to see how the scoring moves outfits.
   scoreBreakdown: {
     saved: Number,
-    season: Number,
     trend: Number,
     favouriteItem: Number,
     total: Number,
@@ -351,9 +350,6 @@ const preferencesSchema = new mongoose.Schema({
   // temperature range (TEMPERATURE_PREFERENCE_SHIFT).
   temperature: { type: Number, min: 1, max: 5, default: null },
 
-  // How much the season affects what they wear: 1 (not at all) to 5 (very
-  // much) - Today's seasonal points (constants/seasonality.js).
-  seasonality: { type: Number, min: 1, max: 5, default: null },
   // How much current trends matter (1 = not at all ... 5 = absolutely) -
   // Today's trend points (constants/trends.js). Optional: unanswered has
   // no effect.

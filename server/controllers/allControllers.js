@@ -1250,12 +1250,11 @@ const getTodayTag = async (userId, dayOfWeek) => {
   return OCCASION_TAGS.find((tag) => tag.toLowerCase() === wanted) || DEFAULT_TODAY_TAG;
 };
 
-// The day's temperatures and season, as /today/create and /today/tag take
-// them.
-const isValidTodayWeather = ({ min_temp_today, max_temp_today, season_today }) =>
+// The day's temperatures, as /today/create and /today/tag take them.
+// (Older apps also send season_today; it's ignored.)
+const isValidTodayWeather = ({ min_temp_today, max_temp_today }) =>
   typeof min_temp_today === "number" &&
-  typeof max_temp_today === "number" &&
-  ["spring", "summer", "autumn", "winter"].includes(season_today);
+  typeof max_temp_today === "number";
 
 // Builds today's outfit list - once per day. A second device (or a second
 // visit with its storage cleared) gets the list already built, so every
@@ -1263,8 +1262,7 @@ const isValidTodayWeather = ({ min_temp_today, max_temp_today, season_today }) =
 // ranking moved to the server (no rank) are rebuilt.
 //
 // The weather tiers, ranking, notice and cap:
-// services/todaySelectionService.js. `season_today` (the user's local
-// season) only decides Today's seasonal points (todayScoreService.js).
+// services/todaySelectionService.js.
 exports.createToday = async (req, res) => {
   const userId = req.user?.userId;
 
@@ -1272,7 +1270,6 @@ exports.createToday = async (req, res) => {
     const {
       min_temp_today,
       max_temp_today,
-      season_today,
       today_start,
       day_of_week,
       today_date,
@@ -1298,7 +1295,7 @@ exports.createToday = async (req, res) => {
         ? await applyDuePlans({ userId, todayDate: today_date, todayStart })
         : null;
 
-      const built = await buildToday({ userId, todayStart, season_today, day_of_week, min_temp_today, max_temp_today });
+      const built = await buildToday({ userId, todayStart, day_of_week, min_temp_today, max_temp_today });
 
       return { ...built, plannedWorn };
     });
@@ -1321,7 +1318,6 @@ exports.createToday = async (req, res) => {
 const buildToday = async ({
   userId,
   todayStart,
-  season_today,
   day_of_week,
   min_temp_today,
   max_temp_today,
@@ -1356,7 +1352,6 @@ const buildToday = async ({
       await selectOutfitsForDay({
         userId,
         todayRange,
-        season: season_today,
         todayTag: todayTag ?? (await getTodayTag(userId, day_of_week)),
         leaveOut: hiddenIds,
       });
@@ -1411,12 +1406,12 @@ const buildToday = async ({
 // /today/create. Responds { rebuilt }; the client then fetches /today/get.
 //
 // Body: `tag` (an occasion tag), plus createToday's min_temp_today,
-// max_temp_today, season_today and today_start.
+// max_temp_today and today_start.
 exports.changeTodayTag = async (req, res) => {
   const userId = req.user?.userId;
 
   try {
-    const { tag, min_temp_today, max_temp_today, season_today, today_start } = req.body;
+    const { tag, min_temp_today, max_temp_today, today_start } = req.body;
 
     const wanted = typeof tag === "string" ? tag.trim().toLowerCase() : "";
     const todayTag = OCCASION_TAGS.find((name) => name.toLowerCase() === wanted);
@@ -1443,7 +1438,7 @@ exports.changeTodayTag = async (req, res) => {
       const matches = shown.map((entry) => entry.matchId);
 
       if (hasEnoughForTag(matches, todayTag)) {
-        const { scoreOf } = await todayScorer(userId, season_today);
+        const { scoreOf } = await todayScorer(userId);
         const ordered = reorderForTag({ matches, todayTag, scoreOf, todayStart });
         const entryOf = new Map(shown.map((entry) => [entry.matchId, entry]));
 
@@ -1459,7 +1454,6 @@ exports.changeTodayTag = async (req, res) => {
       await buildToday({
         userId,
         todayStart,
-        season_today,
         min_temp_today,
         max_temp_today,
         todayTag,
@@ -1591,7 +1585,6 @@ exports.updatePreferences = async (req, res) => {
       pattern,
       formalityMixing,
       temperature,
-      seasonality,
       trends,
       aiAnalysis,
     } = req.body;
@@ -1624,7 +1617,6 @@ exports.updatePreferences = async (req, res) => {
       pattern,
       formalityMixing,
       temperature,
-      seasonality,
       trends,
     });
 
@@ -1657,7 +1649,6 @@ exports.updatePreferences = async (req, res) => {
           pattern,
           formalityMixing,
           temperature,
-          seasonality,
           trends,
           aiAnalysis,
         },
@@ -1756,7 +1747,6 @@ const refreshTodayAfterChange = async (userId, body) => {
   await buildToday({
     userId,
     todayStart,
-    season_today: body.season_today,
     day_of_week: body.day_of_week,
     min_temp_today: body.min_temp_today,
     max_temp_today: body.max_temp_today,
@@ -1772,7 +1762,7 @@ const refreshTodayAfterChange = async (userId, body) => {
 // or straight away with `refresh_today` when no rebuild is running (a
 // change only Today reads) - today's list is built again from the
 // weather sent, as for /today/create (min_temp_today, max_temp_today,
-// season_today, today_start, day_of_week), plus `tag`: the tag picked
+// today_start, day_of_week), plus `tag`: the tag picked
 // for today, if any.
 // Responds { running, remaining, total, todayRebuilt }.
 exports.continueOutfitRebuild = async (req, res) => {

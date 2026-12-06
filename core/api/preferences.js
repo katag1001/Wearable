@@ -37,7 +37,6 @@ export const continueOutfitRebuild = async ({ refreshToday = false, today = null
     ...(today && {
       min_temp_today: today.minTemp,
       max_temp_today: today.maxTemp,
-      season_today: today.season,
       today_start: today.todayStart,
       day_of_week: today.dayOfWeek,
       tag: today.tag ?? undefined,

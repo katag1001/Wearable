@@ -34,7 +34,6 @@ export default function PlanGenerateScreen() {
   const suggestions = usePlanSuggestions({
     date,
     weather: dayWeather.weather,
-    latitude: dayWeather.latitude,
   });
 
   // { footwear, outfit, startShoe, onChoose } while Change shoes is open.

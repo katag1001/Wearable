@@ -51,7 +51,7 @@ export const useWeather = ({ latitude, longitude, locationUnavailable = false })
       cacheWeather(forecast, { latitude: lat, longitude: lon });
       cacheForecast(days, { latitude: lat, longitude: lon });
 
-      await createTodayOnce(forecast, getSeason(new Date(), lat));
+      await createTodayOnce(forecast);
 
       setReady(true);
     } catch (err) {
@@ -69,10 +69,7 @@ export const useWeather = ({ latitude, longitude, locationUnavailable = false })
       setWeather(last.weather);
       setIsFallback(true);
 
-      await createTodayOnce(
-        last.weather,
-        getSeason(new Date(), last.location?.latitude)
-      );
+      await createTodayOnce(last.weather);
     }
 
     setReady(true);
@@ -84,10 +81,7 @@ export const useWeather = ({ latitude, longitude, locationUnavailable = false })
     if (todayEntry) {
       console.log("Using cached weather.");
 
-      createTodayOnce(
-        todayEntry.weather,
-        getSeason(new Date(), todayEntry.location?.latitude)
-      ).then(() => setReady(true));
+      createTodayOnce(todayEntry.weather).then(() => setReady(true));
 
       return;
     }

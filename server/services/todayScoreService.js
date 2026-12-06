@@ -3,8 +3,6 @@
 // An outfit's Today score: its saved score plus points that only count
 // while today's list is chosen (services/todaySelectionService.js) - they
 // are never saved:
-//  - seasonal points (fabric and/or palette, counted once), by how much
-//    the user dresses by season (services/seasonalityService.js);
 //  - trend points for being on current trends, by how much the user
 //    follows them (services/trendService.js);
 //  - FAVOURITE_ITEM_BONUS if any of its items is a favourite.
@@ -12,33 +10,25 @@
 // web Today page only, to see how scores are being moved).
 
 const { FAVOURITE_ITEM_BONUS } = require("../constants/todayOutfits.js");
-const { seasonalPoints } = require("./seasonalityService.js");
 const { showsTrendNote, trendPoints, trendsOn } = require("./trendService.js");
 
-// `match.clothes` must be populated (subtype, colors, pattern, fabric,
-// favourite).
+// `match.clothes` must be populated (subtype, colors, pattern, favourite).
 const itemsOf = (match) => (match.clothes || []).filter(Boolean);
 
-// `context`: { season, seasonality, palettes (the user's colour level),
-// trends (the running ones), trendsLevel }.
-// Returns { saved, season, trend, favouriteItem, total }.
-function todayScoreBreakdown(
-  match,
-  { season, seasonality, palettes, trends = [], trendsLevel }
-) {
+// `context`: { trends (the running ones), trendsLevel }.
+// Returns { saved, trend, favouriteItem, total }.
+function todayScoreBreakdown(match, { trends = [], trendsLevel }) {
   const items = itemsOf(match);
-  const colours = match.colors || [];
 
   const parts = {
     saved: typeof match.score === "number" ? match.score : 0,
-    season: seasonalPoints({ items, colours, palettes, season, level: seasonality }).total,
     trend: trendPoints(trendsOn(items, trends).length, trendsLevel),
     favouriteItem: items.some((item) => item.favourite) ? FAVOURITE_ITEM_BONUS : 0,
   };
 
   return {
     ...parts,
-    total: parts.saved + parts.season + parts.trend + parts.favouriteItem,
+    total: parts.saved + parts.trend + parts.favouriteItem,
   };
 }
 

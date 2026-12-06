@@ -11,7 +11,6 @@ import { StyleSheet, Text, View } from "react-native";
 import {
   formalityMixingQuestion,
   genderQuestionOptions,
-  seasonalityQuestion,
   styleGridQuestion,
   temperatureQuestion,
   trendsQuestion,
@@ -33,7 +32,6 @@ const STEP_TITLES = {
   temperature: {},
   style: {},
   formalityMixing: {},
-  seasonality: {},
   trends: {},
   // The optional step shows its subtitle itself, on one line with Skip
   // (SubtitleWithSkip).
@@ -133,25 +131,6 @@ export const StyleQuizSteps = ({ quiz, edges, pageTitle, onBack, children }) => 
       )}
 
       {quiz.step === "weekly" && <WeeklyStep quiz={quiz} />}
-
-      {quiz.step === "seasonality" && (
-        <>
-          <View style={styles.questionSpace}>
-            <Text style={styles.centredQuestion}>{seasonalityQuestion.title}</Text>
-            <Text style={styles.centredHint}>{seasonalityQuestion.hint}</Text>
-            <RetakeSkip quiz={quiz} onSkip={quiz.skipSeasonality} />
-          </View>
-          <PointScale
-            question={seasonalityQuestion}
-            smooth
-            run={scaleRun}
-            value={quiz.seasonality}
-            onChange={quiz.setSeasonality}
-          />
-          <View style={styles.questionSpace} />
-          <QuizActions onBack={quiz.goBack} onNext={quiz.goToNextStep} />
-        </>
-      )}
 
       {quiz.step === "trends" && (
         <>

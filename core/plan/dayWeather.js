@@ -8,7 +8,7 @@
 
 import { FORECAST_DAYS_AHEAD } from "../weather/forecast.js";
 import { getWeatherTempOffset } from "../weather/weatherCodes.js";
-import { daysFromToday, fromPlanDate, getSeason } from "../utils/dates.js";
+import { daysFromToday } from "../utils/dates.js";
 
 // Pure: the day's weather from the forecast days and the typical-weather
 // table, or null when neither has it.
@@ -34,13 +34,12 @@ export const temperatureText = (weather) => `${degrees(weather.min)} – ${degre
 
 // The day's weather as the server picks outfits from it (as Today's -
 // core/today/createTodayOnce.js todayWeatherParams): the range shifted by
-// the weather offset, and the day's season where the user is.
-export const dayWeatherParams = (planDate, weather, latitude) => {
+// the weather offset.
+export const dayWeatherParams = (weather) => {
   const offset = getWeatherTempOffset(weather.code);
 
   return {
     minTemp: weather.min + offset,
     maxTemp: weather.max + offset,
-    season: getSeason(fromPlanDate(planDate), latitude),
   };
 };

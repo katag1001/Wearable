@@ -13,7 +13,6 @@ const saved = {
   colour: "min",
   pattern: "min",
   temperature: 2,
-  seasonality: 5,
   trends: 4,
 };
 
@@ -93,8 +92,8 @@ test("a temperature change rebuilds nothing but updates the ranges and Today", (
   });
 });
 
-test("seasonality and trends only change Today", () => {
-  [{ seasonality: 1 }, { trends: 2 }].forEach((changes) => {
+test("trends only change Today", () => {
+  [{ trends: 2 }].forEach((changes) => {
     assert.deepEqual(plan(changes), {
       rebuild: null,
       temperatureChanged: false,

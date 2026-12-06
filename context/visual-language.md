@@ -157,7 +157,7 @@ Deeper siblings for icon-sized accents: blush `#C27C97`, lavender
   the blush mid.
 - **Sliders**: every temperature slider (the quiz scale, an outfit's range,
   the filter) has the sky → mint → peach track (`temperatureRun`). The
-  other 1-5 scales (seasonality, trends) are flat lavender (`scaleRun`).
+  other 1-5 scales (formality mixing, trends) are flat lavender (`scaleRun`).
 - The full five-hue iridescent run appears only in the
   bubble celebration, the bubbles and the rating stars.
 

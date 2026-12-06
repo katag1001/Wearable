@@ -17,7 +17,6 @@
 const { Match, Trend } = require("../models/AllModels.js");
 const { getUserMatchingPreferences } = require("./matchScoreService.js");
 const { trendsForGender } = require("./trendService.js");
-const { getColorRules } = require("../utils/colorPalettes.js");
 const { todayScoreBreakdown, trendNoteOf } = require("./todayScoreService.js");
 const { selectTodayMatches, todayTierOf } = require("./todaySelectionService.js");
 const { hasTag } = require("./todayRankingService.js");
@@ -39,21 +38,15 @@ const TODAY_CLOTHES_FIELDS =
 // (match) => its Today score (todayScoreService.js), worked out once per
 // match, its parts (breakdownOf) and trend note (trendNoteOf), plus the
 // user's temperature preference.
-const todayScorer = async (userId, season) => {
-  const [{ gender, temperature, colour, seasonality, trends: trendsLevel }, running] =
+const todayScorer = async (userId) => {
+  const [{ gender, temperature, trends: trendsLevel }, running] =
     await Promise.all([
       getUserMatchingPreferences(userId),
       Trend.find({ until: { $gte: new Date() } }).sort({ added: -1 }).lean(),
     ]);
   const trends = trendsForGender(running, gender);
 
-  const scoreContext = {
-    season,
-    seasonality,
-    palettes: getColorRules(colour).palettes,
-    trends,
-    trendsLevel,
-  };
+  const scoreContext = { trends, trendsLevel };
   const breakdowns = new Map();
 
   const breakdownOf = (match) => {
@@ -79,11 +72,10 @@ const isCandidate = (match, { leaveOut, onlyTags, todayRange, temperature }) =>
 
 // The day's outfits: { chosen (best first), notice, scoreOf, breakdownOf,
 // trendNoteOf, temperature }. `todayRange` is { min, max } (already
-// shifted by the weather offset), `season` decides the seasonal points.
+// shifted by the weather offset).
 const selectOutfitsForDay = async ({
   userId,
   todayRange,
-  season,
   todayTag = null,
   onlyTags = null,
   leaveOut = [],
@@ -92,7 +84,7 @@ const selectOutfitsForDay = async ({
 }) => {
   const [allMatches, scorer] = await Promise.all([
     Match.find({ userId }).populate("clothes", TODAY_BUILD_CLOTHES_FIELDS),
-    todayScorer(userId, season),
+    todayScorer(userId),
   ]);
 
   const context = {

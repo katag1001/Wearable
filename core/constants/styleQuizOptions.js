@@ -11,27 +11,8 @@ export const genderQuestionOptions = [
   { label: "More masculine", value: "man" },
 ];
 
-/* --------------------------------------------------------------------
-   SEASONALITY QUESTION
-
-   A 5-point scale, 1 (not at all) to 5 (very much), written straight to
-   preferences.seasonality. On Today, outfits in the season's fabrics and
-   colours rank higher the more the season matters
-   (server/constants/seasonality.js).
--------------------------------------------------------------------- */
-
-export const seasonalityQuestion = {
-  title: "How much does the season affect what you wear?",
-  hint: "For example linen and bright colours in summer, velvet and deep reds in winter.",
-  lowLabel: "Not at all",
-  highLabel: "Very much",
-};
-
-// The points of every 1-5 scale question (seasonality, temperature).
+// The points of every 1-5 scale question (temperature, trends...).
 export const fivePointScale = [1, 2, 3, 4, 5];
-
-// Where the scale starts before it's answered.
-export const DEFAULT_SEASONALITY_ANSWER = 3;
 
 /* --------------------------------------------------------------------
    TEMPERATURE QUESTION

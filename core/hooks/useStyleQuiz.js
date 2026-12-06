@@ -5,7 +5,6 @@ import { getErrorMessage } from "../api/errors.js";
 import { emptyWeeklyTags } from "../constants/weekDays.js";
 import {
   DEFAULT_FORMALITY_MIXING_ANSWER,
-  DEFAULT_SEASONALITY_ANSWER,
   DEFAULT_TEMPERATURE_ANSWER,
   DEFAULT_TRENDS_ANSWER,
 } from "../constants/styleQuizOptions.js";
@@ -17,7 +16,8 @@ import { getQuizSteps } from "../styleQuiz/quizSteps.js";
 /*
  * The style quiz a new user takes: gender → temperature (1-5) → the style
  * grid (colour and pattern, 1-5 each) → mixing smart and casual (1-5) →
- * weekly tags → seasonality (1-5) → trends (1-5, optional), whose Finish (or Skip) saves everything. `onComplete`
+ * weekly tags → trends (1-5, optional), whose Finish (or Skip) saves
+ * everything. `onComplete`
  * runs once the answers are saved, with the server's answer (its
  * `outfitRebuild` and `refreshToday` - see updatePreferences on the server).
  *
@@ -49,7 +49,6 @@ export const useStyleQuiz = ({
   );
   const [weeklyTags, setWeeklyTags] = useState(emptyWeeklyTags);
   const [temperature, setTemperature] = useState(start.temperature ?? DEFAULT_TEMPERATURE_ANSWER);
-  const [seasonality, setSeasonality] = useState(start.seasonality ?? DEFAULT_SEASONALITY_ANSWER);
   const [trends, setTrends] = useState(start.trends ?? DEFAULT_TRENDS_ANSWER);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -120,11 +119,6 @@ export const useStyleQuiz = ({
     goToNextStep();
   };
 
-  const skipSeasonality = () => {
-    setSeasonality(start.seasonality ?? DEFAULT_SEASONALITY_ANSWER);
-    goToNextStep();
-  };
-
   /* -------------------- Finish (saves) -------------------- */
   // Skip on the trends step saves everything else, leaving trends
   // unanswered (no effect) - on a retake, as saved.
@@ -145,7 +139,6 @@ export const useStyleQuiz = ({
           patternLevel,
           formalityMixing,
           weeklyTags,
-          seasonality,
           temperature,
           trends: withTrends ? trends : undefined,
         })
@@ -175,7 +168,6 @@ export const useStyleQuiz = ({
     skipTemperature,
     skipStyle,
     skipFormalityMixing,
-    skipSeasonality,
 
     gender,
     chooseGender,
@@ -193,9 +185,6 @@ export const useStyleQuiz = ({
 
     temperature,
     setTemperature,
-
-    seasonality,
-    setSeasonality,
 
     trends,
     setTrends,

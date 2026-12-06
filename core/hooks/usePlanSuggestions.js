@@ -28,13 +28,13 @@ import { usePlanFootwear } from "./usePlanFootwear.js";
  * Starts "by tag" on the weekday's tag from the weekly preferences, or
  * on the last plan / tag picked this session. Searches already done this
  * session come straight back (core/plan/suggestionsMemory.js).
- * `weather`: the day's (useDayWeather), `latitude` for its season.
+ * `weather`: the day's (useDayWeather).
  */
 // One search: the day, its weather and the tags.
 const keyFor = (date, weather, tags) =>
   [date, weather?.min, weather?.max, weather?.code, tags.join("|")].join("~");
 
-export const usePlanSuggestions = ({ date, weather, latitude }) => {
+export const usePlanSuggestions = ({ date, weather }) => {
   // Picks up where Generate was left (core/plan/suggestionsMemory.js).
   const [initial] = useState(() => {
     const pick = rememberedPick();
@@ -128,7 +128,7 @@ export const usePlanSuggestions = ({ date, weather, latitude }) => {
 
     setError(null);
 
-    suggestOutfits({ date, ...dayWeatherParams(date, weather, latitude), tags })
+    suggestOutfits({ date, ...dayWeatherParams(weather), tags })
       .then((found) => {
         rememberResult(requestKey, found);
         if (cancelled) return;

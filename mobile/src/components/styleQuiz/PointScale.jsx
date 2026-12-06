@@ -1,10 +1,10 @@
-// A scale question (1-5 by default: seasonality, temperature, colour; 1-3
+// A scale question (1-5 by default: temperature, colour; 1-3
 // for pattern via `points`), used by the style quiz
 // and Style preferences. `question` gives the labels under the ends (and
 // the middle, if it has one). Any hint is shown with the question by the
 // screen using it. Numbered
 // segments by default; `smooth` shows a sliding thumb instead
-// (temperature, seasonality), on a rail graded through `run` (temperature
+// (temperature, trends), on a rail graded through `run` (temperature
 // by default - ui/PointSlider).
 
 import { StyleSheet, Text, View } from "react-native";

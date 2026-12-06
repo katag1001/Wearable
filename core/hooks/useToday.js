@@ -298,17 +298,17 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
 
   // Another tag for today, in place of the weekly one: the server
   // re-orders or rebuilds today's list for it from today's weather
-  // (useWeather's weather and season), then the list is fetched again and
+  // (useWeather's weather), then the list is fetched again and
   // shows just that tag's outfits, from the first. Back to choosing if an
   // outfit was already worn.
-  const pickTag = async (tagName, weather, season) => {
+  const pickTag = async (tagName, weather) => {
     if (!weather || changingTag) return;
 
     saveRating();
     setChangingTag(true);
 
     try {
-      await changeTodayTag({ tag: tagName, ...todayWeatherParams(weather, season) });
+      await changeTodayTag({ tag: tagName, ...todayWeatherParams(weather) });
 
       if (unmounted.current) return;
 

@@ -82,7 +82,7 @@ test("trend points by level, capped for two or more trends", () => {
 
 test("the Today score adds trend points, and only 4-5 get the note", () => {
   const match = { score: 70, colors: ["Burgundy"], clothes: [item({ colors: ["Burgundy"] })] };
-  const context = { season: "summer", seasonality: 1, palettes: [], trends: [burgundy], trendsLevel: 5 };
+  const context = { trends: [burgundy], trendsLevel: 5 };
 
   assert.equal(todayScoreBreakdown(match, context).trend, 6);
   assert.equal(todayScoreBreakdown(match, context).total, 76);

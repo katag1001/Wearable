@@ -5,7 +5,6 @@
 // away from the Today tab that Today needs to check (an outfit rebuild,
 // an outfit's items edited). Null without a forecast for today.
 
-import { getSeason } from "../utils/dates.js";
 import { getTodayWeatherEntry } from "../weather/weatherCache.js";
 import { todayWeatherParams } from "./createTodayOnce.js";
 
@@ -14,5 +13,5 @@ export const cachedTodayWeatherParams = () => {
 
   if (!entry) return null;
 
-  return todayWeatherParams(entry.weather, getSeason(new Date(), entry.location?.latitude));
+  return todayWeatherParams(entry.weather);
 };

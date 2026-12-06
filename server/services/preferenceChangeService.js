@@ -14,7 +14,7 @@
 //   temperature      -> nothing is rebuilt: the outfits' temperature ranges
 //                       are worked out again in place
 //                       (outfitTemperatureRefreshService.js)
-//   colour families, seasonality, trends -> Today's ranking only
+//   trends           -> Today's ranking only
 //
 // The outfit rebuild itself: outfitRebuildService.js. Today is built again
 // after any of these (todayChanged).
@@ -22,7 +22,6 @@
 const { ROLES } = require("../constants/outfitShapes.js");
 const { resolvePatternLevel } = require("./patternLevelService.js");
 const { resolveFormalityMixing } = require("./highLowService.js");
-const { DEFAULT_SEASONALITY } = require("../constants/seasonality.js");
 const { DEFAULT_TRENDS_LEVEL } = require("../constants/trends.js");
 const { getColorRules } = require("../utils/colorPalettes.js");
 const { preferenceShiftOf } = require("./presetTemperatureService.js");
@@ -41,7 +40,6 @@ const resolved = (preferences = {}) => ({
   pattern: resolvePatternLevel(preferences.pattern),
   formalityMixing: resolveFormalityMixing(preferences.formalityMixing),
   temperatureShift: preferenceShiftOf(preferences.temperature),
-  seasonality: preferences.seasonality || DEFAULT_SEASONALITY,
   trends: preferences.trends || DEFAULT_TRENDS_LEVEL,
 });
 
@@ -82,7 +80,6 @@ function planPreferenceChange(before, after) {
   const todayChanged =
     Boolean(rebuild) ||
     temperatureChanged ||
-    changed("seasonality") ||
     changed("trends");
 
   return { rebuild, temperatureChanged, todayChanged };

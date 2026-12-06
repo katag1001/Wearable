@@ -30,7 +30,7 @@ export const fetchTodayOutfits = async (todayStart) => {
 };
 
 // Builds today's outfit list on the server from the day's temperature
-// range, season (for the seasonal points) and weekday (for the weekly
+// range and weekday (for the weekly
 // tag) - once per day; a second
 // call that day returns { alreadyBuilt: true }. `todayStart` is the
 // user's local midnight (ISO), `todayDate` their local "YYYY-MM-DD" -
@@ -39,7 +39,6 @@ export const fetchTodayOutfits = async (todayStart) => {
 export const createToday = async ({
   minTemp,
   maxTemp,
-  season,
   todayStart,
   dayOfWeek,
   todayDate,
@@ -47,7 +46,6 @@ export const createToday = async ({
   const response = await api.post("/today/create", {
     min_temp_today: minTemp,
     max_temp_today: maxTemp,
-    season_today: season,
     today_start: todayStart,
     day_of_week: dayOfWeek,
     today_date: todayDate,
@@ -64,14 +62,12 @@ export const changeTodayTag = async ({
   tag,
   minTemp,
   maxTemp,
-  season,
   todayStart,
 }) => {
   const response = await api.post("/today/tag", {
     tag,
     min_temp_today: minTemp,
     max_temp_today: maxTemp,
-    season_today: season,
     today_start: todayStart,
   });
 
