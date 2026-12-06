@@ -48,6 +48,15 @@ export const editMatchItems = async (matchId, { clothesIds, footwearId, today = 
   return response.data;
 };
 
+// The outfit as arranged on the Arrange screen (core/outfits/outfitLayout.js
+// toSavedLayout), or null to go back to the automatic rows. Resolves
+// { layout, userEdited }.
+export const saveMatchLayout = async (matchId, layout) => {
+  const response = await api.put(`/match/${matchId}/layout`, { layout });
+
+  return response.data;
+};
+
 // Only the fields sent change. Also used for favourite and worn-today.
 export const updateMatch = async (id, fields) => {
   const response = await api.put(`/match/${id}`, fields);

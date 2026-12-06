@@ -37,3 +37,12 @@ export const API_URL = __DEV__
   ? `http://${devMachineHost()}:${LOCAL_API_PORT}/api`
   : process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_URL;
 
+// Development only: EXPO_PUBLIC_DEV_PHOTO_API_URL sends everything that
+// touches photo storage (showing, uploading, processing and analysing
+// photos) to that API instead of the local one - for a computer that can't
+// reach Cloudflare R2. Everything else still goes to the local server.
+// Ignored in release builds. Unset: photos go to API_URL like the rest.
+export const DEV_PHOTO_API_URL = __DEV__
+  ? process.env.EXPO_PUBLIC_DEV_PHOTO_API_URL || null
+  : null;
+

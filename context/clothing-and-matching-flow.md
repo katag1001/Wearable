@@ -1988,6 +1988,7 @@ the backfill script, then be deleted.
 | Time kept for saving / save chunk size | `SAVE_RESERVE_MS`, `INSERT_CHUNK_SIZE`, `INSERT_STOP_MARGIN_MS` in `matchService.js` |
 | Default gender when missing | `DEFAULT_GENDER` in `matchScoreService.js` |
 | Top layering rules (2.6) | woman / unisex matrices; `UNDER_DRESS_TOPS`, `DRESSES`, `SLEEVELESS_TYPES` in `server/constants/proportions.js` |
+| Outfits arranged by hand (Arrange screen: move / resize / layer pieces, `Match.layout`; saving sets `userEdited`) | `shared/outfitLayout.json`, `core/outfits/outfitLayout.js`, `server/services/outfitLayoutService.js` (`PUT /match/:id/layout`), `mobile/src/components/outfits/ArrangeCanvas.jsx`, drawn by `OutfitImages.jsx` |
 | Today page weights, tiers and cap | `server/constants/todayOutfits.js` |
 | Today-only points: favourite item | `FAVOURITE_ITEM_BONUS` in `server/constants/todayOutfits.js`, logic in `server/services/todayScoreService.js` (7.1) |
 | Season flags: season temperature bands, season-named types | `server/constants/seasonality.js`, logic in `server/services/seasonalityService.js` (3.8) |

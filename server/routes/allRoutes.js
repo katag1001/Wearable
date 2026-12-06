@@ -71,6 +71,7 @@ router.put("/match/:id/tights-feedback", authMiddleware, allControllers.giveTigh
 router.put("/match/:id/tag-feedback", authMiddleware, allControllers.giveTagFeedback);
 router.post("/match/:id/mismatch", authMiddleware, allControllers.mismatchMatch);
 router.put("/match/:id/items", authMiddleware, allControllers.editMatch);
+router.put("/match/:id/layout", authMiddleware, allControllers.saveMatchLayout);
 router.delete("/match/:id", authMiddleware, allControllers.deleteMatch);
 
 /* TODAY ROUTES */

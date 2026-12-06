@@ -7,10 +7,15 @@
 //
 // storage: { getItem(key), setItem(key, value), removeItem(key) }, all
 // synchronous, like localStorage.
+//
+// photoApiUrl (optional): where item photos are loaded from, uploaded,
+// processed and analysed - everything that touches photo storage. Unset,
+// the same as apiUrl. Only the phone app's development setting sets it
+// (mobile/src/platform/config.js DEV_PHOTO_API_URL).
 
 let config = null;
 
-export const configureCore = ({ apiUrl, storage }) => {
+export const configureCore = ({ apiUrl, photoApiUrl, storage }) => {
   if (!apiUrl) {
     throw new Error("configureCore: apiUrl is required");
   }
@@ -19,7 +24,7 @@ export const configureCore = ({ apiUrl, storage }) => {
     throw new Error("configureCore: storage is required");
   }
 
-  config = { apiUrl, storage };
+  config = { apiUrl, photoApiUrl: photoApiUrl || apiUrl, storage };
 };
 
 export const getCoreConfig = () => {

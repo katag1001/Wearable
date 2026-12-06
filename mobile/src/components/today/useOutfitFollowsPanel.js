@@ -7,9 +7,13 @@
 // opens further) it stays put and the panel covers it.
 //
 // Returns { onLayout, style }: onLayout for the outfit's space, style for
-// an Animated.View around the outfit inside it.
+// an Animated.View around the outfit inside it. `arranged`: the outfit is
+// drawn on an arrangement canvas (Build outfit's ArrangeCanvas), however
+// it's laid out.
 
 import { useState } from "react";
+
+import { CANVAS_ASPECT } from "@core/outfits/outfitLayout.js";
 
 import { PULL_UP_PEEK, stopOffset } from "../soft/PullUpPanel";
 import { outfitImagesFitWidth } from "./OutfitImages";
@@ -20,6 +24,7 @@ export const useOutfitFollowsPanel = ({
   panelOffset,
   panelHeight,
   openVisible = panelHeight,
+  arranged = false,
 }) => {
   const [space, setSpace] = useState(null);
 
@@ -34,8 +39,10 @@ export const useOutfitFollowsPanel = ({
 
   const { width, height } = space;
   const openHeight = Math.max(1, height - (openVisible - PULL_UP_PEEK));
-  const fullWidth = outfitImagesFitWidth(match, width, height, footwear);
-  const openWidth = outfitImagesFitWidth(match, width, openHeight, footwear);
+  const fitWidth = (h) =>
+    arranged ? Math.min(width, h / CANVAS_ASPECT) : outfitImagesFitWidth(match, width, h, footwear);
+  const fullWidth = fitWidth(height);
+  const openWidth = fitWidth(openHeight);
   const openScale = fullWidth ? Math.min(1, openWidth / fullWidth) : 1;
 
   const range = {

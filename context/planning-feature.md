@@ -14,7 +14,7 @@ Mobile app only for now; server changes also reach the web Today page.
 | Weather | `core/weather/forecast.js` (8 days, one call to our server: `server/services/weatherService.js`), `forecastCache.js`, `typicalWeather.js`; `core/plan/dayWeather.js`, `core/hooks/useDayWeather.js` |
 | Plan logic | `core/plan/*`, `core/api/plan.js`, `core/hooks/usePlan*.js` |
 | Undo of a plan worn by the server | `core/plan/plannedWorn.js` (read by useToday / useTodayFootwear) |
-| Screens | `mobile/src/app/(tabs)/(today,wardrobe,outfits,create,plan)/plan.jsx` (the whole tab, one page); `mobile/src/components/plan/*` (DateStrip, PlannedOutfit, PlanBuilder, PlanGenerator) |
+| Screens | `mobile/src/app/(tabs)/(today,wardrobe,outfits,create,plan)/plan.jsx` (the whole tab, one page); `mobile/src/components/plan/*` (DateStrip, PlannedOutfit, PlanGenerator); the builder body is shared with Build outfit (`components/outfits/OutfitBuilder.jsx`) |
 | Outfit shoes by hand | Editing the outfit (its pencil → Build outfit ?edit=1): `PUT /match/:id/items`, `server/services/outfitEditService.js` |
 
 ## The idea
@@ -146,8 +146,9 @@ plannedFor: [{ date: "2026-11-14", footwear: <Footwear id or null> }]
 
 ## Build your own for a date
 
-`components/plan/PlanBuilder.jsx` on the Plan page (useCreateMatch with
-`planDate`): one shoe, and on save one server call creates the match
+`plan-build.jsx`, whose body is `components/outfits/OutfitBuilder.jsx` -
+the same as Build outfit's, arrangement canvas included (useCreateMatch with
+`planDate`; an arrangement is saved on the outfit after it's made): one shoe, and on save one server call creates the match
 (user-made), favourites it and sets the plan. If the outfit already exists
 (same `clothesKey`), the existing match is used instead of an error. The
 normal Build outfit screen no longer has a plan mode.

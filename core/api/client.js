@@ -1,26 +1,38 @@
 // core/api/client.js
 //
-// The one axios instance both apps use for the Wearable API. Each request
+// The axios instances both apps use for the Wearable API. Each request
 // gets the configured base URL and, when someone is logged in, their
 // Bearer token - so no caller has to build the Authorization header.
+// `photoApi` is for the calls that touch photo storage (core/api/images.js,
+// /items/analyse): the same API unless a development setting points
+// photos elsewhere (core/config.js photoApiUrl).
 
 import axios from "axios";
 
 import { getCoreConfig } from "../config.js";
 import { STORAGE_KEYS } from "../storageKeys.js";
 
-export const api = axios.create();
+// An instance whose requests go to the configured URL `urlOf(config)`,
+// with the login token.
+const createApi = (urlOf) => {
+  const instance = axios.create();
 
-api.interceptors.request.use((request) => {
-  const { apiUrl, storage } = getCoreConfig();
+  instance.interceptors.request.use((request) => {
+    const config = getCoreConfig();
 
-  request.baseURL = apiUrl;
+    request.baseURL = urlOf(config);
 
-  const token = storage.getItem(STORAGE_KEYS.token);
+    const token = config.storage.getItem(STORAGE_KEYS.token);
 
-  if (token && !request.headers.Authorization) {
-    request.headers.Authorization = `Bearer ${token}`;
-  }
+    if (token && !request.headers.Authorization) {
+      request.headers.Authorization = `Bearer ${token}`;
+    }
 
-  return request;
-});
+    return request;
+  });
+
+  return instance;
+};
+
+export const api = createApi((config) => config.apiUrl);
+export const photoApi = createApi((config) => config.photoApiUrl);

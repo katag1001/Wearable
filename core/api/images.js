@@ -16,7 +16,8 @@
 // React Native provides XMLHttpRequest.
 /* global XMLHttpRequest */
 
-import { api } from "./client.js";
+// photoApi: these go wherever photo storage is reached from (client.js).
+import { photoApi as api } from "./client.js";
 
 const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp"];
 

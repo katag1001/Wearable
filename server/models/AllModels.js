@@ -128,6 +128,24 @@ favourite: { type: Boolean, default: false },
 // rematching (services/matchProtection.js).
 userEdited: { type: Boolean, default: false },
 
+// The outfit as the user arranged it on the Arrange screen: each piece's
+// centre and width on the outfit's canvas, the last piece in front
+// (services/outfitLayoutService.js, shared/outfitLayout.json). `key` is a
+// clothing item's id, or "footwear" for whichever shoes are shown with it.
+// Unset: laid out automatically in rows. Saving one marks it userEdited.
+layout: {
+  type: [
+    {
+      _id: false,
+      key: String,
+      x: Number,
+      y: Number,
+      w: Number,
+    },
+  ],
+  default: undefined,
+},
+
 // Scrolling past an outfit on the Today page rejects it, at most once a day
 // (server/services/matchRejectionService.js).
 rejectedCount: { type: Number, default: 0 },

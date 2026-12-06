@@ -39,7 +39,10 @@ export default function TabStack() {
       <Stack.Screen name="account/settings" />
       <Stack.Screen name="account/delete" />
       <Stack.Screen name="item/add" />
-      <Stack.Screen name="build-outfit" options={withHeader()} />
+      {/* Dragging pieces about (ArrangeCanvas) mustn't swipe the page back. */}
+      <Stack.Screen name="build-outfit" options={withHeader({ gestureEnabled: false })} />
+      {/* Dragging pieces about mustn't swipe the page back. */}
+      <Stack.Screen name="arrange-outfit" options={withHeader({ gestureEnabled: false })} />
       <Stack.Screen name="outfit" options={withHeader()} />
       {/* A new item drawn by hand hides it again (a panel page). */}
       <Stack.Screen name="item/edit" options={withHeader()} />

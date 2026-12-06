@@ -13,7 +13,8 @@
 //   cutoutFailure: { reason, platform, osVersion } - why the phone
 //               couldn't, for the server's log
 
-import { api } from "./client.js";
+// photoApi: the analysis reads the photo from storage (client.js).
+import { photoApi as api } from "./client.js";
 
 // { status: "ok", kind, fields, image, remaining } | { status: "multiple" | "none", image }
 // - `image` is the item photo: { imageKey, removedBy }.

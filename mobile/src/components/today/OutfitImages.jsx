@@ -12,6 +12,11 @@
 // item tappable, with `itemLabel(item)` as its accessibility label.
 // `showLoading`: a small breathing bubble on each photo until it loads.
 //
+// An outfit arranged by hand (Match.layout - the Arrange screen) is drawn
+// as arranged instead: its pieces placed on a canvas of a fixed shape
+// (CANVAS_ASPECT), cut-outs with no tile, the shoes shown with it where
+// the arrangement put shoes.
+//
 // The photos get exact pixel sizes from the measured row width: a
 // percentage width + aspectRatio inside a wrapping row in a scroll view
 // can lay out with no height, so nothing shows.
@@ -22,6 +27,12 @@ import { StyleSheet, View } from "react-native";
 
 import { outfitRows } from "@core/today/outfitRows.js";
 import { photoSource } from "@core/images/photoSource.js";
+import {
+  CANVAS_ASPECT,
+  PHOTO_ASPECT as LAYOUT_PHOTO_ASPECT,
+  hasLayout,
+  resolveLayout,
+} from "@core/outfits/outfitLayout.js";
 
 import { colors } from "../../theme/tokens";
 import { loaderSizes, radii, space } from "../../theme/soft";
@@ -105,13 +116,68 @@ const layOut = ({ match, footwear, width, height, fit }) => {
   return { rows, photoWidth, contentHeight };
 };
 
-// The photo width for an outfit fitted into width x height (fit mode).
+// An arranged outfit's canvas width: `width`, or (fit mode) as wide as
+// fits `height` too.
+const canvasWidthFor = (width, height, fit) =>
+  Math.max(0, Math.floor(fit ? Math.min(width, height / CANVAS_ASPECT) : width));
+
+// The photo width for an outfit fitted into width x height (fit mode) - for
+// an arranged outfit, its canvas's width. Only ever compared with itself.
 export const outfitImagesFitWidth = (match, width, height, footwear) =>
-  layOut({ match, footwear, width, height, fit: true }).photoWidth;
+  hasLayout(match)
+    ? canvasWidthFor(width, height, true)
+    : layOut({ match, footwear, width, height, fit: true }).photoWidth;
 
 // How tall an outfit's photos are at `width` (not fit mode).
 export const outfitImagesHeight = (match, width, footwear) =>
-  layOut({ match, footwear, width }).contentHeight;
+  hasLayout(match)
+    ? Math.floor(width) * CANVAS_ASPECT
+    : layOut({ match, footwear, width }).contentHeight;
+
+// An outfit arranged by hand (Match.layout, core/outfits/outfitLayout.js):
+// its pieces where the user put them on the canvas, back to front, as
+// cut-outs with no tile behind them so they can overlap.
+const ArrangedImages = ({ match, footwear, canvasWidth, imageSize, onItemPress, itemLabel, showLoading }) => {
+  const canvasHeight = canvasWidth * CANVAS_ASPECT;
+
+  return (
+    <View style={[styles.canvas, { width: canvasWidth, height: canvasHeight }]}>
+      {resolveLayout(match, footwear).map((piece) => {
+        const width = piece.w * canvasWidth;
+        const height = width * LAYOUT_PHOTO_ASPECT;
+        const place = {
+          position: "absolute",
+          left: piece.x * canvasWidth - width / 2,
+          top: piece.y * canvasHeight - height / 2,
+        };
+        const photo = (
+          <Photo
+            source={photoSource(piece.item.imageKey, imageSize)}
+            style={{ width, height }}
+            label={piece.item.name}
+            showLoading={showLoading}
+          />
+        );
+
+        return onItemPress ? (
+          <PressableScale
+            key={piece.key}
+            style={place}
+            onPress={() => onItemPress(piece.item)}
+            accessibilityRole="button"
+            accessibilityLabel={itemLabel(piece.item)}
+          >
+            {photo}
+          </PressableScale>
+        ) : (
+          <View key={piece.key} style={place}>
+            {photo}
+          </View>
+        );
+      })}
+    </View>
+  );
+};
 
 export const OutfitImages = ({
   match,
@@ -126,7 +192,14 @@ export const OutfitImages = ({
 }) => {
   const [size, setSize] = useState({ width: 0, height: 0 });
 
-  const { rows, photoWidth } = layOut({
+  const arranged = hasLayout(match);
+  const canvasWidth = arranged
+    ? fixedWidth != null
+      ? Math.floor(fixedWidth)
+      : canvasWidthFor(size.width, size.height, fit)
+    : 0;
+
+  const { rows, photoWidth } = arranged ? { rows: [], photoWidth: 0 } : layOut({
     match,
     footwear,
     width: fixedWidth ?? size.width,
@@ -150,6 +223,17 @@ export const OutfitImages = ({
             }
       }
     >
+      {arranged && canvasWidth > 0 ? (
+        <ArrangedImages
+          match={match}
+          footwear={footwear}
+          canvasWidth={canvasWidth}
+          imageSize={imageSize}
+          onItemPress={onItemPress}
+          itemLabel={itemLabel}
+          showLoading={showLoading}
+        />
+      ) : null}
       {photoWidth > 0 &&
         rows.map((row) => (
           <View key={row[0]._id} style={styles.row}>
@@ -205,5 +289,8 @@ const styles = StyleSheet.create({
   image: {
     borderRadius: radii.tile,
     backgroundColor: colors.itemBackground,
+  },
+  canvas: {
+    alignSelf: "center",
   },
 });

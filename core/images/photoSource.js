@@ -7,7 +7,9 @@
 // While testing, photos come from our own server, only to their owner
 // (the login token goes with the request): GET /api/images/file. Before
 // launch this switches to a Cloudflare Worker on our own domain
-// (context/before-launch.md) - only this file changes.
+// (context/before-launch.md) - only this file changes. (photoApiUrl: the
+// API, unless a development setting points photos elsewhere -
+// core/config.js.)
 
 import photoSizes from "../../shared/photoSizes.json";
 
@@ -20,7 +22,7 @@ const storedSize = (wanted) => (wanted <= 400 ? photoSizes.small : photoSizes.la
 // The photo's address, or null without one.
 export const photoUrl = (imageKey, wanted = photoSizes.large) =>
   imageKey
-    ? `${getCoreConfig().apiUrl}/images/file?key=${encodeURIComponent(`${imageKey}-${storedSize(wanted)}.webp`)}`
+    ? `${getCoreConfig().photoApiUrl}/images/file?key=${encodeURIComponent(`${imageKey}-${storedSize(wanted)}.webp`)}`
     : null;
 
 // An image source for React Native / expo-image: { uri, headers }, or null

@@ -1,11 +1,24 @@
-// Build your own's page body (app/.../plan-build.jsx) - laid out as Build
-// outfit: the outfit being built fills the space (tap an item to take it
-// out); underneath, a pull-up panel (drag it down to see the outfit bigger
-// - the outfit scales with it) with the clothing group chips (Shirts,
-// Tops, ... - as in the wardrobe) and Shoes, a search, and those clothes
-// in one row that scrolls sideways and loops round - tap to add or remove.
-// One pair of shoes (picking another swaps it), optional. `builder` is the
-// screen's useCreateMatch, which saves it; fills the space it's given.
+// Building an outfit by hand - the one body shared by Build / Edit outfit
+// (app/.../build-outfit.jsx) and the Plan tab's Build your own
+// (plan-build.jsx). Each screen adds only its own header and what saving
+// does; `builder` is the screen's useCreateMatch, which saves it.
+//
+// Most of the space is the outfit being built, as cut-outs to arrange by
+// hand (ArrangeCanvas): touch a piece to bring it to the front, drag to
+// move, pinch to resize, and hold a piece and drag it to the bin to take
+// it out. Once
+// arranged, it's saved that way (useCreateMatch's layout). Nothing picked
+// yet: a small hanger.
+// Underneath, on a panel like the top of a card that's popped up (drag it
+// down to see the outfit bigger - PullUpPanel; the outfit scales with it,
+// without re-laying out, so nothing flashes): the clothing group chips
+// (Shirts, Tops, Jumpers & cardigans, ... - as in the wardrobe;
+// core/wardrobe/clothingGroups.js) and Shoes, a search, and that group's
+// clothes in one row that scrolls sideways and loops round - tap to add or
+// remove. One pair of shoes (picking another swaps it), optional.
+//
+// `outfitAreaStyle`: the outfit space's margins on that screen. Fills the
+// space it's given, and clips the outfit as it moves with the panel.
 
 import { useRef, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -14,65 +27,100 @@ import { Animated, StyleSheet, View } from "react-native";
 
 import { SHOES_CATEGORY } from "@core/hooks/useCreateMatch.js";
 import { photoSource } from "@core/images/photoSource.js";
+import { CANVAS_ASPECT, FOOTWEAR_KEY, resolveLayout } from "@core/outfits/outfitLayout.js";
 
 import { iconSizes, ink, loaderSizes, radii, space } from "../../theme/soft";
 import { Button, Chip, ChipRow, ImageTile, TextField } from "../ui";
 import { BubbleLoader, LoopingRow, PULL_UP_PEEK, PullUpPanel } from "../soft";
-import { OutfitImages } from "../today/OutfitImages";
 import { useOutfitFollowsPanel } from "../today/useOutfitFollowsPanel";
+import { ArrangeCanvas } from "./ArrangeCanvas";
 
+// The clothes row's tiles.
 const TILE_SIZE = 96;
 const TILE_GAP = space.xs;
 
-export const PlanBuilder = ({ builder }) => {
+export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   const { selectedItems, selectedShoes } = builder;
+  // The shoe shown with the outfit: the first picked.
   const shownShoe = selectedShoes[0] ?? null;
 
+  // The clothes panel's position and height, for the outfit to follow.
   const panelOffset = useRef(new Animated.Value(0)).current;
   const [panelHeight, setPanelHeight] = useState(0);
+  // The outfit's space, once measured, and the piece selected on it.
+  const [area, setArea] = useState(null);
+  const [selectedKey, setSelectedKey] = useState(null);
 
-  // The outfit as OutfitImages lays it out; each item keeps its category
-  // (which is its role) for taking it out again.
+  // The outfit as it's arranged (core/outfits/outfitLayout.js); each item
+  // keeps its category (which is its role) for taking it out again.
   const outfit = {
     clothes: selectedItems.map(({ category, item }) => ({
       ...item,
       type: item.type || category,
     })),
+    layout: builder.layout,
   };
   const categoryOf = (item) =>
     selectedItems.find((selected) => selected.item._id === item._id)?.category;
+  const pieces = resolveLayout(outfit, shownShoe);
+
+  // Dropped in the bin: out of the outfit.
+  const removePiece = (piece) => {
+    setSelectedKey(null);
+    builder.toggleItem(
+      piece.key === FOOTWEAR_KEY ? SHOES_CATEGORY : categoryOf(piece.item),
+      piece.item
+    );
+  };
+
+  // The canvas: as big as fits the space, keeping its shape.
+  const canvasWidth = area
+    ? Math.floor(Math.min(area.width, area.height / CANVAS_ASPECT))
+    : 0;
 
   const empty = selectedItems.length === 0;
-  // How much of the outfit's space the open panel covers, so the hanger
-  // sits above it.
+  // How much of the outfit's space the open clothes panel covers (the
+  // space is laid out to the panel's peek), so the hanger sits above it.
   const hangerBottom = Math.max(0, panelHeight - PULL_UP_PEEK - space.sm);
 
+  // The outfit shrinks and moves up as the panel opens.
   const follow = useOutfitFollowsPanel({
     match: outfit,
     footwear: shownShoe,
     panelOffset,
     panelHeight,
+    arranged: true,
   });
 
   return (
     <View style={styles.builder}>
       {/* The outfit being built - most of the space. */}
-      <View style={styles.outfitArea}>
-        <View style={styles.fill} onLayout={follow.onLayout}>
-          <Animated.View style={[styles.fill, follow.style]}>
-            <OutfitImages
-              match={outfit}
-              footwear={shownShoe}
-              fit
-              imageSize={300}
-              showLoading
-              imageStyle={styles.photo}
-              onItemPress={(item) => builder.toggleItem(categoryOf(item) ?? SHOES_CATEGORY, item)}
-              itemLabel={(item) => `Remove ${item.name || "item"}`}
-            />
+      <View style={[styles.outfitArea, outfitAreaStyle]}>
+        <View
+          style={styles.fill}
+          onLayout={(event) => {
+            follow.onLayout(event);
+            setArea(event.nativeEvent.layout);
+          }}
+        >
+          <Animated.View style={[styles.fill, styles.centred, follow.style]}>
+            {canvasWidth > 0 && pieces.length > 0 ? (
+              <ArrangeCanvas
+                pieces={pieces}
+                width={canvasWidth}
+                // The same copy as the clothes row below, so a picked item
+                // is usually already loaded.
+                imageSize={300}
+                selectedKey={selectedKey}
+                onSelect={setSelectedKey}
+                onChange={builder.arrange}
+                onRemove={removePiece}
+              />
+            ) : null}
           </Animated.View>
-          {/* Once the panel's measured, so it never shows in the wrong spot
-              first (centred in the whole space) and jumps. */}
+          {/* Nothing picked yet: a small hanger in the middle of the space
+              left above the open clothes panel - once the panel's measured,
+              so it never shows in the wrong spot first and jumps. */}
           {empty && !shownShoe && panelHeight > 0 ? (
             <View style={[styles.emptyOutfit, { bottom: hangerBottom }]} pointerEvents="none">
               <MaterialCommunityIcons
@@ -84,7 +132,6 @@ export const PlanBuilder = ({ builder }) => {
             </View>
           ) : null}
         </View>
-
       </View>
 
       {/* Drag its top down to see the outfit bigger. */}
@@ -159,7 +206,7 @@ export const PlanBuilder = ({ builder }) => {
 
 const styles = StyleSheet.create({
   // Clips the outfit as it moves with the panel, so it never reaches over
-  // the top panel (and its Build your own | Generate switch).
+  // what's above it (a screen's top panel).
   builder: {
     flex: 1,
     overflow: "hidden",
@@ -172,10 +219,9 @@ const styles = StyleSheet.create({
     flex: 1,
     marginBottom: PULL_UP_PEEK + space.sm,
     marginHorizontal: space.gutter,
-    paddingTop: space.sm,
   },
-  photo: {
-    backgroundColor: "transparent",
+  centred: {
+    justifyContent: "center",
   },
   emptyOutfit: {
     position: "absolute",
@@ -195,6 +241,8 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: space.gutter,
   },
+  // The photos are trimmed to the item: pad them so they sit smaller in
+  // the tile, with room round them.
   tile: {
     width: TILE_SIZE,
     padding: space.sm + 2,

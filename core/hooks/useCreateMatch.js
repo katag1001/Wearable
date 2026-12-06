@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { fetchAllClothing } from "../api/clothing.js";
 import { getErrorMessage } from "../api/errors.js";
 import { fetchTodayFootwear } from "../api/footwear.js";
-import { createMatch, editMatchItems } from "../api/matches.js";
+import { createMatch, editMatchItems, saveMatchLayout } from "../api/matches.js";
 import { planDay } from "../api/plan.js";
 import { cachedTodayWeatherParams } from "../today/cachedTodayWeather.js";
 import { ITEM_CATEGORIES } from "../filters/filterDefaults.js";
@@ -12,6 +12,7 @@ import {
   groupClothesByType,
   itemMatchesSearch,
 } from "../matches/buildOutfit.js";
+import { FOOTWEAR_KEY, toSavedLayout } from "../outfits/outfitLayout.js";
 import { savePlannedWorn } from "../plan/plannedWorn.js";
 import { forgetPlanSuggestions } from "../plan/suggestionsMemory.js";
 import { clothingGroupsFor, isInGroup } from "../wardrobe/clothingGroups.js";
@@ -44,6 +45,12 @@ export const SHOES_CATEGORY = "footwear";
  * edits it (core/api/matches.js editMatchItems; the rules are
  * server/services/outfitEditService.js) instead of building a new one.
  *
+ * The outfit can be arranged by hand as it's built (`layout` - Match.layout,
+ * core/outfits/outfitLayout.js; `arrange(pieces)` sets it). Editing, it
+ * starts from the outfit's own arrangement. Once arranged, saving saves
+ * the arrangement too (PUT /match/:id/layout) - with just the pieces still
+ * in the outfit. Never arranged: the outfit keeps the automatic rows.
+ *
  * `result` ({ title, message, ok }) is the outcome to show after a
  * submit, until `clearResult`. An edit's has `edited` (editMatchItems'
  * answer) and `shoe` (the pair picked, or null) instead of a message.
@@ -75,6 +82,11 @@ export const useCreateMatch = ({ planDate = null, editing = null } = {}) => {
   // Editing: what the outfit started with picked ({ clothesKey, shoeId }),
   // once its items are loaded.
   const [startedWith, setStartedWith] = useState(null);
+
+  // The arrangement (Match.layout's pieces, or null for the automatic
+  // rows), and whether it's been changed here.
+  const [layout, setLayout] = useState(() => editing?.layout ?? null);
+  const [layoutChanged, setLayoutChanged] = useState(false);
 
   // The outfit being edited, picked from the loaded items (so each has
   // every field the tiles show). Its first pair of shoes, if it's still in
@@ -203,23 +215,59 @@ export const useCreateMatch = ({ planDate = null, editing = null } = {}) => {
   // The picked pair of shoes' id, or null.
   const pickedShoeId = selectedShoes[0] ? String(selectedShoes[0]._id) : null;
 
-  // Editing: whether anything differs from what the outfit started with.
-  const changed =
+  // Editing: whether the items or shoes differ from what the outfit
+  // started with; `changed` counts the arrangement too.
+  const itemsChanged =
     !!startedWith &&
     (clothesKeyOf(selectedItems) !== startedWith.clothesKey ||
       pickedShoeId !== startedWith.shoeId);
+  const changed = itemsChanged || (!!startedWith && layoutChanged);
+
+  // [{ key, item, x, y, w }] from the Arrange canvas.
+  const arrange = (pieces) => {
+    setLayout(toSavedLayout(pieces));
+    setLayoutChanged(true);
+  };
+
+  // The arrangement to save for these clothes: only pieces still in the
+  // outfit (and the shoes, if a pair's picked) - null if none are left.
+  const layoutFor = (clothesIds) => {
+    const keys = new Set([...clothesIds.map(String), ...(pickedShoeId ? [FOOTWEAR_KEY] : [])]);
+    const pieces = (layout || []).filter((piece) => keys.has(piece.key));
+
+    return pieces.length ? pieces : null;
+  };
+
+  // Saves the arrangement on the outfit, if it was changed here. The
+  // outfit's new layout fields, to show it with.
+  const saveLayout = async (matchId, clothesIds) => {
+    if (!layoutChanged) return {};
+
+    const saved = await saveMatchLayout(matchId, layoutFor(clothesIds));
+
+    return { layout: saved.layout ?? null, userEdited: true };
+  };
 
   /* -------------------- Submit -------------------- */
 
   const saveEdit = async (clothesIds) => {
-    const edited = await editMatchItems(editing._id, {
-      clothesIds,
-      // Left out when the shoes didn't change.
-      footwearId: pickedShoeId === startedWith?.shoeId ? undefined : pickedShoeId,
-      today: cachedTodayWeatherParams(),
-    });
+    // Only the arrangement changed: the same outfit, arranged.
+    const edited = itemsChanged
+      ? await editMatchItems(editing._id, {
+          clothesIds,
+          // Left out when the shoes didn't change.
+          footwearId: pickedShoeId === startedWith?.shoeId ? undefined : pickedShoeId,
+          today: cachedTodayWeatherParams(),
+        })
+      : { match: editing, deletedId: null, today: null };
 
-    setResult({ ok: true, edited, shoe: selectedShoes[0] ?? null });
+    const layoutFields = await saveLayout(edited.match._id, clothesIds);
+
+    setResult({
+      ok: true,
+      edited: { ...edited, match: { ...edited.match, ...layoutFields } },
+      shoe: selectedShoes[0] ?? null,
+    });
   };
 
   // The id of the outfit made of these clothes: new, or the one the user
@@ -238,6 +286,8 @@ export const useCreateMatch = ({ planDate = null, editing = null } = {}) => {
 
   const savePlan = async (clothesIds) => {
     const matchId = await outfitIdFor(clothesIds);
+
+    await saveLayout(matchId, clothesIds);
     const { plannedWorn } = await planDay({
       date: planDate,
       matchId,
@@ -283,6 +333,8 @@ export const useCreateMatch = ({ planDate = null, editing = null } = {}) => {
 
       const saved = await createMatch(clothesIds, selectedShoes.map((shoe) => shoe._id));
 
+      if (saved?._id) await saveLayout(saved._id, clothesIds);
+
       // Built before: the server put the shoes on that outfit instead.
       setResult(
         saved?.shoesAdded
@@ -300,6 +352,8 @@ export const useCreateMatch = ({ planDate = null, editing = null } = {}) => {
       );
       setSelected(emptyByCategory());
       setSelectedShoes([]);
+      setLayout(null);
+      setLayoutChanged(false);
     } catch (err) {
       console.error("Submit failed:", err);
 
@@ -335,11 +389,16 @@ export const useCreateMatch = ({ planDate = null, editing = null } = {}) => {
     hasFootwear: footwear.length > 0,
     changed,
 
+    layout,
+    arrange,
+
     // Takes everything out of the outfit (the Plan tab, on picking
     // another day).
     clearSelection: () => {
       setSelected(emptyByCategory());
       setSelectedShoes([]);
+      setLayout(null);
+      setLayoutChanged(false);
     },
 
     submit,

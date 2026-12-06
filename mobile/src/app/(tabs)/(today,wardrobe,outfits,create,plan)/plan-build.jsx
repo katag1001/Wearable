@@ -1,8 +1,9 @@
 // Build your own, from the Plan tab (?date=YYYY-MM-DD) - works exactly as
-// Build outfit. Top milk panel: the back arrow, the title and the +, then
-// the day's date and weather. The rest is the outfit being built and the
-// pull-up panel of groups, Shoes (one pair), search and clothes
-// (components/plan/PlanBuilder). The + makes the outfit (or uses the one
+// Build outfit, with the same body. Top milk panel: the back arrow, the
+// title and the +, then the day's date and weather. The rest is the outfit
+// being built (arranged by hand) and the pull-up panel of groups, Shoes
+// (one pair), search and clothes (components/outfits/OutfitBuilder, shared
+// with Build outfit). The + makes the outfit (or uses the one
 // already built from these clothes), favourites it and plans it for the
 // day with the shoes, then goes back to the Plan tab, which plays the
 // bubbles. Going back with an outfit started asks first ("Leave without
@@ -16,10 +17,11 @@ import { useCreateMatch } from "@core/hooks/useCreateMatch.js";
 import { useDayWeather } from "@core/hooks/useDayWeather.js";
 import { getTodayDate } from "@core/utils/dates.js";
 
+import { space } from "../../../theme/soft";
 import { panelPage, SoftScreen } from "../../../components/soft";
 import { showDialog } from "../../../components/soft/Dialog";
 import { markOutfitsChanged } from "../../../components/outfits/outfitsChanged";
-import { PlanBuilder } from "../../../components/plan/PlanBuilder";
+import { OutfitBuilder } from "../../../components/outfits/OutfitBuilder";
 import { markPlanChanged } from "../../../components/plan/planChanged";
 import { PlanScreenTop } from "../../../components/plan/PlanScreenTop";
 import { useLocation } from "../../../platform/useLocation";
@@ -97,7 +99,7 @@ export default function PlanBuildScreen() {
       />
 
       <View style={styles.body}>
-        <PlanBuilder builder={builder} />
+        <OutfitBuilder builder={builder} outfitAreaStyle={styles.outfitArea} />
       </View>
     </SoftScreen>
   );
@@ -106,5 +108,8 @@ export default function PlanBuildScreen() {
 const styles = StyleSheet.create({
   body: {
     flex: 1,
+  },
+  outfitArea: {
+    paddingTop: space.sm,
   },
 });

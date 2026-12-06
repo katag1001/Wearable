@@ -19,6 +19,8 @@ import {
 import { InstrumentSerif_400Regular_Italic } from "@expo-google-fonts/instrument-serif";
 import { SplashScreen, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { StyleSheet } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { configureCore } from "@core/config.js";
 import { PagedCacheProvider } from "@core/cache/PagedCacheProvider.jsx";
@@ -26,7 +28,7 @@ import { PagedCacheProvider } from "@core/cache/PagedCacheProvider.jsx";
 import { SessionProvider, useSession } from "../auth/SessionProvider";
 import { DialogHost } from "../components/soft/Dialog";
 import { Button, EmptyState, Screen } from "../components/ui";
-import { API_URL } from "../platform/config";
+import { API_URL, DEV_PHOTO_API_URL } from "../platform/config";
 import { prepareGarmentCutout, registerCutoutNotice } from "../platform/garmentCutout";
 import { storage } from "../platform/storage";
 import { useStorageReady } from "../platform/useStorageReady";
@@ -36,6 +38,8 @@ SplashScreen.preventAutoHideAsync();
 // Before any screen uses core/. Storage is read only once it's loaded.
 configureCore({
   apiUrl: API_URL,
+  // Development only, when set (platform/config.js).
+  photoApiUrl: DEV_PHOTO_API_URL,
   storage,
 });
 
@@ -75,10 +79,14 @@ export default function RootLayout() {
     return null;
   }
 
+  // Gesture handler's root, round everything (the Arrange screen's canvas
+  // - components/outfits/ArrangeCanvas).
   return (
-    <SessionProvider>
-      <RootNavigator />
-    </SessionProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <SessionProvider>
+        <RootNavigator />
+      </SessionProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -133,3 +141,9 @@ function RootNavigator() {
     </PagedCacheProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+});

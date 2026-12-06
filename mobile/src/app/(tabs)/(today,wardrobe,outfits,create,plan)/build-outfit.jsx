@@ -1,46 +1,28 @@
-// Build an outfit by hand. Most of the page is the outfit being built,
-// laid out as it's worn (tops over bottoms, as on Today), straight on the
-// page; tap an item there to take it out. The + to save it is a plain
-// icon in the header, as Wardrobe's and Outfits' + are, across from the
-// back arrow and the title.
-// Underneath, on a panel like the top of a card that's popped up (drag it
-// down to see the outfit full screen - PullUpPanel; the outfit scales up
-// and down with it, without re-laying out, so nothing flashes): the
-// clothing group chips (Shirts, Tops, Jumpers & cardigans, ... - as in
-// the wardrobe; core/wardrobe/clothingGroups.js), a search, and that
-// group's clothes in one row that scrolls
-// sideways and loops round - tap to add or remove.
-// The Shoes chip (after the clothing ones) picks one pair for the outfit
-// (picking another swaps it), optional: shown with it, saved as the shoes
-// Today shows first with it, and on its card in Outfits. Building an
-// outfit that already exists just adds the shoes to it. (The Plan tab
-// builds for a day on its own screen - plan-build.jsx.)
+// Build an outfit by hand. The body - the outfit to arrange and the
+// pull-up panel of clothes - is components/outfits/OutfitBuilder, shared
+// with the Plan tab's Build your own (plan-build.jsx). This screen adds the
+// header: the back arrow, the title and a plain + icon to save it (as
+// Wardrobe's and Outfits' + are), and what saving does.
+// Shoes (one pair, optional) are saved as the shoes Today shows first with
+// it, and on its card in Outfits. Building an outfit that already exists
+// just adds the shoes to it.
 // ?edit=1 (the outfit screen's pencil): "Edit outfit" - the outfit handed
-// over (takeOutfitToEdit) starts picked, with its first pair of shoes, and
-// the header's + is a tick, faded until something's changed. Saving goes
-// back to the outfit screen, which switches to what the edit became, and
-// tells Today and the Outfits list; leaving with a change asks first.
+// over (takeOutfitToEdit) starts picked, with its first pair of shoes and
+// its own arrangement, and the header's + is a tick, faded until
+// something's changed (the arrangement included). Saving goes back to the
+// outfit screen, which switches to what the edit became, and tells Today
+// and the Outfits list; leaving with a change asks first.
 // Logic: useCreateMatch (shared with the web's Build Outfits page).
 
-import { useEffect, useRef, useState } from "react";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { useEffect, useState } from "react";
 import { router, Stack, useLocalSearchParams, usePreventRemove } from "expo-router";
-import { Animated, StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { SHOES_CATEGORY, useCreateMatch } from "@core/hooks/useCreateMatch.js";
-import { photoSource } from "@core/images/photoSource.js";
+import { useCreateMatch } from "@core/hooks/useCreateMatch.js";
 
 import { colors } from "../../../theme/tokens";
-import { iconSizes, ink, loaderSizes, radii, space } from "../../../theme/soft";
-import {
-  Button,
-  Chip,
-  ChipRow,
-  ImageTile,
-  TextField,
-} from "../../../components/ui";
-import { cardBox } from "../../../components/ui/cardBox";
+import { iconSizes, space } from "../../../theme/soft";
 import { markOutfitsChanged } from "../../../components/outfits/outfitsChanged";
 import {
   markOutfitEditResult,
@@ -48,24 +30,9 @@ import {
   markOutfitsRemoved,
   takeOutfitToEdit,
 } from "../../../components/outfits/outfitHandoff";
-import {
-  Atmosphere,
-  BubbleLoader,
-  IconButton,
-  LoopingRow,
-  PULL_UP_PEEK,
-  PullUpPanel,
-  useHeaderSpace,
-} from "../../../components/soft";
-import { OutfitImages } from "../../../components/today/OutfitImages";
-import {
-  useOutfitFollowsPanel,
-} from "../../../components/today/useOutfitFollowsPanel";
+import { OutfitBuilder } from "../../../components/outfits/OutfitBuilder";
+import { Atmosphere, BubbleLoader, IconButton, useHeaderSpace } from "../../../components/soft";
 import { showDialog } from "../../../components/soft/Dialog";
-
-// The clothes row's tiles.
-const TILE_SIZE = 96;
-const TILE_GAP = space.xs;
 
 // The header's save button: a plain +, faded until the outfit has an
 // item (editing: a tick, faded until something's changed too); the
@@ -90,7 +57,7 @@ const handBackEdit = (editingId, { edited, shoe }) => {
   markOutfitEditResult(match, shoe);
   if (deletedId) markOutfitsRemoved([deletedId]);
   if (today) markOutfitReplaced(today.fromId, match, today.onList);
-  // Only its shoes changed: the same outfit, with its new shoes.
+  // Only its shoes (or arrangement) changed: the same outfit, updated.
   if (!today && String(match._id) === String(editingId)) {
     markOutfitReplaced(editingId, match, true);
   }
@@ -106,24 +73,9 @@ export default function BuildOutfitScreen() {
   const [editSaved, setEditSaved] = useState(false);
   // The header is transparent: start below it.
   const headerSpace = useHeaderSpace();
-  // The clothes panel's position and height, for the outfit to follow.
-  const panelOffset = useRef(new Animated.Value(0)).current;
-  const [panelHeight, setPanelHeight] = useState(0);
 
-  const { result, selectedItems, selectedShoes } = builder;
-  // The shoe shown with the outfit: the first picked.
-  const shownShoe = selectedShoes[0] ?? null;
-
-  // The outfit as OutfitImages lays it out; each item keeps its category
-  // (which is its role) for removing it again.
-  const outfit = {
-    clothes: selectedItems.map(({ category, item }) => ({
-      ...item,
-      type: item.type || category,
-    })),
-  };
-  const categoryOf = (item) =>
-    selectedItems.find((selected) => selected.item._id === item._id)?.category;
+  const { result } = builder;
+  const empty = builder.selectedItems.length === 0;
 
   // Editing: the back arrow, Android's back button and swiping back ask
   // before letting a change go.
@@ -166,19 +118,6 @@ export default function BuildOutfitScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
 
-  const empty = selectedItems.length === 0;
-  // How much of the outfit's space the open clothes panel covers (the
-  // space is laid out to the panel's peek), so the hanger sits above it.
-  const hangerBottom = Math.max(0, panelHeight - PULL_UP_PEEK - space.sm);
-
-  // The outfit shrinks and moves up as the panel opens.
-  const follow = useOutfitFollowsPanel({
-    match: outfit,
-    footwear: shownShoe,
-    panelOffset,
-    panelHeight,
-  });
-
   return (
     <SafeAreaView
       style={[styles.screen, { paddingTop: headerSpace }]}
@@ -200,113 +139,7 @@ export default function BuildOutfitScreen() {
         }}
       />
 
-      {/* The outfit being built - most of the page. */}
-      <View style={[cardBox, styles.outfitArea]}>
-        <View style={styles.fill} onLayout={follow.onLayout}>
-          <Animated.View style={[styles.fill, follow.style]}>
-            <OutfitImages
-              match={outfit}
-              footwear={shownShoe}
-              fit
-              // The same copy as the clothes row below, so a picked item is
-              // usually already loaded; the bubble covers the rest.
-              imageSize={300}
-              showLoading
-              imageStyle={styles.photo}
-              onItemPress={(item) =>
-                builder.toggleItem(categoryOf(item) ?? SHOES_CATEGORY, item)
-              }
-              itemLabel={(item) => `Remove ${item.name || "item"}`}
-            />
-          </Animated.View>
-          {/* Nothing picked yet: a small hanger in the middle of the space
-              left above the open clothes panel. */}
-          {/* Once the panel's measured, so it never shows in the wrong spot
-              first (centred in the whole space) and jumps. */}
-          {empty && !shownShoe && panelHeight > 0 ? (
-            <View
-              style={[styles.emptyOutfit, { bottom: hangerBottom }]}
-              pointerEvents="none"
-            >
-              <MaterialCommunityIcons
-                name="hanger"
-                size={iconSizes.medium}
-                color={ink.muted}
-                accessibilityLabel="No items picked yet"
-              />
-            </View>
-          ) : null}
-        </View>
-      </View>
-
-      {/* Drag its top down to see the outfit full screen. */}
-      <PullUpPanel offset={panelOffset} onHeight={setPanelHeight}>
-        <View style={styles.picker}>
-          <View style={styles.controls}>
-            <ChipRow scroll>
-              {builder.groups.map((group) => (
-                <Chip
-                  key={group.key}
-                  label={group.label}
-                  selected={builder.category === group.key}
-                  onPress={() => builder.chooseCategory(group.key)}
-                />
-              ))}
-              {builder.hasFootwear ? (
-                <Chip
-                  label="Shoes"
-                  selected={builder.category === SHOES_CATEGORY}
-                  onPress={() => builder.chooseCategory(SHOES_CATEGORY)}
-                />
-              ) : null}
-            </ChipRow>
-
-            <TextField
-              placeholder={builder.category === SHOES_CATEGORY ? "Search shoes…" : "Search clothing…"}
-              value={builder.searchTerm}
-              onChangeText={builder.setSearchTerm}
-              autoCapitalize="none"
-            />
-          </View>
-
-          {builder.loading ? (
-            <BubbleLoader size={loaderSizes.medium} fill={false} style={styles.rowStatus} />
-          ) : builder.categoryItems.length === 0 ? (
-            // Just the button, a row of tiles tall, so the panel stays the
-            // same height with or without items.
-            <View style={styles.rowStatus}>
-              <Button
-                label="Add an item"
-                variant="secondary"
-                onPress={() => router.push("/item/add")}
-              />
-            </View>
-          ) : (
-            <LoopingRow
-              // Starts again on the first item when what's shown changes.
-              key={builder.category}
-              items={builder.categoryItems}
-              itemWidth={TILE_SIZE}
-              gap={TILE_GAP}
-              contentPadding={space.gutter}
-              keyExtractor={(item) => item._id}
-              renderItem={(item) => (
-                <ImageTile
-                  source={
-                    photoSource(item.imageKey, 300)
-                  }
-                  placeholder={item.name}
-                  label={item.name}
-                  selected={builder.isSelected(builder.category, item)}
-                  onPress={() => builder.toggleItem(builder.category, item)}
-                  resizeMode="contain"
-                  style={styles.tile}
-                />
-              )}
-            />
-          )}
-        </View>
-      </PullUpPanel>
+      <OutfitBuilder builder={builder} outfitAreaStyle={styles.outfitArea} />
     </SafeAreaView>
   );
 }
@@ -316,52 +149,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.pageBackground,
   },
-  // No box: the outfit sits straight on the page. It's always laid out
-  // to the panel's tucked-away top (just the peek below it).
-  fill: {
-    flex: 1,
-  },
+  // The outfit sits straight on the page, under the header.
   outfitArea: {
-    marginBottom: PULL_UP_PEEK + space.sm,
-    backgroundColor: "transparent",
-    boxShadow: "none",
-    paddingTop: space.md,
-    flex: 1,
-    marginHorizontal: space.gutter,
     marginTop: space.xs,
-  },
-  photo: {
-    backgroundColor: "transparent",
-  },
-  emptyOutfit: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    opacity: 0.6,
-  },
-  // Inside the pull-up panel (which draws the card itself).
-  picker: {
-    gap: space.sm,
-    paddingBottom: space.sm,
-  },
-  controls: {
-    gap: space.sm,
-    paddingHorizontal: space.gutter,
-  },
-  // The photos are trimmed to the item: pad them so they sit smaller in
-  // the tile, with room round them.
-  tile: {
-    width: TILE_SIZE,
-    padding: space.sm + 2,
-    borderRadius: radii.tile,
-  },
-  // Exactly a tile tall (loading, or nothing in the group).
-  rowStatus: {
-    height: TILE_SIZE,
-    alignItems: "center",
-    justifyContent: "center",
+    paddingTop: space.md,
   },
 });

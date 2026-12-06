@@ -63,6 +63,7 @@ const {
 const { deleteMatches } = require("../services/matchLifecycleService.js");
 const { markMismatch, forgetMismatches } = require("../services/mismatchService.js");
 const { isManualEdit } = require("../services/matchProtection.js");
+const { cleanLayout } = require("../services/outfitLayoutService.js");
 const { editOutfit } = require("../services/outfitEditService.js");
 const {
   isTemperatureFeel,
@@ -1114,6 +1115,42 @@ exports.giveTightsFeedback = async (req, res) => {
     }
 
     return res.json({ hiddenMatchIds: result.hiddenMatchIds });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+};
+
+// The outfit as arranged on the app's Arrange screen
+// (services/outfitLayoutService.js). Body: { layout } - the pieces, or
+// null to go back to the automatic rows. Saving marks the outfit
+// userEdited, so rematching leaves it alone. Returns { layout, userEdited }.
+exports.saveMatchLayout = async (req, res) => {
+  const userId = req.user?.userId;
+
+  if (!isValidId(req.params.id)) {
+    return res.status(404).json({ message: "Match not found" });
+  }
+
+  try {
+    const match = await Match.findOne({ _id: req.params.id, userId }).select("clothes userEdited");
+
+    if (!match) {
+      return res.status(404).json({ message: "Match not found" });
+    }
+
+    const { layout, error } = cleanLayout(req.body?.layout, match);
+
+    if (error) {
+      return res.status(400).json({ message: error });
+    }
+
+    const update = layout
+      ? { $set: { layout, userEdited: true } }
+      : { $unset: { layout: 1 }, $set: { userEdited: true } };
+
+    await Match.updateOne({ _id: match._id, userId }, update);
+
+    return res.json({ layout, userEdited: true });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
