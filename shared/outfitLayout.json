@@ -3,5 +3,8 @@
   "photoAspect": 1.3333,
   "footwearKey": "footwear",
   "minWidth": 0.12,
-  "maxWidth": 1
+  "maxWidth": 1,
+  "stickerPrefix": "sticker:",
+  "maxStickers": 20,
+  "decorationId": "^[a-z0-9-]{1,40}$"
 }

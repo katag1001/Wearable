@@ -17,6 +17,14 @@
 // clothes in one row that scrolls sideways and loops round - tap to add or
 // remove. One pair of shoes (picking another swaps it), optional.
 //
+// Above the chips, Clothes / Backgrounds / Stickers says what the row
+// below picks from (decorations.js), each with its own chips: a background
+// (Colour, Pattern) fills the outfit behind everything - one at a time,
+// tap it again to take it off; a sticker (Beauty, Food & drink, ...) is
+// added in the middle, on top, to arrange like the clothes - each once,
+// tap it again (or bin it) to take it off. Both are saved with the
+// arrangement.
+//
 // `outfitAreaStyle`: the outfit space's margins on that screen. Fills the
 // space it's given, and clips the outfit as it moves with the panel.
 
@@ -27,17 +35,38 @@ import { Animated, StyleSheet, View } from "react-native";
 
 import { SHOES_CATEGORY } from "@core/hooks/useCreateMatch.js";
 import { photoSource } from "@core/images/photoSource.js";
-import { CANVAS_ASPECT, FOOTWEAR_KEY, resolveLayout } from "@core/outfits/outfitLayout.js";
+import {
+  CANVAS_ASPECT,
+  FOOTWEAR_KEY,
+  newStickerPiece,
+  stickerIdOf,
+  stickerKey,
+} from "@core/outfits/outfitLayout.js";
 
 import { iconSizes, ink, loaderSizes, radii, space } from "../../theme/soft";
-import { Button, Chip, ChipRow, ImageTile, TextField } from "../ui";
+import { Button, Chip, ChipRow, ImageTile, SegmentedControl, TextField } from "../ui";
 import { BubbleLoader, LoopingRow, PULL_UP_PEEK, PullUpPanel } from "../soft";
 import { useOutfitFollowsPanel } from "../today/useOutfitFollowsPanel";
 import { ArrangeCanvas } from "./ArrangeCanvas";
+import { OutfitBackground } from "./OutfitBackground";
+import {
+  BACKGROUND_GROUPS,
+  STICKER_GROUPS,
+  backgroundById,
+  outfitPieces,
+} from "./decorations";
 
 // The clothes row's tiles.
 const TILE_SIZE = 96;
 const TILE_GAP = space.xs;
+
+// What the row picks from.
+const LAYERS = [
+  { key: "clothes", label: "Clothes" },
+  { key: "backgrounds", label: "Backgrounds" },
+  { key: "stickers", label: "Stickers" },
+];
+const DECORATION_GROUPS = { backgrounds: BACKGROUND_GROUPS, stickers: STICKER_GROUPS };
 
 export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   const { selectedItems, selectedShoes } = builder;
@@ -50,6 +79,14 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   // The outfit's space, once measured, and the piece selected on it.
   const [area, setArea] = useState(null);
   const [selectedKey, setSelectedKey] = useState(null);
+  // What the row picks from (LAYERS), each decoration layer's chip, and
+  // their search (the clothes have the builder's).
+  const [layer, setLayer] = useState("clothes");
+  const [decorationGroup, setDecorationGroup] = useState({
+    backgrounds: BACKGROUND_GROUPS[0].key,
+    stickers: STICKER_GROUPS[0].key,
+  });
+  const [decorationSearch, setDecorationSearch] = useState("");
 
   // The outfit as it's arranged (core/outfits/outfitLayout.js); each item
   // keeps its category (which is its role) for taking it out again.
@@ -62,11 +99,32 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   };
   const categoryOf = (item) =>
     selectedItems.find((selected) => selected.item._id === item._id)?.category;
-  const pieces = resolveLayout(outfit, shownShoe);
+  const pieces = outfitPieces(outfit, shownShoe);
+  const background = backgroundById(builder.background);
+
+  const hasSticker = (id) => pieces.some((piece) => piece.key === stickerKey(id));
+
+  // Tapped in the row: on in the middle, on top - or off again.
+  const toggleSticker = (sticker) => {
+    builder.arrange(
+      hasSticker(sticker.id)
+        ? pieces.filter((piece) => piece.key !== stickerKey(sticker.id))
+        : [...pieces, newStickerPiece(sticker.id, sticker)]
+    );
+  };
+
+  const toggleBackground = (item) =>
+    builder.chooseBackground(builder.background === item.id ? null : item.id);
 
   // Dropped in the bin: out of the outfit.
   const removePiece = (piece) => {
     setSelectedKey(null);
+
+    if (stickerIdOf(piece.key)) {
+      builder.arrange(pieces.filter((entry) => entry.key !== piece.key));
+      return;
+    }
+
     builder.toggleItem(
       piece.key === FOOTWEAR_KEY ? SHOES_CATEGORY : categoryOf(piece.item),
       piece.item
@@ -78,7 +136,23 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
     ? Math.floor(Math.min(area.width, area.height / CANVAS_ASPECT))
     : 0;
 
-  const empty = selectedItems.length === 0;
+  const empty = pieces.length === 0 && !background;
+
+  // A decoration layer's chips and the items under the chosen one.
+  const decorating = layer !== "clothes";
+  const decorationGroups = decorating ? DECORATION_GROUPS[layer] : [];
+  const searchFor = decorationSearch.trim().toLowerCase();
+  const decorationItems = decorating
+    ? (
+        decorationGroups.find((group) => group.key === decorationGroup[layer]) ??
+        decorationGroups[0]
+      ).items.filter((item) => item.label.toLowerCase().includes(searchFor))
+    : [];
+
+  const chooseLayer = (key) => {
+    setLayer(key);
+    setDecorationSearch("");
+  };
   // How much of the outfit's space the open clothes panel covers (the
   // space is laid out to the panel's peek), so the hanger sits above it.
   const hangerBottom = Math.max(0, panelHeight - PULL_UP_PEEK - space.sm);
@@ -104,7 +178,9 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
           }}
         >
           <Animated.View style={[styles.fill, styles.centred, follow.style]}>
-            {canvasWidth > 0 && pieces.length > 0 ? (
+            {/* The background fills the outfit's whole space, behind it. */}
+            <OutfitBackground background={background} />
+            {canvasWidth > 0 && !empty ? (
               <ArrangeCanvas
                 pieces={pieces}
                 width={canvasWidth}
@@ -121,7 +197,7 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
           {/* Nothing picked yet: a small hanger in the middle of the space
               left above the open clothes panel - once the panel's measured,
               so it never shows in the wrong spot first and jumps. */}
-          {empty && !shownShoe && panelHeight > 0 ? (
+          {empty && panelHeight > 0 ? (
             <View style={[styles.emptyOutfit, { bottom: hangerBottom }]} pointerEvents="none">
               <MaterialCommunityIcons
                 name="hanger"
@@ -138,33 +214,94 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
       <PullUpPanel offset={panelOffset} onHeight={setPanelHeight}>
         <View style={styles.picker}>
           <View style={styles.controls}>
-            <ChipRow scroll>
-              {builder.groups.map((group) => (
-                <Chip
-                  key={group.key}
-                  label={group.label}
-                  selected={builder.category === group.key}
-                  onPress={() => builder.chooseCategory(group.key)}
-                />
-              ))}
-              {builder.hasFootwear ? (
-                <Chip
-                  label="Shoes"
-                  selected={builder.category === SHOES_CATEGORY}
-                  onPress={() => builder.chooseCategory(SHOES_CATEGORY)}
-                />
-              ) : null}
-            </ChipRow>
+            <SegmentedControl options={LAYERS} value={layer} onChange={chooseLayer} />
 
-            <TextField
-              placeholder={builder.category === SHOES_CATEGORY ? "Search shoes…" : "Search clothing…"}
-              value={builder.searchTerm}
-              onChangeText={builder.setSearchTerm}
-              autoCapitalize="none"
-            />
+            {decorating ? (
+              <ChipRow scroll>
+                {decorationGroups.map((group) => (
+                  <Chip
+                    key={group.key}
+                    label={group.label}
+                    selected={decorationGroup[layer] === group.key}
+                    onPress={() => setDecorationGroup((prev) => ({ ...prev, [layer]: group.key }))}
+                  />
+                ))}
+              </ChipRow>
+            ) : (
+              <ChipRow scroll>
+                {builder.groups.map((group) => (
+                  <Chip
+                    key={group.key}
+                    label={group.label}
+                    selected={builder.category === group.key}
+                    onPress={() => builder.chooseCategory(group.key)}
+                  />
+                ))}
+                {builder.hasFootwear ? (
+                  <Chip
+                    label="Shoes"
+                    selected={builder.category === SHOES_CATEGORY}
+                    onPress={() => builder.chooseCategory(SHOES_CATEGORY)}
+                  />
+                ) : null}
+              </ChipRow>
+            )}
+
+            {decorating ? (
+              <TextField
+                placeholder={layer === "stickers" ? "Search stickers…" : "Search backgrounds…"}
+                value={decorationSearch}
+                onChangeText={setDecorationSearch}
+                autoCapitalize="none"
+              />
+            ) : (
+              <TextField
+                placeholder={builder.category === SHOES_CATEGORY ? "Search shoes…" : "Search clothing…"}
+                value={builder.searchTerm}
+                onChangeText={builder.setSearchTerm}
+                autoCapitalize="none"
+              />
+            )}
           </View>
 
-          {builder.loading ? (
+          {decorating ? (
+            decorationItems.length === 0 ? (
+              // Nothing matches the search: the row's space, empty.
+              <View style={styles.rowStatus} />
+            ) : (
+              <LoopingRow
+                key={layer + "-" + decorationGroup[layer]}
+                items={decorationItems}
+                itemWidth={TILE_SIZE}
+                gap={TILE_GAP}
+                contentPadding={space.gutter}
+                keyExtractor={(item) => item.id}
+                renderItem={(item) =>
+                  layer === "stickers" ? (
+                    <ImageTile
+                      source={item.source}
+                      label={item.label}
+                      selected={hasSticker(item.id)}
+                      onPress={() => toggleSticker(item)}
+                      resizeMode="contain"
+                      style={styles.tile}
+                    />
+                  ) : (
+                    <ImageTile
+                      source={item.source}
+                      label={item.label}
+                      selected={builder.background === item.id}
+                      onPress={() => toggleBackground(item)}
+                      style={[
+                        styles.backgroundTile,
+                        item.colour ? { backgroundColor: item.colour } : null,
+                      ]}
+                    />
+                  )
+                }
+              />
+            )
+          ) : builder.loading ? (
             <BubbleLoader size={loaderSizes.medium} fill={false} style={styles.rowStatus} />
           ) : builder.categoryItems.length === 0 ? (
             // Just the button, a row of tiles tall, so the panel stays the
@@ -246,6 +383,11 @@ const styles = StyleSheet.create({
   tile: {
     width: TILE_SIZE,
     padding: space.sm + 2,
+    borderRadius: radii.tile,
+  },
+  // A background fills its tile.
+  backgroundTile: {
+    width: TILE_SIZE,
     borderRadius: radii.tile,
   },
   // Exactly a tile tall (loading, or nothing in the group).

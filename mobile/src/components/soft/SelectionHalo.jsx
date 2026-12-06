@@ -17,7 +17,7 @@ export const SelectionHalo = ({ radius }) => (
 
 const styles = StyleSheet.create({
   ring: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderWidth: WIDTH,
     borderColor: selection.ring,
   },

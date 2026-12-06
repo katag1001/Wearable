@@ -49,10 +49,11 @@ export const editMatchItems = async (matchId, { clothesIds, footwearId, today = 
 };
 
 // The outfit as arranged on the Arrange screen (core/outfits/outfitLayout.js
-// toSavedLayout), or null to go back to the automatic rows. Resolves
-// { layout, userEdited }.
-export const saveMatchLayout = async (matchId, layout) => {
-  const response = await api.put(`/match/${matchId}/layout`, { layout });
+// toSavedLayout), or null to go back to the automatic rows; and its
+// background's id (null: none; left out: unchanged). Resolves { layout,
+// background, userEdited }.
+export const saveMatchLayout = async (matchId, layout, background) => {
+  const response = await api.put(`/match/${matchId}/layout`, { layout, background });
 
   return response.data;
 };

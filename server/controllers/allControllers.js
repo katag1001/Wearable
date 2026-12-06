@@ -63,7 +63,7 @@ const {
 const { deleteMatches } = require("../services/matchLifecycleService.js");
 const { markMismatch, forgetMismatches } = require("../services/mismatchService.js");
 const { isManualEdit } = require("../services/matchProtection.js");
-const { cleanLayout } = require("../services/outfitLayoutService.js");
+const { cleanLayout, cleanBackground } = require("../services/outfitLayoutService.js");
 const { editOutfit } = require("../services/outfitEditService.js");
 const {
   isTemperatureFeel,
@@ -1121,9 +1121,11 @@ exports.giveTightsFeedback = async (req, res) => {
 };
 
 // The outfit as arranged on the app's Arrange screen
-// (services/outfitLayoutService.js). Body: { layout } - the pieces, or
-// null to go back to the automatic rows. Saving marks the outfit
-// userEdited, so rematching leaves it alone. Returns { layout, userEdited }.
+// (services/outfitLayoutService.js). Body: { layout, background } - the
+// pieces, or null to go back to the automatic rows; the background's id,
+// null to take it off, or left out to keep it. Saving marks the outfit
+// userEdited, so rematching leaves it alone. Returns { layout, background,
+// userEdited }.
 exports.saveMatchLayout = async (req, res) => {
   const userId = req.user?.userId;
 
@@ -1132,25 +1134,40 @@ exports.saveMatchLayout = async (req, res) => {
   }
 
   try {
-    const match = await Match.findOne({ _id: req.params.id, userId }).select("clothes userEdited");
+    const match = await Match.findOne({ _id: req.params.id, userId }).select(
+      "clothes userEdited background"
+    );
 
     if (!match) {
       return res.status(404).json({ message: "Match not found" });
     }
 
     const { layout, error } = cleanLayout(req.body?.layout, match);
+    const { background, error: backgroundError } = cleanBackground(req.body?.background);
 
-    if (error) {
-      return res.status(400).json({ message: error });
+    if (error || backgroundError) {
+      return res.status(400).json({ message: error || backgroundError });
     }
 
-    const update = layout
-      ? { $set: { layout, userEdited: true } }
-      : { $unset: { layout: 1 }, $set: { userEdited: true } };
+    const set = { userEdited: true };
+    const unset = {};
 
-    await Match.updateOne({ _id: match._id, userId }, update);
+    if (layout) set.layout = layout;
+    else unset.layout = 1;
 
-    return res.json({ layout, userEdited: true });
+    if (background) set.background = background;
+    else if (background === null) unset.background = 1;
+
+    await Match.updateOne(
+      { _id: match._id, userId },
+      { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) }
+    );
+
+    return res.json({
+      layout,
+      background: background === undefined ? match.background ?? null : background,
+      userEdited: true,
+    });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }

@@ -5,8 +5,10 @@
 // from the outfit's saved arrangement, or the automatic rows.
 // The header's tick saves it (PUT /match/:id/layout - which marks the
 // outfit as changed by hand, so rematching leaves it alone); "Back to
-// rows" undoes the arrangement. Saved, it shows that way everywhere the
-// outfit does (OutfitImages). Leaving with a change asks first.
+// rows" undoes the arrangement (stickers too). Saved, it shows that way
+// everywhere the outfit does (OutfitImages). Its stickers and background
+// show and its stickers move like the clothes; they're added and taken off
+// in the outfit builder. Leaving with a change asks first.
 
 import { useEffect, useState } from "react";
 import { router, Stack, usePreventRemove } from "expo-router";
@@ -19,7 +21,6 @@ import {
   CANVAS_ASPECT,
   defaultLayout,
   hasLayout,
-  resolveLayout,
   toSavedLayout,
 } from "@core/outfits/outfitLayout.js";
 
@@ -29,6 +30,8 @@ import { Atmosphere, BubbleLoader, IconButton, useHeaderSpace } from "../../../c
 import { Button, Message } from "../../../components/ui";
 import { showDialog } from "../../../components/soft/Dialog";
 import { ArrangeCanvas } from "../../../components/outfits/ArrangeCanvas";
+import { OutfitBackground } from "../../../components/outfits/OutfitBackground";
+import { backgroundById, outfitPieces } from "../../../components/outfits/decorations";
 import {
   markOutfitEdited,
   markOutfitEditResult,
@@ -49,7 +52,7 @@ export default function ArrangeOutfitScreen() {
   const match = handedOver?.match ?? null;
   const footwear = handedOver?.footwear ?? null;
 
-  const [pieces, setPieces] = useState(() => (match ? resolveLayout(match, footwear) : []));
+  const [pieces, setPieces] = useState(() => (match ? outfitPieces(match, footwear) : []));
   // "Back to rows" pressed, with nothing moved since: saving clears it.
   const [toRows, setToRows] = useState(false);
   const [changed, setChanged] = useState(false);
@@ -154,6 +157,8 @@ export default function ArrangeOutfitScreen() {
         style={styles.canvasSpace}
         onLayout={(event) => setArea(event.nativeEvent.layout)}
       >
+        {/* The background fills the outfit's whole space, behind it. */}
+        <OutfitBackground background={backgroundById(match.background)} />
         {canvasWidth > 0 ? (
           <ArrangeCanvas
             pieces={pieces}

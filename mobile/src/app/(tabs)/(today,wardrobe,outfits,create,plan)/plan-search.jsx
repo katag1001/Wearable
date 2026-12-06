@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.pageBackground,
   },
   saving: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 10,
     elevation: 10,
   },

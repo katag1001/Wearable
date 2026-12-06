@@ -15,7 +15,9 @@
 // An outfit arranged by hand (Match.layout - the Arrange screen) is drawn
 // as arranged instead: its pieces placed on a canvas of a fixed shape
 // (CANVAS_ASPECT), cut-outs with no tile, the shoes shown with it where
-// the arrangement put shoes.
+// the arrangement put shoes - with its stickers and background
+// (components/outfits/decorations.js). An outfit with only a background
+// is drawn that way too, its pieces where the rows put them.
 //
 // The photos get exact pixel sizes from the measured row width: a
 // percentage width + aspectRatio inside a wrapping row in a scroll view
@@ -30,14 +32,16 @@ import { photoSource } from "@core/images/photoSource.js";
 import {
   CANVAS_ASPECT,
   PHOTO_ASPECT as LAYOUT_PHOTO_ASPECT,
-  hasLayout,
-  resolveLayout,
+  isArranged,
+  stickerIdOf,
 } from "@core/outfits/outfitLayout.js";
 
 import { colors } from "../../theme/tokens";
 import { loaderSizes, radii, space } from "../../theme/soft";
 import { BubbleLoader } from "../soft/BubbleLoader";
 import { PressableScale } from "../soft/PressableScale";
+import { OutfitBackground } from "../outfits/OutfitBackground";
+import { backgroundById, outfitPieces } from "../outfits/decorations";
 
 const PHOTO_ASPECT = 4 / 3; // height / width
 const PHOTO_SCALE = 0.95;
@@ -124,25 +128,26 @@ const canvasWidthFor = (width, height, fit) =>
 // The photo width for an outfit fitted into width x height (fit mode) - for
 // an arranged outfit, its canvas's width. Only ever compared with itself.
 export const outfitImagesFitWidth = (match, width, height, footwear) =>
-  hasLayout(match)
+  isArranged(match)
     ? canvasWidthFor(width, height, true)
     : layOut({ match, footwear, width, height, fit: true }).photoWidth;
 
 // How tall an outfit's photos are at `width` (not fit mode).
 export const outfitImagesHeight = (match, width, footwear) =>
-  hasLayout(match)
+  isArranged(match)
     ? Math.floor(width) * CANVAS_ASPECT
     : layOut({ match, footwear, width }).contentHeight;
 
 // An outfit arranged by hand (Match.layout, core/outfits/outfitLayout.js):
 // its pieces where the user put them on the canvas, back to front, as
-// cut-outs with no tile behind them so they can overlap.
+// cut-outs with no tile behind them so they can overlap. Stickers are
+// never tappable.
 const ArrangedImages = ({ match, footwear, canvasWidth, imageSize, onItemPress, itemLabel, showLoading }) => {
   const canvasHeight = canvasWidth * CANVAS_ASPECT;
 
   return (
     <View style={[styles.canvas, { width: canvasWidth, height: canvasHeight }]}>
-      {resolveLayout(match, footwear).map((piece) => {
+      {outfitPieces(match, footwear).map((piece) => {
         const width = piece.w * canvasWidth;
         const height = width * LAYOUT_PHOTO_ASPECT;
         const place = {
@@ -152,14 +157,14 @@ const ArrangedImages = ({ match, footwear, canvasWidth, imageSize, onItemPress, 
         };
         const photo = (
           <Photo
-            source={photoSource(piece.item.imageKey, imageSize)}
+            source={piece.item.source ?? photoSource(piece.item.imageKey, imageSize)}
             style={{ width, height }}
             label={piece.item.name}
             showLoading={showLoading}
           />
         );
 
-        return onItemPress ? (
+        return onItemPress && !stickerIdOf(piece.key) ? (
           <PressableScale
             key={piece.key}
             style={place}
@@ -192,7 +197,7 @@ export const OutfitImages = ({
 }) => {
   const [size, setSize] = useState({ width: 0, height: 0 });
 
-  const arranged = hasLayout(match);
+  const arranged = isArranged(match);
   const canvasWidth = arranged
     ? fixedWidth != null
       ? Math.floor(fixedWidth)
@@ -223,6 +228,8 @@ export const OutfitImages = ({
             }
       }
     >
+      {/* The background fills the whole space the outfit's given. */}
+      {arranged ? <OutfitBackground background={backgroundById(match.background)} /> : null}
       {arranged && canvasWidth > 0 ? (
         <ArrangedImages
           match={match}

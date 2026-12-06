@@ -131,8 +131,10 @@ userEdited: { type: Boolean, default: false },
 // The outfit as the user arranged it on the Arrange screen: each piece's
 // centre and width on the outfit's canvas, the last piece in front
 // (services/outfitLayoutService.js, shared/outfitLayout.json). `key` is a
-// clothing item's id, or "footwear" for whichever shoes are shown with it.
-// Unset: laid out automatically in rows. Saving one marks it userEdited.
+// clothing item's id, "footwear" for whichever shoes are shown with it, or
+// "sticker:<id>" for one of the app's stickers (the pictures live in the
+// app; only the id is saved). Unset: laid out automatically in rows.
+// Saving one marks it userEdited.
 layout: {
   type: [
     {
@@ -145,6 +147,11 @@ layout: {
   ],
   default: undefined,
 },
+
+// The background behind the arranged outfit: the id of one of the app's
+// backgrounds (a plain colour or a pattern - they live in the app, not
+// here). Unset: none.
+background: { type: String, default: undefined },
 
 // Scrolling past an outfit on the Today page rejects it, at most once a day
 // (server/services/matchRejectionService.js).

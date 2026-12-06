@@ -6,7 +6,9 @@
 // piece is { key, x, y, w } - its centre as a share of the canvas's width
 // and height, its width as a share of the canvas's width (each photo is
 // PHOTO_ASPECT times as tall as wide). The last piece is in front. `key` is
-// a clothing item's id, or FOOTWEAR_KEY for whichever shoes are shown.
+// a clothing item's id, FOOTWEAR_KEY for whichever shoes are shown, or a
+// sticker's key (stickerKey - the app's own pictures; only the id is
+// saved). An outfit can also have a background (Match.background - an id).
 //
 // Pure - shared by the phone's Arrange screen and every outfit picture
 // (OutfitImages).
@@ -19,6 +21,9 @@ export const PHOTO_ASPECT = layoutSpec.photoAspect;
 export const FOOTWEAR_KEY = layoutSpec.footwearKey;
 export const MIN_PIECE_WIDTH = layoutSpec.minWidth;
 export const MAX_PIECE_WIDTH = layoutSpec.maxWidth;
+export const STICKER_PREFIX = layoutSpec.stickerPrefix;
+// A sticker's size and spot when it's first added: in the middle.
+const NEW_STICKER = { x: 0.5, y: 0.5, w: 0.3 };
 
 const GAP = 0.02;
 
@@ -28,6 +33,19 @@ const keyOf = (item, isShoe) => (isShoe ? FOOTWEAR_KEY : String(item._id));
 
 // Whether the outfit has been arranged by hand.
 export const hasLayout = (match) => Array.isArray(match?.layout) && match.layout.length > 0;
+
+// Whether the outfit is drawn on its canvas: arranged, or with a
+// background.
+export const isArranged = (match) => hasLayout(match) || !!match?.background;
+
+export const stickerKey = (id) => `${STICKER_PREFIX}${id}`;
+
+// A sticker piece's id, or null for any other piece.
+export const stickerIdOf = (key) =>
+  typeof key === "string" && key.startsWith(STICKER_PREFIX) ? key.slice(STICKER_PREFIX.length) : null;
+
+// A sticker just added: in the middle, on top. `sticker`: what to draw.
+export const newStickerPiece = (id, sticker) => ({ key: stickerKey(id), item: sticker, ...NEW_STICKER });
 
 // The automatic layout, as positions: the rows Today shows (upper: outer
 // and tops; lower: one-pieces and bottoms, with the shoes), two to a line,
@@ -81,8 +99,10 @@ export const defaultLayout = (clothes, shoe = null) => {
 // The pieces to draw, back to front: the saved layout's pieces that are
 // still in the outfit, in its order, then any piece it doesn't have (an
 // item swapped in since, or shoes when none were arranged) where the
-// automatic layout puts it. [{ key, item, x, y, w }].
-export const resolveLayout = (match, shoe = null) => {
+// automatic layout puts it. [{ key, item, x, y, w }]. `stickerOf(id)`: a
+// sticker's picture (the app's), or null - a sticker it doesn't know
+// isn't drawn.
+export const resolveLayout = (match, shoe = null, stickerOf = () => null) => {
   const clothes = (match?.clothes || []).filter((item) => item?.imageKey);
   const automatic = defaultLayout(clothes, shoe?.imageKey ? shoe : null);
 
@@ -90,8 +110,13 @@ export const resolveLayout = (match, shoe = null) => {
 
   const byKey = new Map(automatic.map((piece) => [piece.key, piece]));
   const saved = match.layout
-    .filter((piece) => byKey.has(piece.key))
-    .map((piece) => ({ ...byKey.get(piece.key), x: piece.x, y: piece.y, w: piece.w }));
+    .map((piece) => {
+      const stickerId = stickerIdOf(piece.key);
+      const base = stickerId ? { key: piece.key, item: stickerOf(stickerId) } : byKey.get(piece.key);
+
+      return base?.item ? { ...base, x: piece.x, y: piece.y, w: piece.w } : null;
+    })
+    .filter(Boolean);
   const savedKeys = new Set(saved.map((piece) => piece.key));
 
   return [...saved, ...automatic.filter((piece) => !savedKeys.has(piece.key))];

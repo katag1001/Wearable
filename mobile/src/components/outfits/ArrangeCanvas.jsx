@@ -22,6 +22,10 @@
 // (its height follows from CANVAS_ASPECT). `selectedKey` / `onSelect(key
 // | null)`, `onChange(pieces)` (moves, resizes and the new layering),
 // `onRemove(piece)`. `imageSize`: the stored photo size to show.
+// A piece's item is a clothing item (its photo by `imageKey`) or a sticker
+// (its picture as `source` - decorations.js). The outfit's background
+// isn't drawn here: it fills the whole space the outfit has, so the screen
+// draws it behind the canvas (OutfitBackground).
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -71,7 +75,10 @@ const samePlace = (a, b) =>
 const Piece = memo(function Piece({ pieceKey, item, canvasWidth, positions, active, lifted, imageSize }) {
   const baseWidth = canvasWidth * MAX_PIECE_WIDTH;
   const baseHeight = baseWidth * PHOTO_ASPECT;
-  const source = useMemo(() => photoSource(item.imageKey, imageSize), [item.imageKey, imageSize]);
+  const source = useMemo(
+    () => item.source ?? photoSource(item.imageKey, imageSize),
+    [item.source, item.imageKey, imageSize]
+  );
 
   const style = useAnimatedStyle(() => {
     const place = positions.value[pieceKey];

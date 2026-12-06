@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   },
   // Over everything, so nothing's changed while it saves.
   saving: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.pageBackground,
     opacity: 0.9,
   },
