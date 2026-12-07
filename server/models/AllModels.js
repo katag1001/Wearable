@@ -128,7 +128,7 @@ favourite: { type: Boolean, default: false },
 // rematching (services/matchProtection.js).
 userEdited: { type: Boolean, default: false },
 
-// The outfit as the user arranged it on the Arrange screen: each piece's
+// The outfit as the user arranged it in the outfit builder: each piece's
 // centre and width on the outfit's canvas, the last piece in front
 // (services/outfitLayoutService.js, shared/outfitLayout.json). `key` is a
 // clothing item's id, "footwear" for whichever shoes are shown with it, or

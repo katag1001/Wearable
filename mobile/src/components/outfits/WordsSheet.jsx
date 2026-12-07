@@ -47,7 +47,7 @@ export const WordsSheet = ({ words, editing = false, onClose, onDone }) => {
   return (
     <Sheet
       visible={Boolean(words)}
-      title={editing ? "Change your words" : "Add words"}
+      title={editing ? "Change your text" : "Add text"}
       onClose={onClose}
       footer={
         <Button
@@ -61,7 +61,7 @@ export const WordsSheet = ({ words, editing = false, onClose, onDone }) => {
         <View style={styles.body}>
           <View style={styles.preview}>
             <Text style={wordTextStyle(current, PREVIEW_SIZE)} numberOfLines={MAX_TEXT_LINES}>
-              {ready ? text : "Your words"}
+              {ready ? text : "Your text"}
             </Text>
           </View>
 

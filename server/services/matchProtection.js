@@ -2,7 +2,7 @@
 //
 // Outfits the user has interacted with: favourited, rated, built
 // themselves, worn, changed by hand (userEdited - which includes arranging
-// it on the Arrange screen, outfitLayoutService.js) or planned for a day on
+// it in the outfit builder, outfitLayoutService.js) or planned for a day on
 // the Plan tab (plannedFor). The app's automatic clean-ups and
 // rematching (matchRefreshService) never delete or re-score these - they
 // may only refresh the labels copied from the items (colours, seasons,

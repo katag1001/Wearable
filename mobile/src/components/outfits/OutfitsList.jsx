@@ -94,10 +94,6 @@ export const OutfitsList = ({
         handOverOutfit(match);
         router.push("/outfit");
       }}
-      onMismatch={() => {
-        handOverOutfit(match);
-        router.push({ pathname: "/outfit", params: { mismatch: "1" } });
-      }}
       // Picking: no selecting several.
       onToggleSelect={picking ? () => {} : toggleSelected}
       onFavouriteToggle={outfits.onFavouriteToggle}

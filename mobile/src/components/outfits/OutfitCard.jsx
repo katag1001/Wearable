@@ -1,9 +1,7 @@
 // One outfit in the list, for the two-column grid: its items laid out the
 // way they're worn (tops over bottoms, as on Today) in a card (ui/cardBox),
-// with a heart to favourite it and,
-// under it, the broken heart to mark two of its items as a mismatch
-// (onMismatch opens the outfit screen's picker). The
-// temperature, seasons and tags are on the outfit screen. Tap to open the
+// with a heart to favourite it. The broken heart (mismatch), temperature,
+// seasons and tags are on the outfit screen. Tap to open the
 // outfit screen; long-press to select (then taps select too). Card
 // actions: useMatchCard (shared with the web).
 //
@@ -42,7 +40,6 @@ export const OutfitCard = ({
   selected,
   selectMode,
   onEdit,
-  onMismatch,
   onToggleSelect,
   onFavouriteToggle,
   onChanged,
@@ -68,11 +65,10 @@ export const OutfitCard = ({
         imageStyle={styles.photo}
       />
 
-      {/* The heart, with the broken heart straight underneath. */}
+      {/* Just the heart - the broken heart is on the outfit screen. */}
       <OutfitHearts
         favourite={match.favourite}
         onFavourite={card.toggleFavourite}
-        onMismatch={onMismatch}
         size="small"
         style={cardHeart}
       />

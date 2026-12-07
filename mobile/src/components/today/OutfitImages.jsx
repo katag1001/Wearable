@@ -12,7 +12,7 @@
 // item tappable, with `itemLabel(item)` as its accessibility label.
 // `showLoading`: a small breathing bubble on each photo until it loads.
 //
-// An outfit arranged by hand (Match.layout - the Arrange screen) is drawn
+// An outfit arranged by hand (Match.layout - the outfit builder) is drawn
 // as arranged instead: its pieces placed on a canvas of a fixed shape
 // (CANVAS_ASPECT), cut-outs with no tile, the shoes shown with it where
 // the arrangement put shoes - with its stickers and background

@@ -1,6 +1,6 @@
 // server/services/outfitLayoutService.js
 //
-// An outfit arranged by hand (the app's Arrange screen and outfit
+// An outfit arranged by hand (the app's outfit
 // builder): where each piece sits on the outfit's canvas, how big it is,
 // and which is in front - plus the stickers, words and background added
 // to it. Pure - no DB access. The numbers are shared with the app

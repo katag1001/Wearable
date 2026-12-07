@@ -18,12 +18,9 @@
 // stay on Today's own buttons (they wear the shoes too), so only Save
 // shows here. Logic: useMatchCard (shared with the web's expanded card).
 //
-// The arrange icon under the pencil moves, resizes and layers its pieces
-// by hand (arrange-outfit.jsx); coming back, it switches to the saved
-// arrangement the same way.
-//
 // The pencil under the broken heart edits its items and shoes on Build
-// outfit (?edit=1), which starts with them picked. Coming back from a
+// outfit (?edit=1), which starts with them picked - and arranges it by
+// hand (move, resize, layer; backgrounds, stickers, text). Coming back from a
 // saved edit, the screen switches to the outfit the edit became
 // (server/services/outfitEditService.js - it can be another outfit).
 
@@ -53,7 +50,6 @@ import {
   useAutoSaveOutfit,
 } from "../../../components/outfits/useAutoSaveOutfit";
 import {
-  handOverOutfitToArrange,
   handOverOutfitToEdit,
   markOutfitEdited,
   markOutfitsRemoved,
@@ -241,12 +237,6 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
     router.push({ pathname: "/build-outfit", params: { edit: "1" } });
   };
 
-  // Arranging it by hand, with the shoes on show.
-  const arrange = () => {
-    handOverOutfitToArrange(match, handedOver.footwear ?? null);
-    router.push("/arrange-outfit");
-  };
-
   const confirmDelete = () =>
     showDialog("Delete outfit", "Are you sure you want to delete this outfit?", [
       { text: "Cancel", style: "cancel" },
@@ -293,7 +283,6 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
             onFavourite={card.toggleFavourite}
             onMismatch={() => setMismatching(true)}
             onEdit={editItems}
-            onArrange={arrange}
             style={styles.cornerIcons}
           />
         </View>

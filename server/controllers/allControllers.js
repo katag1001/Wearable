@@ -1120,7 +1120,7 @@ exports.giveTightsFeedback = async (req, res) => {
   }
 };
 
-// The outfit as arranged on the app's Arrange screen
+// The outfit as arranged in the app's outfit builder
 // (services/outfitLayoutService.js). Body: { layout, background } - the
 // pieces, or null to go back to the automatic rows; the background's id,
 // null to take it off, or left out to keep it. Saving marks the outfit

@@ -1,5 +1,10 @@
 # Phone cut-out: plan
 
+> **Live (2026-12-07):** this is on `main` and in the app; the `phone-cutout`
+> branch is gone. It's also used for users' own stickers
+> (`mobile/src/platform/myDecorations.js`). The "Backing it up" and
+> "Deploying it later" steps below are history.
+>
 > **Superseded in part (2026-11-18):** Cloudinary is gone. The backup is now
 > Cloudflare (`context/cloudflare-migration-plan.md`), always on, with a
 > test-only notice; the strict build (`preview-strict`,

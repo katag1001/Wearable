@@ -51,7 +51,7 @@ export const BACKGROUND_GROUPS = [
       { id: "zebra", label: "Zebra", source: require("../../../assets/decorations/backgrounds/zebra.jpg") },
     ],
   },
-  { key: MY_GROUP, label: "Mine", items: [] },
+  { key: MY_GROUP, label: "Custom", items: [] },
 ];
 
 export const STICKER_GROUPS = [
@@ -85,7 +85,7 @@ export const STICKER_GROUPS = [
       { id: "notepad", label: "Notepad", source: require("../../../assets/decorations/stickers/notepad.png") },
     ],
   },
-  { key: MY_GROUP, label: "Mine", items: [] },
+  { key: MY_GROUP, label: "Custom", items: [] },
 ];
 
 // id -> the item, with `name` (the label - pieces are labelled by name, as

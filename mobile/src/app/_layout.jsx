@@ -82,7 +82,7 @@ export default function RootLayout() {
     return null;
   }
 
-  // Gesture handler's root, round everything (the Arrange screen's canvas
+  // Gesture handler's root, round everything (the outfit builder's canvas
   // - components/outfits/ArrangeCanvas).
   return (
     <GestureHandlerRootView style={styles.root}>

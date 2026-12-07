@@ -1,5 +1,6 @@
 // An outfit's pieces (and shoes) as cut-out photos on a canvas, to move,
-// resize and layer by hand - the Arrange screen and Build / Edit outfit.
+// resize and layer by hand - Build / Edit outfit and the Plan tab's build
+// (OutfitBuilder).
 //  - Touching a piece selects it and brings it to the front.
 //  - Drag a piece to move it (the top-most piece under the finger).
 //  - Pinch - anywhere on the canvas - to resize the selected piece (or

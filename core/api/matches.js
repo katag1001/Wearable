@@ -48,7 +48,7 @@ export const editMatchItems = async (matchId, { clothesIds, footwearId, today = 
   return response.data;
 };
 
-// The outfit as arranged on the Arrange screen (core/outfits/outfitLayout.js
+// The outfit as arranged in the outfit builder (core/outfits/outfitLayout.js
 // toSavedLayout), or null to go back to the automatic rows; and its
 // background's id (null: none; left out: unchanged). Resolves { layout,
 // background, userEdited }.

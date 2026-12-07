@@ -27,7 +27,7 @@
 // (platform/myDecorations.js): "Add your own" picks a photo (a sticker's
 // cut out on the phone; a background's cropped to the outfit's shape) and
 // puts it on the outfit; hold one to delete it from the phone.
-// Words (Handwritten, Bold, ...): tap a font to write words in it
+// Text (Handwritten, Bold, ...): tap a font to write words in it
 // (WordsSheet) - they're added in the middle, on top, to arrange like a
 // sticker; double-tap them on the outfit to change them. Stickers and
 // words turn with a two-finger twist.
@@ -55,7 +55,7 @@ import {
 
 import { iconSizes, ink, loaderSizes, radii, space, surface, type } from "../../theme/soft";
 import { colors } from "../../theme/tokens";
-import { Button, Chip, ChipRow, ImageTile, SegmentedControl, TextField } from "../ui";
+import { Button, Chip, ChipRow, ImageTile, TextField } from "../ui";
 import { BubbleLoader, LoopingRow, PULL_UP_PEEK, PressableScale, PullUpPanel } from "../soft";
 import { useOutfitFollowsPanel } from "../today/useOutfitFollowsPanel";
 import { showDialog } from "../soft/Dialog";
@@ -89,7 +89,7 @@ const LAYERS = [
   { key: "clothes", label: "Clothes" },
   { key: "backgrounds", label: "Backgrounds" },
   { key: "stickers", label: "Stickers" },
-  { key: "words", label: "Words" },
+  { key: "words", label: "Text" },
 ];
 const DECORATION_GROUPS = {
   backgrounds: BACKGROUND_GROUPS,
@@ -375,7 +375,17 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
       <PullUpPanel offset={panelOffset} onHeight={setPanelHeight}>
         <View style={styles.picker}>
           <View style={styles.controls}>
-            <SegmentedControl options={LAYERS} value={layer} onChange={chooseLayer} />
+            {/* What the row picks from - slides sideways, like the chips under it. */}
+            <ChipRow scroll>
+              {LAYERS.map((option) => (
+                <Chip
+                  key={option.key}
+                  label={option.label}
+                  selected={layer === option.key}
+                  onPress={() => chooseLayer(option.key)}
+                />
+              ))}
+            </ChipRow>
 
             {decorating ? (
               <ChipRow scroll>

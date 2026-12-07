@@ -20,22 +20,6 @@ let outfitEditResult = null;
 // on Today (onList false: off today's list).
 let replacedOutfits = [];
 
-// The outfit the Arrange screen arranges, with the shoes shown with it.
-let outfitToArrange = null;
-
-export const handOverOutfitToArrange = (match, footwear = null) => {
-  outfitToArrange = { match, footwear };
-};
-
-// { match, footwear } (once), or null.
-export const takeOutfitToArrange = () => {
-  const outfit = outfitToArrange;
-
-  outfitToArrange = null;
-
-  return outfit;
-};
-
 export const handOverOutfitToEdit = (match) => {
   outfitToEdit = match;
 };

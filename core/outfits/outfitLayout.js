@@ -13,7 +13,7 @@
 // width tall). Stickers and words can be turned (`r`, radians). An outfit
 // can also have a background (Match.background - an id).
 //
-// Pure - shared by the phone's Arrange screen and every outfit picture
+// Pure - shared by the phone's outfit builder and every outfit picture
 // (OutfitImages).
 
 import layoutSpec from "../../shared/outfitLayout.json";
