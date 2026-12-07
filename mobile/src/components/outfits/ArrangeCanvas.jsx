@@ -3,9 +3,11 @@
 //  - Touching a piece selects it and brings it to the front.
 //  - Drag a piece to move it (the top-most piece under the finger).
 //  - Pinch - anywhere on the canvas - to resize the selected piece (or
-//    the one under the fingers). While pinching, and until every finger's
-//    up, the piece only changes size.
+//    the one under the fingers); twist two fingers to turn it (stickers
+//    and words only - clothes stay upright). While pinching or twisting,
+//    and until every finger's up, the piece doesn't move.
 //  - Tap the empty canvas to clear the selection.
+//  - With `onEditWords`: double-tap words to change them.
 //  - With `onRemove`: hold a piece down (REMOVE_HOLD_MS) and a bin appears
 //    at the bottom; let go over it to take the piece out of the outfit.
 // Built on react-native-gesture-handler (v3 hooks) and Reanimated: the
@@ -15,27 +17,31 @@
 // The canvas keeps its own live positions. Pieces handed back in are only
 // taken up where they differ from what it last handed out (a piece added
 // or taken out, "Back to rows") - its own result arriving back late never
-// snaps a piece that's being moved again.
+// snaps a piece that's being moved again. What a piece shows (its item -
+// e.g. words just changed) is always taken from the pieces handed in.
 //
-// `pieces`: [{ key, item, x, y, w }] back to front, positions as shares of
-// the canvas (core/outfits/outfitLayout.js). `width`: the canvas's width
-// (its height follows from CANVAS_ASPECT). `selectedKey` / `onSelect(key
-// | null)`, `onChange(pieces)` (moves, resizes and the new layering),
-// `onRemove(piece)`. `imageSize`: the stored photo size to show.
-// A piece's item is a clothing item (its photo by `imageKey`) or a sticker
-// (its picture as `source` - decorations.js). The outfit's background
-// isn't drawn here: it fills the whole space the outfit has, so the screen
-// draws it behind the canvas (OutfitBackground).
+// `pieces`: [{ key, item, x, y, w, r? }] back to front, positions as
+// shares of the canvas (core/outfits/outfitLayout.js), `r` a turn in
+// radians. `width`: the canvas's width (its height follows from
+// CANVAS_ASPECT). `selectedKey` / `onSelect(key | null)`, `onChange(pieces)`
+// (moves, resizes, turns and the new layering), `onRemove(piece)`,
+// `onEditWords(piece)`. `imageSize`: the stored photo size to show.
+// A piece's item is a clothing item (its photo by `imageKey`), a sticker
+// (its picture as `source` - decorations.js) or words (text, font, colour -
+// words.js). The outfit's background isn't drawn here: it fills the whole
+// space the outfit has, so the screen draws it behind the canvas
+// (OutfitBackground).
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Image } from "expo-image";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import {
   GestureDetector,
   useLongPressGesture,
   usePanGesture,
   usePinchGesture,
+  useRotationGesture,
   useSimultaneousGestures,
   useTapGesture,
 } from "react-native-gesture-handler";
@@ -48,30 +54,67 @@ import {
   MAX_PIECE_WIDTH,
   MIN_PIECE_WIDTH,
   PHOTO_ASPECT,
+  canTurn,
+  isTextKey,
 } from "@core/outfits/outfitLayout.js";
 
 import { iconSizes, ink, semantic, shadows, surface } from "../../theme/soft";
+import { WORD_BOX, wordFontSize, wordTextStyle } from "./words";
 
 // How long a piece is held before it can be dropped in the bin.
 const REMOVE_HOLD_MS = 350;
+// Two taps on the same words within this long: change them.
+const DOUBLE_TAP_MS = 350;
 // The bin: its size, its gap from the canvas's bottom, and how near its
 // centre the finger must be to drop in it.
 const BIN_SIZE = 56;
 const BIN_GAP = 8;
 const BIN_REACH = 52;
-// Closer than this (as a share of the canvas), two positions are the same.
+// Closer than this (as a share of the canvas, or radians), two positions
+// are the same.
 const SAME = 1e-6;
 
-const toPixel = ({ x, y, w }, width, height) => ({ x: x * width, y: y * height, w: w * width });
+const toPixel = ({ x, y, w, r }, width, height) => ({
+  x: x * width,
+  y: y * height,
+  w: w * width,
+  r: r || 0,
+});
 
 const samePlace = (a, b) =>
-  !!a && !!b && Math.abs(a.x - b.x) < SAME && Math.abs(a.y - b.y) < SAME && Math.abs(a.w - b.w) < SAME;
+  !!a &&
+  !!b &&
+  Math.abs(a.x - b.x) < SAME &&
+  Math.abs(a.y - b.y) < SAME &&
+  Math.abs(a.w - b.w) < SAME &&
+  Math.abs((a.r || 0) - (b.r || 0)) < SAME;
 
-// Every piece is laid out once at the largest size a piece can be, and
-// placed and sized only by a transform - so moving, resizing and letting
-// go never re-lay it out (which flashed it for a frame). Redrawn only when
-// its photo or the canvas changes, with the same image source each time
-// (a new one each render could make the photo load again).
+// A piece's live style: where it is, how big and how turned, as a
+// transform of a box laid out once (`boxWidth` x `boxHeight`, the piece at
+// its largest) - so moving, resizing, turning and letting go never re-lay
+// it out (which flashed it for a frame).
+const usePlacedStyle = (pieceKey, positions, active, lifted, base, boxWidth, boxHeight) =>
+  useAnimatedStyle(() => {
+    const place = positions.value[pieceKey];
+
+    if (!place || !base) return { opacity: 0 };
+
+    const held = lifted.value && active.value === pieceKey;
+
+    return {
+      opacity: held ? 0.7 : 1,
+      transform: [
+        { translateX: place.x - boxWidth / 2 },
+        { translateY: place.y - boxHeight / 2 },
+        { rotate: `${place.r || 0}rad` },
+        { scale: (place.w / base) * (held ? 1.05 : 1) },
+      ],
+    };
+  });
+
+// A photo (clothes, shoes, a sticker). Redrawn only when its photo or the
+// canvas changes, with the same image source each time (a new one each
+// render could make the photo load again).
 const Piece = memo(function Piece({ pieceKey, item, canvasWidth, positions, active, lifted, imageSize }) {
   const baseWidth = canvasWidth * MAX_PIECE_WIDTH;
   const baseHeight = baseWidth * PHOTO_ASPECT;
@@ -79,23 +122,7 @@ const Piece = memo(function Piece({ pieceKey, item, canvasWidth, positions, acti
     () => item.source ?? photoSource(item.imageKey, imageSize),
     [item.source, item.imageKey, imageSize]
   );
-
-  const style = useAnimatedStyle(() => {
-    const place = positions.value[pieceKey];
-
-    if (!place || !baseWidth) return { opacity: 0 };
-
-    const held = lifted.value && active.value === pieceKey;
-
-    return {
-      opacity: held ? 0.7 : 1,
-      transform: [
-        { translateX: place.x - baseWidth / 2 },
-        { translateY: place.y - baseHeight / 2 },
-        { scale: (place.w / baseWidth) * (held ? 1.05 : 1) },
-      ],
-    };
-  });
+  const style = usePlacedStyle(pieceKey, positions, active, lifted, baseWidth, baseWidth, baseHeight);
 
   return (
     <Animated.View
@@ -108,6 +135,33 @@ const Piece = memo(function Piece({ pieceKey, item, canvasWidth, positions, acti
         contentFit="contain"
         accessibilityLabel={item.name}
       />
+    </Animated.View>
+  );
+});
+
+// Words, laid out at their largest in a box big enough for any (WORD_BOX)
+// and centred in it. Their own size is measured (`sizes`) so touches find
+// them.
+const WordsPiece = memo(function WordsPiece({ pieceKey, item, canvasWidth, positions, active, lifted, sizes }) {
+  const base = canvasWidth * MAX_PIECE_WIDTH;
+  const fontSize = wordFontSize(MAX_PIECE_WIDTH, canvasWidth);
+  const boxWidth = fontSize * WORD_BOX.width;
+  const boxHeight = fontSize * WORD_BOX.height;
+  const style = usePlacedStyle(pieceKey, positions, active, lifted, base, boxWidth, boxHeight);
+
+  const measured = (event) => {
+    const { width, height } = event.nativeEvent.layout;
+    sizes.value = { ...sizes.value, [pieceKey]: { width, height } };
+  };
+
+  return (
+    <Animated.View
+      style={[styles.piece, styles.wordsBox, { width: boxWidth, height: boxHeight }, style]}
+      pointerEvents="none"
+    >
+      <Text style={wordTextStyle(item, fontSize)} onLayout={measured}>
+        {item.text}
+      </Text>
     </Animated.View>
   );
 });
@@ -137,6 +191,7 @@ export const ArrangeCanvas = ({
   onSelect,
   onChange,
   onRemove,
+  onEditWords,
   imageSize = 800,
 }) => {
   const height = width * CANVAS_ASPECT;
@@ -144,38 +199,47 @@ export const ArrangeCanvas = ({
   // The bin, while a piece is held.
   const [binShown, setBinShown] = useState(false);
 
-  // key -> { x, y, w } in pixels, live.
+  // key -> { x, y, w, r } in pixels (r in radians), live.
   const positions = useSharedValue(
     Object.fromEntries(pieces.map((piece) => [piece.key, toPixel(piece, width, height)]))
   );
   const order = useSharedValue(pieces.map((piece) => piece.key));
+  // key -> true for the pieces that turn (stickers, words); and words' own
+  // size at their largest, as measured ({ width, height }).
+  const turnable = useSharedValue({});
+  const sizes = useSharedValue({});
   const size = useSharedValue({ width, height });
   const selected = useSharedValue(selectedKey ?? "");
-  // The piece the current touch is moving or resizing ("" for none).
+  // The piece the current touch is moving, resizing or turning ("" for
+  // none).
   const active = useSharedValue("");
-  // Anything moved or resized since the first finger went down.
+  // Anything moved, resized or turned since the first finger went down.
   const moved = useSharedValue(false);
   const startWidth = useSharedValue(0);
   const startScale = useSharedValue(1);
+  const startTurn = useSharedValue(0);
+  const startRotation = useSharedValue(0);
   // Held long enough to drop in the bin, and over it now.
   const lifted = useSharedValue(false);
   const overBin = useSharedValue(false);
-  // A pinch has started since the first finger went down: the drag stays
-  // still until every finger's up (two fingers' midpoint wanders, and jumps
-  // as a finger lands or lifts).
+  // A pinch or twist has started since the first finger went down: the
+  // drag stays still until every finger's up (two fingers' midpoint
+  // wanders, and jumps as a finger lands or lifts).
   const pinched = useSharedValue(false);
 
   // The latest props, for the callbacks the gestures call back on.
   const latest = useRef({});
-  latest.current = { pieces, width, height, onSelect, onChange, onRemove };
+  latest.current = { pieces, width, height, onSelect, onChange, onRemove, onEditWords };
   // The pieces as last handed out by onChange (back to front), or null
   // once the ones handed in are news; and the canvas size the live
   // positions are in.
   const handedOut = useRef(null);
   const sizedFor = useRef({ width, height });
+  // The last tap on words ({ key, at }), to spot a double tap.
+  const lastTap = useRef(null);
 
   // The pieces handed in, taken up only where they're news (see above).
-  const signature = pieces.map(({ key, x, y, w }) => `${key}:${x}:${y}:${w}`).join("|");
+  const signature = pieces.map(({ key, x, y, w, r }) => `${key}:${x}:${y}:${w}:${r || 0}`).join("|");
 
   useEffect(() => {
     const { pieces: current } = latest.current;
@@ -192,26 +256,29 @@ export const ArrangeCanvas = ({
       })
     );
     order.value = current.map((piece) => piece.key);
+    turnable.value = Object.fromEntries(
+      current.filter((piece) => canTurn(piece.key)).map((piece) => [piece.key, true])
+    );
     size.value = { width, height };
     sizedFor.current = { width, height };
     if (news) handedOut.current = null;
-  }, [signature, width, height, positions, order, size]);
+  }, [signature, width, height, positions, order, turnable, size]);
 
   useEffect(() => {
     selected.value = selectedKey ?? "";
   }, [selectedKey, selected]);
 
-  // The pieces as they are now: what was last handed out (it may not have
-  // come back in yet), or the ones handed in.
+  // The pieces as they are now: in the order and places last handed out
+  // (they may not have come back in yet), or as handed in - showing what
+  // the ones handed in show.
   const currentPieces = () => {
     const { pieces: handedIn } = latest.current;
     const out = handedOut.current;
+    const byKey = new Map(handedIn.map((piece) => [piece.key, piece]));
     const sameSet =
-      out &&
-      out.length === handedIn.length &&
-      handedIn.every((piece) => out.some((entry) => entry.key === piece.key));
+      out && out.length === handedIn.length && out.every((piece) => byKey.has(piece.key));
 
-    return sameSet ? out : handedIn;
+    return sameSet ? out.map((piece) => ({ ...piece, item: byKey.get(piece.key).item })) : handedIn;
   };
 
   // Hands `next` out, with the live positions `placed` (pixels) on it.
@@ -219,7 +286,9 @@ export const ArrangeCanvas = ({
     const { width: w, height: h, onChange: change } = latest.current;
     const withPlaces = next.map((piece) => {
       const place = placed[piece.key];
-      return place ? { ...piece, x: place.x / w, y: place.y / h, w: place.w / w } : piece;
+      return place
+        ? { ...piece, x: place.x / w, y: place.y / h, w: place.w / w, r: place.r || 0 }
+        : piece;
     });
 
     handedOut.current = withPlaces;
@@ -240,8 +309,30 @@ export const ArrangeCanvas = ({
     handOut([...list.filter((entry) => entry.key !== key), piece], placed);
   }, []);
 
+  // A tap: on the empty canvas, nothing's selected; twice on the same
+  // words, change them.
   const tapped = useCallback((key) => {
-    if (!key) latest.current.onSelect(null);
+    const { onSelect: select, onEditWords: editWords, pieces: handedIn } = latest.current;
+
+    if (!key) {
+      select(null);
+      lastTap.current = null;
+      return;
+    }
+
+    if (!isTextKey(key) || !editWords) return;
+
+    const now = Date.now();
+    const previous = lastTap.current;
+
+    if (previous && previous.key === key && now - previous.at < DOUBLE_TAP_MS) {
+      lastTap.current = null;
+      const piece = handedIn.find((entry) => entry.key === key);
+      if (piece) editWords(piece);
+      return;
+    }
+
+    lastTap.current = { key, at: now };
   }, []);
 
   const remove = useCallback((key) => {
@@ -249,21 +340,32 @@ export const ArrangeCanvas = ({
     if (piece) latest.current.onRemove?.(piece);
   }, []);
 
-  // The top-most piece whose photo is under (px, py), or "".
+  // The top-most piece under (px, py), or "": its box - a photo's, or the
+  // words' measured size - at its size and turn.
   const pieceAt = (px, py) => {
     "worklet";
     const keys = order.value;
     const placed = positions.value;
+    const base = size.value.width * MAX_PIECE_WIDTH;
 
     for (let i = keys.length - 1; i >= 0; i -= 1) {
-      const place = placed[keys[i]];
+      const key = keys[i];
+      const place = placed[key];
 
-      if (place) {
-        const half = place.w / 2;
-        const halfHeight = (place.w * PHOTO_ASPECT) / 2;
+      if (place && base) {
+        const scale = place.w / base;
+        const own = sizes.value[key];
+        const halfWidth = own ? (own.width * scale) / 2 : place.w / 2;
+        const halfHeight = own ? (own.height * scale) / 2 : (place.w * PHOTO_ASPECT) / 2;
+        // The touch in the piece's own (unturned) frame.
+        const turn = -(place.r || 0);
+        const dx = px - place.x;
+        const dy = py - place.y;
+        const localX = dx * Math.cos(turn) - dy * Math.sin(turn);
+        const localY = dx * Math.sin(turn) + dy * Math.cos(turn);
 
-        if (Math.abs(px - place.x) <= half && Math.abs(py - place.y) <= halfHeight) {
-          return keys[i];
+        if (Math.abs(localX) <= halfWidth && Math.abs(localY) <= halfHeight) {
+          return key;
         }
       }
     }
@@ -375,6 +477,35 @@ export const ArrangeCanvas = ({
     },
   });
 
+  const twist = useRotationGesture({
+    onActivate: (event) => {
+      "worklet";
+      const key = active.value || selected.value;
+      const place = key ? positions.value[key] : null;
+
+      if (!place || !turnable.value[key]) return;
+
+      active.value = key;
+      pinched.value = true;
+      startTurn.value = place.r || 0;
+      // As with pinching: measure from where the twist is when it starts.
+      startRotation.value = event.rotation || 0;
+    },
+    onUpdate: (event) => {
+      "worklet";
+      const key = active.value;
+      const place = key ? positions.value[key] : null;
+
+      if (!place || !pinched.value || !turnable.value[key]) return;
+
+      moved.value = true;
+      positions.value = {
+        ...positions.value,
+        [key]: { ...place, r: startTurn.value + (event.rotation - startRotation.value) },
+      };
+    },
+  });
+
   const tap = useTapGesture({
     onActivate: (event) => {
       "worklet";
@@ -382,23 +513,36 @@ export const ArrangeCanvas = ({
     },
   });
 
-  const gesture = useSimultaneousGestures(pan, pinch, tap, hold);
+  const gesture = useSimultaneousGestures(pan, pinch, twist, tap, hold);
 
   return (
     <GestureDetector gesture={gesture}>
       <View style={[styles.canvas, { width, height }]}>
-        {pieces.map((piece) => (
-          <Piece
-            key={piece.key}
-            pieceKey={piece.key}
-            item={piece.item}
-            canvasWidth={width}
-            positions={positions}
-            active={active}
-            lifted={lifted}
-            imageSize={imageSize}
-          />
-        ))}
+        {pieces.map((piece) =>
+          isTextKey(piece.key) ? (
+            <WordsPiece
+              key={piece.key}
+              pieceKey={piece.key}
+              item={piece.item}
+              canvasWidth={width}
+              positions={positions}
+              active={active}
+              lifted={lifted}
+              sizes={sizes}
+            />
+          ) : (
+            <Piece
+              key={piece.key}
+              pieceKey={piece.key}
+              item={piece.item}
+              canvasWidth={width}
+              positions={positions}
+              active={active}
+              lifted={lifted}
+              imageSize={imageSize}
+            />
+          )
+        )}
         {binShown ? <Bin overBin={overBin} /> : null}
       </View>
     </GestureDetector>
@@ -413,6 +557,10 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 0,
     top: 0,
+  },
+  wordsBox: {
+    alignItems: "center",
+    justifyContent: "center",
   },
   photo: {
     width: "100%",

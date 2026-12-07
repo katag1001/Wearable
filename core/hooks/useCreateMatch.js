@@ -12,7 +12,7 @@ import {
   groupClothesByType,
   itemMatchesSearch,
 } from "../matches/buildOutfit.js";
-import { FOOTWEAR_KEY, stickerIdOf, toSavedLayout } from "../outfits/outfitLayout.js";
+import { FOOTWEAR_KEY, isTextKey, stickerIdOf, toSavedLayout } from "../outfits/outfitLayout.js";
 import { savePlannedWorn } from "../plan/plannedWorn.js";
 import { forgetPlanSuggestions } from "../plan/suggestionsMemory.js";
 import { clothingGroupsFor, isInGroup } from "../wardrobe/clothingGroups.js";
@@ -239,11 +239,13 @@ export const useCreateMatch = ({ planDate = null, editing = null } = {}) => {
   };
 
   // The arrangement to save for these clothes: only pieces still in the
-  // outfit (and the shoes, if a pair's picked), and its stickers - null if
-  // none are left.
+  // outfit (and the shoes, if a pair's picked), and its stickers and words
+  // - null if none are left.
   const layoutFor = (clothesIds) => {
     const keys = new Set([...clothesIds.map(String), ...(pickedShoeId ? [FOOTWEAR_KEY] : [])]);
-    const pieces = (layout || []).filter((piece) => keys.has(piece.key) || stickerIdOf(piece.key));
+    const pieces = (layout || []).filter(
+      (piece) => keys.has(piece.key) || stickerIdOf(piece.key) || isTextKey(piece.key)
+    );
 
     return pieces.length ? pieces : null;
   };

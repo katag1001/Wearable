@@ -133,8 +133,10 @@ userEdited: { type: Boolean, default: false },
 // (services/outfitLayoutService.js, shared/outfitLayout.json). `key` is a
 // clothing item's id, "footwear" for whichever shoes are shown with it, or
 // "sticker:<id>" for one of the app's stickers (the pictures live in the
-// app; only the id is saved). Unset: laid out automatically in rows.
-// Saving one marks it userEdited.
+// app; only the id is saved), or "text:<id>" for words added to it (with
+// their `text`, `font` and `colour` - ids from shared/outfitLayout.json).
+// `r`: a sticker's or words' turn, in radians (unset: upright). Unset:
+// laid out automatically in rows. Saving one marks it userEdited.
 layout: {
   type: [
     {
@@ -143,6 +145,10 @@ layout: {
       x: Number,
       y: Number,
       w: Number,
+      r: Number,
+      text: String,
+      font: String,
+      colour: String,
     },
   ],
   default: undefined,

@@ -16,11 +16,12 @@
 
 import { resolveLayout } from "@core/outfits/outfitLayout.js";
 
-import { myStickerById } from "../../platform/myStickers";
+import { myBackgroundById, myStickerById } from "../../platform/myDecorations";
 
-// The Stickers chip for the user's own (platform/myStickers.js) - its
-// items come from the phone, not from here.
-export const MY_STICKERS_GROUP = "mine";
+// The Backgrounds and Stickers chip for the user's own
+// (platform/myDecorations.js) - its items come from the phone, not from
+// here.
+export const MY_GROUP = "mine";
 
 // The plain backgrounds' colours are picture content, like the patterns,
 // not the app's look - so they're here, not in the theme.
@@ -50,6 +51,7 @@ export const BACKGROUND_GROUPS = [
       { id: "zebra", label: "Zebra", source: require("../../../assets/decorations/backgrounds/zebra.jpg") },
     ],
   },
+  { key: MY_GROUP, label: "Mine", items: [] },
 ];
 
 export const STICKER_GROUPS = [
@@ -83,7 +85,7 @@ export const STICKER_GROUPS = [
       { id: "notepad", label: "Notepad", source: require("../../../assets/decorations/stickers/notepad.png") },
     ],
   },
-  { key: MY_STICKERS_GROUP, label: "Mine", items: [] },
+  { key: MY_GROUP, label: "Mine", items: [] },
 ];
 
 // id -> the item, with `name` (the label - pieces are labelled by name, as
@@ -98,8 +100,8 @@ const BACKGROUNDS = byId(BACKGROUND_GROUPS);
 const STICKERS = byId(STICKER_GROUPS);
 
 // { id, label, colour | source }, or null (none, or one the app doesn't
-// have).
-export const backgroundById = (id) => (id ? BACKGROUNDS.get(id) ?? null : null);
+// have). The user's own too, if they're on this phone.
+export const backgroundById = (id) => (id ? BACKGROUNDS.get(id) ?? myBackgroundById(id) : null);
 
 // What a sticker piece draws - { id, label, name, source } - or null.
 // The user's own too, if they're on this phone.

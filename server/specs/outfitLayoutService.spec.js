@@ -55,3 +55,43 @@ test("a background is an id, null to clear, or left out to keep", () => {
   assert.ok(cleanBackground("../x").error);
   assert.ok(cleanBackground(4).error);
 });
+
+const words = (fields) => piece({ key: "text:a1b2", text: "date night", font: "pacifico", colour: "hot-pink", ...fields });
+
+test("words keep their text, font, colour and turn", () => {
+  const { layout } = cleanLayout([words({ text: "  date\n\n night ", r: 0.523456 })], match);
+
+  assert.deepEqual(layout[0], {
+    key: "text:a1b2",
+    x: 0.5,
+    y: 0.4,
+    w: 0.5,
+    r: 0.5235,
+    text: "date\nnight",
+    font: "pacifico",
+    colour: "hot-pink",
+  });
+});
+
+test("stickers turn, clothes don't, upright saves no turn", () => {
+  const { layout } = cleanLayout(
+    [piece({ key: "sticker:mug", r: -1.2 }), piece({ r: 1 }), piece({ key: "sticker:pizza", r: 0 })],
+    match
+  );
+
+  assert.equal(layout[0].r, -1.2);
+  assert.equal(layout[1].r, undefined);
+  assert.equal(layout[2].r, undefined);
+});
+
+test("words with no text, too much, an unknown font or colour, or turned too far are refused", () => {
+  assert.ok(cleanLayout([words({ text: "   " })], match).error);
+  assert.ok(cleanLayout([words({ text: "x".repeat(41) })], match).error);
+  assert.ok(cleanLayout([words({ text: "a\nb\nc\nd" })], match).error);
+  assert.ok(cleanLayout([words({ font: "comic-sans" })], match).error);
+  assert.ok(cleanLayout([words({ colour: "#ff0000" })], match).error);
+  assert.ok(cleanLayout([words({ r: 4 })], match).error);
+
+  const many = Array.from({ length: 11 }, (_, i) => words({ key: `text:t${i}` }));
+  assert.ok(cleanLayout(many, match).error);
+});

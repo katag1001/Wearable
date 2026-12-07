@@ -27,6 +27,7 @@ import { PagedCacheProvider } from "@core/cache/PagedCacheProvider.jsx";
 
 import { SessionProvider, useSession } from "../auth/SessionProvider";
 import { DialogHost } from "../components/soft/Dialog";
+import { WORD_FONT_FILES } from "../components/outfits/words";
 import { Button, EmptyState, Screen } from "../components/ui";
 import { API_URL, DEV_PHOTO_API_URL } from "../platform/config";
 import { prepareGarmentCutout, registerCutoutNotice } from "../platform/garmentCutout";
@@ -73,6 +74,8 @@ export default function RootLayout() {
     Inter_500Medium,
     Inter_600SemiBold,
     InstrumentSerif_400Regular_Italic,
+    // Words added to outfits (components/outfits/words.js).
+    ...WORD_FONT_FILES,
   });
 
   if (!storageReady || (!fontsLoaded && !fontError)) {

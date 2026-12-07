@@ -8,7 +8,10 @@
 // PHOTO_ASPECT times as tall as wide). The last piece is in front. `key` is
 // a clothing item's id, FOOTWEAR_KEY for whichever shoes are shown, or a
 // sticker's key (stickerKey - the app's own pictures; only the id is
-// saved). An outfit can also have a background (Match.background - an id).
+// saved), or words' key (textKey; their text, font and colour are saved
+// on the piece, and they're drawn TEXT_FONT_RATIO * w of the canvas's
+// width tall). Stickers and words can be turned (`r`, radians). An outfit
+// can also have a background (Match.background - an id).
 //
 // Pure - shared by the phone's Arrange screen and every outfit picture
 // (OutfitImages).
@@ -22,8 +25,13 @@ export const FOOTWEAR_KEY = layoutSpec.footwearKey;
 export const MIN_PIECE_WIDTH = layoutSpec.minWidth;
 export const MAX_PIECE_WIDTH = layoutSpec.maxWidth;
 export const STICKER_PREFIX = layoutSpec.stickerPrefix;
-// A sticker's size and spot when it's first added: in the middle.
+export const TEXT_PREFIX = layoutSpec.textPrefix;
+export const TEXT_FONT_RATIO = layoutSpec.textFontRatio;
+export const MAX_TEXT_LENGTH = layoutSpec.maxTextLength;
+export const MAX_TEXT_LINES = layoutSpec.maxTextLines;
+// A sticker's / words' size and spot when first added: in the middle.
 const NEW_STICKER = { x: 0.5, y: 0.5, w: 0.3 };
+const NEW_TEXT = { x: 0.5, y: 0.5, w: 0.3 };
 
 const GAP = 0.02;
 
@@ -46,6 +54,24 @@ export const stickerIdOf = (key) =>
 
 // A sticker just added: in the middle, on top. `sticker`: what to draw.
 export const newStickerPiece = (id, sticker) => ({ key: stickerKey(id), item: sticker, ...NEW_STICKER });
+
+export const textKey = (id) => `${TEXT_PREFIX}${id}`;
+
+export const isTextKey = (key) => typeof key === "string" && key.startsWith(TEXT_PREFIX);
+
+// Stickers and words turn; clothes stay upright.
+export const canTurn = (key) => isTextKey(key) || stickerIdOf(key) !== null;
+
+// What words draw: { text, font, colour, name } (name: for labels, as
+// clothes have).
+export const wordsItem = ({ text, font, colour }) => ({ text, font, colour, name: text });
+
+// Words just added: in the middle, on top, with a new id.
+export const newTextPiece = (words) => ({
+  key: textKey(Date.now().toString(36)),
+  item: wordsItem(words),
+  ...NEW_TEXT,
+});
 
 // The automatic layout, as positions: the rows Today shows (upper: outer
 // and tops; lower: one-pieces and bottoms, with the shoes), two to a line,
@@ -99,9 +125,9 @@ export const defaultLayout = (clothes, shoe = null) => {
 // The pieces to draw, back to front: the saved layout's pieces that are
 // still in the outfit, in its order, then any piece it doesn't have (an
 // item swapped in since, or shoes when none were arranged) where the
-// automatic layout puts it. [{ key, item, x, y, w }]. `stickerOf(id)`: a
-// sticker's picture (the app's), or null - a sticker it doesn't know
-// isn't drawn.
+// automatic layout puts it. [{ key, item, x, y, w, r? }]. `stickerOf(id)`:
+// a sticker's picture (the app's), or null - a sticker it doesn't know
+// isn't drawn. Words' item is wordsItem.
 export const resolveLayout = (match, shoe = null, stickerOf = () => null) => {
   const clothes = (match?.clothes || []).filter((item) => item?.imageKey);
   const automatic = defaultLayout(clothes, shoe?.imageKey ? shoe : null);
@@ -112,9 +138,15 @@ export const resolveLayout = (match, shoe = null, stickerOf = () => null) => {
   const saved = match.layout
     .map((piece) => {
       const stickerId = stickerIdOf(piece.key);
-      const base = stickerId ? { key: piece.key, item: stickerOf(stickerId) } : byKey.get(piece.key);
+      const base = isTextKey(piece.key)
+        ? { key: piece.key, item: piece.text ? wordsItem(piece) : null }
+        : stickerId
+          ? { key: piece.key, item: stickerOf(stickerId) }
+          : byKey.get(piece.key);
 
-      return base?.item ? { ...base, x: piece.x, y: piece.y, w: piece.w } : null;
+      return base?.item
+        ? { ...base, x: piece.x, y: piece.y, w: piece.w, ...(piece.r ? { r: piece.r } : {}) }
+        : null;
     })
     .filter(Boolean);
   const savedKeys = new Set(saved.map((piece) => piece.key));
@@ -122,11 +154,19 @@ export const resolveLayout = (match, shoe = null, stickerOf = () => null) => {
   return [...saved, ...automatic.filter((piece) => !savedKeys.has(piece.key))];
 };
 
-// The pieces as the server saves them, kept on the canvas.
+// A turn kept between -pi and pi.
+const normalTurn = (r) => Math.atan2(Math.sin(r), Math.cos(r));
+
+// The pieces as the server saves them, kept on the canvas: a turn only
+// for stickers and words (and only if turned), words with their text.
 export const toSavedLayout = (pieces) =>
-  pieces.map(({ key, x, y, w }) => ({
+  pieces.map(({ key, item, x, y, w, r }) => ({
     key,
     x: clamp(x, 0, 1),
     y: clamp(y, 0, 1),
     w: clamp(w, MIN_PIECE_WIDTH, MAX_PIECE_WIDTH),
+    ...(r && canTurn(key) ? { r: normalTurn(r) } : {}),
+    ...(isTextKey(key) && item
+      ? { text: item.text, font: item.font, colour: item.colour }
+      : {}),
   }));

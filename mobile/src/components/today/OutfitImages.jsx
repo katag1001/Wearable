@@ -25,7 +25,7 @@
 
 import { useState } from "react";
 import { Image } from "expo-image";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { outfitRows } from "@core/today/outfitRows.js";
 import { photoSource } from "@core/images/photoSource.js";
@@ -33,6 +33,7 @@ import {
   CANVAS_ASPECT,
   PHOTO_ASPECT as LAYOUT_PHOTO_ASPECT,
   isArranged,
+  isTextKey,
   stickerIdOf,
 } from "@core/outfits/outfitLayout.js";
 
@@ -42,6 +43,7 @@ import { BubbleLoader } from "../soft/BubbleLoader";
 import { PressableScale } from "../soft/PressableScale";
 import { OutfitBackground } from "../outfits/OutfitBackground";
 import { backgroundById, outfitPieces } from "../outfits/decorations";
+import { WORD_BOX, wordFontSize, wordTextStyle } from "../outfits/words";
 
 const PHOTO_ASPECT = 4 / 3; // height / width
 const PHOTO_SCALE = 0.95;
@@ -148,12 +150,42 @@ const ArrangedImages = ({ match, footwear, canvasWidth, imageSize, onItemPress, 
   return (
     <View style={[styles.canvas, { width: canvasWidth, height: canvasHeight }]}>
       {outfitPieces(match, footwear).map((piece) => {
+        const turn = piece.r ? { transform: [{ rotate: `${piece.r}rad` }] } : null;
+
+        // Words: centred in a box big enough for any (as on the canvas
+        // they're arranged on), turned round their middle.
+        if (isTextKey(piece.key)) {
+          const fontSize = wordFontSize(piece.w, canvasWidth);
+          const boxWidth = fontSize * WORD_BOX.width;
+          const boxHeight = fontSize * WORD_BOX.height;
+
+          return (
+            <View
+              key={piece.key}
+              style={[
+                styles.wordsBox,
+                {
+                  left: piece.x * canvasWidth - boxWidth / 2,
+                  top: piece.y * canvasHeight - boxHeight / 2,
+                  width: boxWidth,
+                  height: boxHeight,
+                },
+                turn,
+              ]}
+              pointerEvents="none"
+            >
+              <Text style={wordTextStyle(piece.item, fontSize)}>{piece.item.text}</Text>
+            </View>
+          );
+        }
+
         const width = piece.w * canvasWidth;
         const height = width * LAYOUT_PHOTO_ASPECT;
         const place = {
           position: "absolute",
           left: piece.x * canvasWidth - width / 2,
           top: piece.y * canvasHeight - height / 2,
+          ...turn,
         };
         const photo = (
           <Photo
@@ -299,5 +331,10 @@ const styles = StyleSheet.create({
   },
   canvas: {
     alignSelf: "center",
+  },
+  wordsBox: {
+    position: "absolute",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

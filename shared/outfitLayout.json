@@ -6,5 +6,12 @@
   "maxWidth": 1,
   "stickerPrefix": "sticker:",
   "maxStickers": 20,
-  "decorationId": "^[a-z0-9-]{1,40}$"
+  "decorationId": "^[a-z0-9-]{1,40}$",
+  "textPrefix": "text:",
+  "maxTexts": 10,
+  "maxTextLength": 40,
+  "maxTextLines": 3,
+  "textFontRatio": 0.35,
+  "fonts": ["caveat", "pacifico", "bungee", "rubik-mono-one", "monoton", "lobster", "abril-fatface", "playfair"],
+  "textColours": ["white", "black", "hot-pink", "red", "orange", "yellow", "green", "blue", "lilac"]
 }

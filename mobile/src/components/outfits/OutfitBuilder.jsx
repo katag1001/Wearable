@@ -23,9 +23,14 @@
 // tap it again to take it off; a sticker (Beauty, Food & drink, ...) is
 // added in the middle, on top, to arrange like the clothes - each once,
 // tap it again (or bin it) to take it off. Both are saved with the
-// arrangement. Stickers > Mine are the user's own (platform/myStickers.js):
-// "Add your own" picks a photo, cuts it out on the phone and puts it on
-// the outfit; hold one to delete it from the phone.
+// arrangement. Backgrounds > Mine and Stickers > Mine are the user's own
+// (platform/myDecorations.js): "Add your own" picks a photo (a sticker's
+// cut out on the phone; a background's cropped to the outfit's shape) and
+// puts it on the outfit; hold one to delete it from the phone.
+// Words (Handwritten, Bold, ...): tap a font to write words in it
+// (WordsSheet) - they're added in the middle, on top, to arrange like a
+// sticker; double-tap them on the outfit to change them. Stickers and
+// words turn with a two-finger twist.
 //
 // `outfitAreaStyle`: the outfit space's margins on that screen. Fills the
 // space it's given, and clips the outfit as it moves with the panel.
@@ -33,30 +38,43 @@
 import { useRef, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { router } from "expo-router";
-import { Animated, StyleSheet, View } from "react-native";
+import { Animated, StyleSheet, Text, View } from "react-native";
 
 import { SHOES_CATEGORY } from "@core/hooks/useCreateMatch.js";
 import { photoSource } from "@core/images/photoSource.js";
 import {
   CANVAS_ASPECT,
   FOOTWEAR_KEY,
+  isTextKey,
   newStickerPiece,
+  newTextPiece,
+  wordsItem,
   stickerIdOf,
   stickerKey,
 } from "@core/outfits/outfitLayout.js";
 
-import { iconSizes, ink, loaderSizes, radii, space } from "../../theme/soft";
+import { iconSizes, ink, loaderSizes, radii, space, surface, type } from "../../theme/soft";
+import { colors } from "../../theme/tokens";
 import { Button, Chip, ChipRow, ImageTile, SegmentedControl, TextField } from "../ui";
-import { BubbleLoader, LoopingRow, PULL_UP_PEEK, PullUpPanel } from "../soft";
+import { BubbleLoader, LoopingRow, PULL_UP_PEEK, PressableScale, PullUpPanel } from "../soft";
 import { useOutfitFollowsPanel } from "../today/useOutfitFollowsPanel";
 import { showDialog } from "../soft/Dialog";
 import { PermissionDeniedError } from "../../platform/imagePicker";
-import { addMySticker, deleteMySticker, useMyStickers } from "../../platform/myStickers";
+import {
+  addMyBackground,
+  addMySticker,
+  deleteMyBackground,
+  deleteMySticker,
+  useMyBackgrounds,
+  useMyStickers,
+} from "../../platform/myDecorations";
 import { ArrangeCanvas } from "./ArrangeCanvas";
 import { OutfitBackground } from "./OutfitBackground";
+import { WordsSheet } from "./WordsSheet";
+import { DEFAULT_WORD_COLOUR, WORD_GROUPS } from "./words";
 import {
   BACKGROUND_GROUPS,
-  MY_STICKERS_GROUP,
+  MY_GROUP,
   STICKER_GROUPS,
   backgroundById,
   outfitPieces,
@@ -71,8 +89,33 @@ const LAYERS = [
   { key: "clothes", label: "Clothes" },
   { key: "backgrounds", label: "Backgrounds" },
   { key: "stickers", label: "Stickers" },
+  { key: "words", label: "Words" },
 ];
-const DECORATION_GROUPS = { backgrounds: BACKGROUND_GROUPS, stickers: STICKER_GROUPS };
+const DECORATION_GROUPS = {
+  backgrounds: BACKGROUND_GROUPS,
+  stickers: STICKER_GROUPS,
+  words: WORD_GROUPS,
+};
+const SEARCH_PLACEHOLDERS = {
+  backgrounds: "Search backgrounds…",
+  stickers: "Search stickers…",
+  words: "Search fonts…",
+};
+
+// A font in the Words row: "Aa" in it, with its name.
+const FontTile = ({ font, onPress }) => (
+  <PressableScale
+    onPress={onPress}
+    accessibilityRole="button"
+    accessibilityLabel={`Write in ${font.label}`}
+    style={fontTileStyles.tile}
+  >
+    <Text style={[fontTileStyles.sample, { fontFamily: font.family }]}>Aa</Text>
+    <Text style={fontTileStyles.name} numberOfLines={1}>
+      {font.label}
+    </Text>
+  </PressableScale>
+);
 // The tile that adds one of your own, first in Mine.
 const ADD_OWN = { id: "add-own", label: "Add your own" };
 
@@ -93,10 +136,12 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   const [decorationGroup, setDecorationGroup] = useState({
     backgrounds: BACKGROUND_GROUPS[0].key,
     stickers: STICKER_GROUPS[0].key,
+    words: WORD_GROUPS[0].key,
   });
   const [decorationSearch, setDecorationSearch] = useState("");
   const myStickers = useMyStickers();
-  // A photo being turned into a sticker.
+  const myBackgrounds = useMyBackgrounds();
+  // A photo being turned into a sticker or background.
   const [addingOwn, setAddingOwn] = useState(false);
 
   // The outfit as it's arranged (core/outfits/outfitLayout.js); each item
@@ -124,17 +169,24 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
     );
   };
 
-  // Picks a photo (camera or library), cuts it out, keeps it on the phone
-  // and puts it on the outfit.
-  const addOwnSticker = async (source) => {
+  // Picks a photo (camera or library), keeps it on the phone (a sticker
+  // cut out first) and puts it on the outfit.
+  const addOwn = async (kind, source) => {
     setAddingOwn(true);
 
     try {
+      if (kind === "backgrounds") {
+        const added = await addMyBackground(source);
+
+        if (added?.item) builder.chooseBackground(added.item.id);
+        return;
+      }
+
       const added = await addMySticker(source);
 
-      if (!added?.sticker) return;
+      if (!added?.item) return;
 
-      builder.arrange([...pieces, newStickerPiece(added.sticker.id, added.sticker)]);
+      builder.arrange([...pieces, newStickerPiece(added.item.id, added.item)]);
 
       if (!added.cutOut) {
         showDialog(
@@ -152,31 +204,69 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
     }
   };
 
-  const chooseOwnSticker = () => {
+  const chooseOwn = (kind) => {
     if (addingOwn) return;
 
-    showDialog("Add your own sticker", "The background is cut out, and it's kept on this phone only.", [
+    const [title, message] =
+      kind === "backgrounds"
+        ? ["Add your own background", "It's kept on this phone only."]
+        : ["Add your own sticker", "The background is cut out, and it's kept on this phone only."];
+
+    showDialog(title, message, [
       { text: "Cancel", style: "cancel" },
-      { text: "Take a photo", onPress: () => addOwnSticker("camera") },
-      { text: "Choose a photo", onPress: () => addOwnSticker("library") },
+      { text: "Take a photo", onPress: () => addOwn(kind, "camera") },
+      { text: "Choose a photo", onPress: () => addOwn(kind, "library") },
     ]);
   };
 
   // Held down: deleted from the phone (and taken off this outfit).
-  const confirmDeleteOwn = (sticker) => {
-    showDialog("Delete this sticker?", "It comes off this phone and every outfit it's on.", [
+  const confirmDeleteOwn = (kind, item) => {
+    const what = kind === "backgrounds" ? "background" : "sticker";
+
+    showDialog(`Delete this ${what}?`, "It comes off this phone and every outfit it's on.", [
       { text: "Keep it", style: "cancel" },
       {
         text: "Delete",
         style: "destructive",
         onPress: () => {
-          if (hasSticker(sticker.id)) {
-            builder.arrange(pieces.filter((piece) => piece.key !== stickerKey(sticker.id)));
+          if (kind === "backgrounds") {
+            if (builder.background === item.id) builder.chooseBackground(null);
+            deleteMyBackground(item.id);
+            return;
           }
-          deleteMySticker(sticker.id);
+
+          if (hasSticker(item.id)) {
+            builder.arrange(pieces.filter((piece) => piece.key !== stickerKey(item.id)));
+          }
+          deleteMySticker(item.id);
         },
       },
     ]);
+  };
+
+  // The words being written or changed: { words, editKey } (editKey: the
+  // words on the outfit being changed, or null for new ones), or null.
+  const [writing, setWriting] = useState(null);
+
+  const startWords = (font) =>
+    setWriting({ words: { text: "", font: font.id, colour: DEFAULT_WORD_COLOUR }, editKey: null });
+
+  const editWords = (piece) =>
+    setWriting({
+      words: { text: piece.item.text, font: piece.item.font, colour: piece.item.colour },
+      editKey: piece.key,
+    });
+
+  const finishWords = (words) => {
+    const editKey = writing?.editKey;
+
+    setWriting(null);
+
+    builder.arrange(
+      editKey
+        ? pieces.map((piece) => (piece.key === editKey ? { ...piece, item: wordsItem(words) } : piece))
+        : [...pieces, newTextPiece(words)]
+    );
   };
 
   const toggleBackground = (item) =>
@@ -186,7 +276,7 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   const removePiece = (piece) => {
     setSelectedKey(null);
 
-    if (stickerIdOf(piece.key)) {
+    if (stickerIdOf(piece.key) || isTextKey(piece.key)) {
       builder.arrange(pieces.filter((entry) => entry.key !== piece.key));
       return;
     }
@@ -208,9 +298,10 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   const decorating = layer !== "clothes";
   const decorationGroups = decorating ? DECORATION_GROUPS[layer] : [];
   const searchFor = decorationSearch.trim().toLowerCase();
-  const showingMine = layer === "stickers" && decorationGroup.stickers === MY_STICKERS_GROUP;
+  const showingMine = decorating && decorationGroup[layer] === MY_GROUP;
+  const mine = layer === "stickers" ? myStickers : myBackgrounds;
   const decorationItems = showingMine
-    ? [ADD_OWN, ...myStickers.filter((item) => item.label.toLowerCase().includes(searchFor))]
+    ? [ADD_OWN, ...mine.filter((item) => item.label.toLowerCase().includes(searchFor))]
     : decorating
       ? (
           decorationGroups.find((group) => group.key === decorationGroup[layer]) ??
@@ -260,6 +351,7 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
                 onSelect={setSelectedKey}
                 onChange={builder.arrange}
                 onRemove={removePiece}
+                onEditWords={editWords}
               />
             ) : null}
           </Animated.View>
@@ -318,7 +410,7 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
 
             {decorating ? (
               <TextField
-                placeholder={layer === "stickers" ? "Search stickers…" : "Search backgrounds…"}
+                placeholder={SEARCH_PLACEHOLDERS[layer]}
                 value={decorationSearch}
                 onChangeText={setDecorationSearch}
                 autoCapitalize="none"
@@ -346,11 +438,15 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
                 contentPadding={space.gutter}
                 keyExtractor={(item) => item.id}
                 renderItem={(item) =>
-                  item === ADD_OWN ? (
+                  layer === "words" ? (
+                    <FontTile font={item} onPress={() => startWords(item)} />
+                  ) : item === ADD_OWN ? (
                     <ImageTile
-                      placeholder={addingOwn ? "Cutting out…" : "+ Add your own"}
+                      placeholder={
+                        !addingOwn ? "+ Add your own" : layer === "stickers" ? "Cutting out…" : "Adding…"
+                      }
                       label={ADD_OWN.label}
-                      onPress={chooseOwnSticker}
+                      onPress={() => chooseOwn(layer)}
                       style={styles.tile}
                     />
                   ) : layer === "stickers" ? (
@@ -359,7 +455,7 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
                       label={item.label}
                       selected={hasSticker(item.id)}
                       onPress={() => toggleSticker(item)}
-                      onLongPress={item.mine ? () => confirmDeleteOwn(item) : undefined}
+                      onLongPress={item.mine ? () => confirmDeleteOwn("stickers", item) : undefined}
                       resizeMode="contain"
                       style={styles.tile}
                     />
@@ -369,6 +465,7 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
                       label={item.label}
                       selected={builder.background === item.id}
                       onPress={() => toggleBackground(item)}
+                      onLongPress={item.mine ? () => confirmDeleteOwn("backgrounds", item) : undefined}
                       style={[
                         styles.backgroundTile,
                         item.colour ? { backgroundColor: item.colour } : null,
@@ -414,6 +511,13 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
           )}
         </View>
       </PullUpPanel>
+
+      <WordsSheet
+        words={writing?.words ?? null}
+        editing={Boolean(writing?.editKey)}
+        onClose={() => setWriting(null)}
+        onDone={finishWords}
+      />
     </View>
   );
 };
@@ -472,5 +576,27 @@ const styles = StyleSheet.create({
     height: TILE_SIZE,
     alignItems: "center",
     justifyContent: "center",
+  },
+});
+
+const fontTileStyles = StyleSheet.create({
+  tile: {
+    width: TILE_SIZE,
+    height: TILE_SIZE,
+    borderRadius: radii.tile,
+    borderCurve: "continuous",
+    backgroundColor: surface.white,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+    paddingHorizontal: 6,
+  },
+  sample: {
+    fontSize: 30,
+    color: colors.main,
+  },
+  name: {
+    ...type.caption,
+    color: ink.muted,
   },
 });

@@ -150,7 +150,7 @@ export default function ArrangeOutfitScreen() {
       />
 
       <Text style={styles.hint}>
-        Touch to bring to the front · drag to move · pinch to resize
+        Touch to bring to the front · drag to move · pinch to resize · twist to turn stickers and words
       </Text>
 
       <View

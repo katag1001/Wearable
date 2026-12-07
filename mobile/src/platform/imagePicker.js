@@ -53,8 +53,9 @@ const shrink = async ({ uri, width, height }) => {
   return saved.uri;
 };
 
-// source: "camera" | "library"
-export const pickImage = async (source) => {
+// source: "camera" | "library". `aspect` ([width, height]): the crop
+// starts at that shape (Android keeps it to it).
+export const pickImage = async (source, { aspect } = {}) => {
   const { requestPermission, launch, deniedMessage } = SOURCES[source];
 
   const permission = await requestPermission();
@@ -63,7 +64,7 @@ export const pickImage = async (source) => {
     throw new PermissionDeniedError(deniedMessage);
   }
 
-  const result = await launch(PICKER_OPTIONS);
+  const result = await launch(aspect ? { ...PICKER_OPTIONS, aspect } : PICKER_OPTIONS);
 
   if (result.canceled) {
     return null;
