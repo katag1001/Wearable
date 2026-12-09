@@ -47,6 +47,7 @@ import { OutfitFeedback } from "../../../components/today/OutfitFeedback";
 import { OutfitPicker } from "../../../components/today/OutfitPicker";
 import { ShoeChooser } from "../../../components/today/ShoeChooser";
 import { TagPicker } from "../../../components/today/TagPicker";
+import { askForDailyOutfitReminders } from "../../../notifications/dailyOutfitReminder";
 import { useOutfitRebuild } from "../../../outfitRebuild/OutfitRebuildProvider";
 import { useLocation } from "../../../platform/useLocation";
 import { space, type } from "../../../theme/soft";
@@ -69,6 +70,15 @@ export default function TodayScreen() {
   });
   const today = useTodayLook({ todayReady: weather.ready, tagFilter: false });
   const tour = useTour();
+
+  // Once the location question is answered (the first visit, at the end
+  // of setup), the notifications one - asked only if never answered
+  // (src/notifications/dailyOutfitReminder.js).
+  const locationAnswered = location.latitude !== null || Boolean(location.error);
+
+  useEffect(() => {
+    if (locationAnswered) askForDailyOutfitReminders();
+  }, [locationAnswered]);
 
   // Over the whole page while true.
   const [celebrating, setCelebrating] = useState(false);

@@ -29,6 +29,7 @@ import { SessionProvider, useSession } from "../auth/SessionProvider";
 import { DialogHost } from "../components/soft/Dialog";
 import { WORD_FONT_FILES } from "../components/outfits/words";
 import { Button, EmptyState, Screen } from "../components/ui";
+import { useDailyOutfitReminders } from "../notifications/useDailyOutfitReminders";
 import { API_URL, DEV_PHOTO_API_URL } from "../platform/config";
 import { prepareGarmentCutout, registerCutoutNotice } from "../platform/garmentCutout";
 import { storage } from "../platform/storage";
@@ -110,6 +111,11 @@ function RootNavigator() {
       prepareGarmentCutout();
     }
   }, [loggedIn]);
+
+  // The 8am "your outfit is ready" notifications: kept topped up while
+  // signed in, cancelled on sign out, a tap opens Today
+  // (src/notifications).
+  useDailyOutfitReminders(isCheckingToken ? null : loggedIn);
 
   if (isCheckingToken) {
     return null;
