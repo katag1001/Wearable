@@ -1,7 +1,7 @@
 // An outfit's editable details: temperature range, tights (when its items
 // allow them) and tags. Its seasons come from its items. `card` is
 // useMatchCard, already editing (its draft). `top` sits above them, on
-// the right (the outfit screen's Plan).
+// the left (the outfit screen's Plan).
 
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -76,6 +76,6 @@ export const OutfitDetails = ({ card, top }) => {
 const styles = StyleSheet.create({
   top: {
     flexDirection: "row",
-    justifyContent: "flex-end",
+    justifyContent: "flex-start",
   },
 });
