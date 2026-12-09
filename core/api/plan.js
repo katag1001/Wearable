@@ -17,13 +17,14 @@ export const fetchPlans = async (from, to) => {
 // The recommendations for a day: [{ matchId: <match>, withTights }], best
 // first. `minTemp` / `maxTemp` already shifted by the weather offset
 // (core/plan/dayWeather.js dayWeatherParams). Only outfits with one of
-// `tags`.
-export const suggestOutfits = async ({ date, minTemp, maxTemp, tags }) => {
+// `tags` - or, with `collectionId`, a collection's (each with
+// outsideWeather: true when it doesn't fit the day - context/collections.md).
+export const suggestOutfits = async ({ date, minTemp, maxTemp, tags, collectionId = null }) => {
   const response = await api.post("/plan/suggest", {
     date,
     min_temp: minTemp,
     max_temp: maxTemp,
-    tags,
+    ...(collectionId ? { collectionId } : { tags }),
   });
 
   return Array.isArray(response.data?.outfits) ? response.data.outfits : [];

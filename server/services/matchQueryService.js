@@ -34,6 +34,8 @@ const parseMatchQuery = (query = {}) => {
   // An invalid ?item= id can never match an outfit - remembered so the
   // query returns nothing instead of silently ignoring the filter.
   const item = query.item ? String(query.item) : null;
+  // ?collection= is the collection screen's (context/collections.md).
+  const collection = query.collection ? String(query.collection) : null;
 
   return {
     ...parsePaging(query),
@@ -43,6 +45,10 @@ const parseMatchQuery = (query = {}) => {
     colors: parseList(query.colors),
     patterns: parseList(query.patterns),
     tags: parseList(query.tags),
+    // The filter panel's collections: outfits in any of them.
+    collections: parseList(query.collections).filter(isValidId),
+    collection,
+    collectionIsValid: collection ? isValidId(collection) : true,
     items: parseList(query.items).filter(isValidId),
     item,
     itemIsValid: item ? isValidId(item) : true,
@@ -90,6 +96,17 @@ const colorsCondition = ({ colors }) => anyOfCondition("colors", colors);
 const patternsCondition = ({ patterns }) => anyOfCondition("patterns", patterns);
 
 const tagsCondition = ({ tags }) => anyOfCondition("tags", tags);
+
+const collectionsCondition = ({ collections = [] }) =>
+  collections.length > 0 ? { collections: { $in: collections } } : null;
+
+// One collection's outfits - like ?item=, an invalid id matches nothing.
+const singleCollectionCondition = ({ collection, collectionIsValid }) => {
+  if (!collection) return null;
+  if (!collectionIsValid) return { _id: null };
+
+  return { collections: collection };
+};
 
 const favouriteCondition = ({ favourite }) =>
   favourite ? { favourite: true } : null;
@@ -162,6 +179,8 @@ const FILTER_RULES = [
   colorsCondition,
   patternsCondition,
   tagsCondition,
+  collectionsCondition,
+  singleCollectionCondition,
   favouriteCondition,
   itemsCondition,
   singleItemCondition,

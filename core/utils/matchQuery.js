@@ -17,6 +17,7 @@ export const buildMatchFilterQuery = ({
   season = null,
   filters = {},
   item = null,
+  collection = null,
   limit = PAGE_SIZE,
 }) => {
   const params = new URLSearchParams();
@@ -26,11 +27,13 @@ export const buildMatchFilterQuery = ({
   if (search.trim()) params.set("search", search.trim());
   if (season) params.set("season", season);
   if (item) params.set("item", item);
+  if (collection) params.set("collection", collection);
 
   addList(params, "seasons", filters.seasons);
   addList(params, "colors", filters.colors);
   addList(params, "patterns", filters.patterns);
   addList(params, "tags", filters.tags);
+  addList(params, "collections", filters.collections);
   addList(
     params,
     "items",

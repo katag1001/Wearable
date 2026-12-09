@@ -49,6 +49,12 @@ const MAX_RETRIES = 10;
  * only outfits with that tag are shown after it - swiping past the last
  * one reaches the end of them (atTagEnd), with no wrapping round.
  *
+ * Or a collection (pickCollection - context/collections.md): the server
+ * builds today's list again from that collection only, and it's the same
+ * - no wrapping round. The weekday can default to one too. The server
+ * says which collection today's list is from (todayCollection), so every
+ * device shows it.
+ *
  * Everything is cached for the day, so coming back shows it straight away
  * and refreshes in the background.
  *
@@ -72,6 +78,13 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   // A tag picked in its place for today (pickTag), or null.
   const [pickedTag, setPickedTag] = useState(cachedToday?.pickedTag ?? null);
   const [changingTag, setChangingTag] = useState(false);
+
+  // The collection today's list is from ({ _id, name }), or null for a
+  // tag's - the server's word (/today/get).
+  const [todayCollection, setTodayCollection] = useState(cachedToday?.todayCollection ?? null);
+
+  // A picked tag or a collection: only its outfits, with no wrapping round.
+  const listHasEnd = Boolean(pickedTag || todayCollection);
 
   // The tag today's outfits are for: the picked one, else the weekly one.
   const todayTag = pickedTag ?? weeklyTag;
@@ -167,6 +180,18 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     setShowSelector(false);
   };
 
+  // Today's list is a collection's (or, with null, a tag's) - perhaps
+  // switched on another device. A collection's list shows all its
+  // outfits: no tag picked or filtering.
+  const applyServerCollection = (collection) => {
+    setTodayCollection(collection);
+
+    if (collection) {
+      setPickedTag(null);
+      setSelectedTag(null);
+    }
+  };
+
   // silent: cached outfits are already showing, so refresh them without
   // the loading messages and without moving the user's place.
   const loadOutfits = async (silent, attempt = 0) => {
@@ -177,19 +202,21 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
         notice,
         hasOutfits: anyOutfits,
         smallWardrobe: fewPieces,
+        collection,
       } = await fetchTodayOutfits(getTodayStartISO());
 
       if (unmounted.current) return;
 
       applyServerWorn(serverWorn);
+      applyServerCollection(collection);
       setWeatherNotice(notice);
       setHasOutfits(anyOutfits);
       setSmallWardrobe(Boolean(fewPieces));
 
       // Today is still being created (not worth waiting for with no
-      // outfits at all).
+      // outfits at all, or a collection - which can be empty).
       if (fresh.length === 0) {
-        if (anyOutfits && attempt < MAX_RETRIES) {
+        if (anyOutfits && !collection && attempt < MAX_RETRIES) {
           if (!silent) setCheckingToday(true);
 
           setTimeout(() => {
@@ -261,8 +288,8 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   useEffect(() => {
     if (loading) return;
 
-    cacheToday({ todayTag: weeklyTag, pickedTag, outfits, wornToday, weatherNotice, hasOutfits, smallWardrobe });
-  }, [outfits, weeklyTag, pickedTag, wornToday, weatherNotice, hasOutfits, smallWardrobe, loading]);
+    cacheToday({ todayTag: weeklyTag, pickedTag, outfits, wornToday, weatherNotice, hasOutfits, smallWardrobe, todayCollection });
+  }, [outfits, weeklyTag, pickedTag, wornToday, weatherNotice, hasOutfits, smallWardrobe, todayCollection, loading]);
 
   /* -------------------- Tag filter -------------------- */
 
@@ -272,7 +299,7 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
 
   // Past the last outfit with the picked tag (none at all when the list
   // has none) - see goNext.
-  const atTagEnd = Boolean(pickedTag) && currentIndex >= filteredOutfits.length;
+  const atTagEnd = listHasEnd && currentIndex >= filteredOutfits.length;
 
   const selectedOutfit = filteredOutfits[currentIndex] ?? null;
 
@@ -304,6 +331,7 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
 
       setPickedTag(tagName);
       setSelectedTag(tagName);
+      setTodayCollection(null);
       setShowSelector(true);
       await loadOutfits(false);
       setCurrentIndex(0);
@@ -312,6 +340,37 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
       setNotice({
         title: "Error",
         message: `Couldn't change today's tag: ${getErrorMessage(err, err.message)}`,
+      });
+    } finally {
+      if (!unmounted.current) setChangingTag(false);
+    }
+  };
+
+  // A collection for today (context/collections.md): the server builds
+  // today's list again from its outfits only - those fitting today's
+  // weather first - then the list is fetched again from the first. Back
+  // to choosing if an outfit was already worn.
+  const pickCollection = async (collection, weather) => {
+    if (!weather || changingTag || !collection?._id) return;
+
+    setChangingTag(true);
+
+    try {
+      await changeTodayTag({ collectionId: collection._id, ...todayWeatherParams(weather) });
+
+      if (unmounted.current) return;
+
+      setPickedTag(null);
+      setSelectedTag(null);
+      setTodayCollection({ _id: collection._id, name: collection.name });
+      setShowSelector(true);
+      await loadOutfits(false);
+      setCurrentIndex(0);
+    } catch (err) {
+      console.error("Failed to pick today's collection:", err);
+      setNotice({
+        title: "Error",
+        message: `Couldn't show that collection: ${getErrorMessage(err, err.message)}`,
       });
     } finally {
       if (!unmounted.current) setChangingTag(false);
@@ -358,9 +417,10 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
       .finally(() => pendingRejections.current.delete(matchId));
   };
 
-  // With a picked tag the outfits don't wrap round: next from the last one
-  // goes to the end of them (atTagEnd), and previous from there back.
-  const canMove = pickedTag
+  // With a picked tag or a collection the outfits don't wrap round: next
+  // from the last one goes to the end of them (atTagEnd), and previous
+  // from there back.
+  const canMove = listHasEnd
     ? filteredOutfits.length > 0
     : filteredOutfits.length > 1;
 
@@ -369,14 +429,14 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
 
     rejectCurrentOutfit();
     setCurrentIndex((prev) =>
-      pickedTag ? prev + 1 : (prev + 1) % filteredOutfits.length
+      listHasEnd ? prev + 1 : (prev + 1) % filteredOutfits.length
     );
   };
 
   const goPrev = () => {
     if (!canMove) return;
 
-    if (pickedTag) {
+    if (listHasEnd) {
       setCurrentIndex((prev) => Math.max(0, Math.min(prev, filteredOutfits.length) - 1));
       return;
     }
@@ -551,7 +611,8 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   // hidden for today. An outfit without the tag is left as it is.
   // Resolves true once saved.
   const giveTagFeedback = async (matchId) => {
-    if (!todayTag) return false;
+    // Not about tags while a collection is in use.
+    if (!todayTag || todayCollection) return false;
 
     try {
       const { removed } = await sendTagFeedback(matchId, todayTag);
@@ -622,6 +683,9 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     selectTag,
     pickTag,
     changingTag,
+    // The collection today's list is from ({ _id, name }), or null.
+    todayCollection,
+    pickCollection,
 
     wornToday,
     wornOutfit,

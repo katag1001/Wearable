@@ -26,6 +26,9 @@ export const fetchTodayOutfits = async (todayStart) => {
     wornToday: data?.wornToday ?? null,
     notice: data?.notice ?? null,
     hasOutfits: data?.hasOutfits ?? true,
+    // The collection today's list is from ({ _id, name }), or null for a
+    // tag's (context/collections.md).
+    collection: data?.collection ?? null,
   };
 };
 
@@ -56,16 +59,19 @@ export const createToday = async ({
 
 // Another tag for today, from the Today tab - today only. The server
 // re-orders today's list for it, or builds it again when too few of its
-// outfits have the tag (takes the same weather as createToday). Resolves
-// { rebuilt }; fetch the list again afterwards.
+// outfits have the tag (takes the same weather as createToday). Or, with
+// `collectionId` in place of the tag, builds it again from that
+// collection (context/collections.md). Resolves { rebuilt }; fetch the
+// list again afterwards.
 export const changeTodayTag = async ({
   tag,
+  collectionId,
   minTemp,
   maxTemp,
   todayStart,
 }) => {
   const response = await api.post("/today/tag", {
-    tag,
+    ...(collectionId ? { collectionId } : { tag }),
     min_temp_today: minTemp,
     max_temp_today: maxTemp,
     today_start: todayStart,

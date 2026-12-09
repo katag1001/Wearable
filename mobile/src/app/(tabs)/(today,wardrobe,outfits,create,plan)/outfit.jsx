@@ -7,7 +7,9 @@
 // (useOutfitFollowsPanel). Changes save themselves as they're made
 // (useAutoSaveOutfit). Plan sits at the top of the panel (not from Today):
 // it opens plan-outfit.jsx to put the outfit on a day, and reads "Planned
-// for Fri 12 Dec" once it's planned (useOutfitPlans). Opened
+// for Fri 12 Dec" once it's planned (useOutfitPlans). Under the tags, its
+// collections (OutfitCollections - context/collections.md), also from
+// Today. Opened
 // from the Outfits list, or by tapping the outfit on Today (?from=today).
 // ?mismatch=1 opens straight on the broken heart, and closing it goes back
 // rather than to the outfit.
@@ -43,6 +45,7 @@ import {
   PullUpScrollView,
   useHeaderSpace,
 } from "../../../components/soft";
+import { OutfitCollections } from "../../../components/collections/OutfitCollections";
 import { OutfitDetails } from "../../../components/outfits/OutfitDetails";
 import { OutfitHearts } from "../../../components/outfits/OutfitHearts";
 import { OutfitMismatch } from "../../../components/outfits/OutfitMismatch";
@@ -293,6 +296,14 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
                     />
                   )
                 }
+              />
+
+              <OutfitCollections
+                match={match}
+                onChange={(collections) => {
+                  changeMatch({ collections });
+                  markOutfitsChanged();
+                }}
               />
 
               <Message text={error} />

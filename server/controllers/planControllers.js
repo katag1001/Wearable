@@ -16,6 +16,11 @@ const {
 const { todayFitOf } = require("../services/todaySelectionService.js");
 const { resolveTodayStart } = require("../services/matchRejectionService.js");
 const { withUserLock } = require("../services/userLock.js");
+const { selectCollectionForDay } = require("../services/collectionDayService.js");
+const {
+  findCollection,
+  loadTodayCollectionPreferences,
+} = require("../services/todayCollectionService.js");
 const {
   isPlanDate,
   listPlans,
@@ -57,35 +62,41 @@ exports.getPlans = async (req, res) => {
 
 // POST /plan/suggest - the recommendations for a day. Body: `date`,
 // `min_temp` / `max_temp` (the day's, already shifted by the weather
-// offset), `tags` (only outfits with one of them). Nothing is
-// saved. Responds { outfits: [{ matchId: <match>, withTights }] }, best
-// first, at most PLAN_OUTFIT_LIMIT.
+// offset), and `tags` (only outfits with one of them) or `collectionId`
+// (one of the user's collections: its outfits that fit the weather
+// first, then the rest - context/collections.md). Nothing is saved.
+// Responds { outfits: [{ matchId: <match>, withTights, outsideWeather }] },
+// best first, at most PLAN_OUTFIT_LIMIT.
 exports.suggestForDay = async (req, res) => {
   const userId = req.user?.userId;
-  const { date, min_temp, max_temp } = req.body || {};
+  const { date, min_temp, max_temp, collectionId } = req.body || {};
   const tags = knownTags(req.body?.tags);
 
   if (
     !isPlanDate(date) ||
     typeof min_temp !== "number" ||
     typeof max_temp !== "number" ||
-    !tags.length
+    (!tags.length && !collectionId)
   ) {
     return badRequest(res);
   }
 
   try {
     const todayRange = { min: min_temp, max: max_temp };
+    const leaveOut = await plannedNearbyIds(userId, date, PLANNED_NEARBY_DAYS);
+    // Freshness as it will be on the day.
+    const now = new Date(`${date}T12:00:00Z`);
 
-    const { chosen, temperature } = await selectOutfitsForDay({
-      userId,
-      todayRange,
-      onlyTags: tags,
-      leaveOut: await plannedNearbyIds(userId, date, PLANNED_NEARBY_DAYS),
-      // Freshness as it will be on the day.
-      now: new Date(`${date}T12:00:00Z`),
-      limit: PLAN_OUTFIT_LIMIT,
-    });
+    const rows = collectionId
+      ? await collectionRows({ userId, collectionId, todayRange, leaveOut, now })
+      : await tagRows({ userId, tags, todayRange, leaveOut, now });
+
+    if (!rows) {
+      return res.status(404).json({ message: "Collection not found.", success: false });
+    }
+
+    const chosen = rows.map((row) => row.match);
+    const rowOf = new Map(rows.map((row) => [String(row.match._id), row]));
 
     // Again with the clothes the outfit cards show, in the same order.
     const shown = await Match.find({ _id: { $in: chosen.map((match) => match._id) }, userId })
@@ -97,13 +108,52 @@ exports.suggestForDay = async (req, res) => {
       .filter((match) => byId.has(String(match._id)))
       .map((match) => ({
         matchId: byId.get(String(match._id)),
-        withTights: todayFitOf(match, todayRange, temperature)?.withTights ?? false,
+        withTights: rowOf.get(String(match._id)).withTights,
+        outsideWeather: rowOf.get(String(match._id)).outsideWeather,
       }));
 
     return res.json({ outfits });
   } catch (err) {
     return serverError(res, err);
   }
+};
+
+// The recommendations for tags: [{ match, withTights, outsideWeather }].
+const tagRows = async ({ userId, tags, todayRange, leaveOut, now }) => {
+  const { chosen, temperature } = await selectOutfitsForDay({
+    userId,
+    todayRange,
+    onlyTags: tags,
+    leaveOut,
+    now,
+    limit: PLAN_OUTFIT_LIMIT,
+  });
+
+  return chosen.map((match) => ({
+    match,
+    withTights: todayFitOf(match, todayRange, temperature)?.withTights ?? false,
+    outsideWeather: false,
+  }));
+};
+
+// The recommendations from a collection (services/collectionDayService.js),
+// or null if the user has no such collection.
+const collectionRows = async ({ userId, collectionId, todayRange, leaveOut, now }) => {
+  const preferences = await loadTodayCollectionPreferences(userId);
+  const collection = findCollection(preferences?.collections, collectionId);
+
+  if (!collection) return null;
+
+  const { ordered } = await selectCollectionForDay({
+    userId,
+    collectionId: collection._id,
+    todayRange,
+    leaveOut,
+    now,
+    limit: PLAN_OUTFIT_LIMIT,
+  });
+
+  return ordered;
 };
 
 // PUT /plan/:date - plans the outfit for the day. Body: `matchId`,

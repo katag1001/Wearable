@@ -7,6 +7,7 @@ const analysisControllers = require("../controllers/analysisControllers");
 const trendControllers = require("../controllers/trendControllers");
 const planControllers = require("../controllers/planControllers");
 const weatherControllers = require("../controllers/weatherControllers");
+const collectionControllers = require("../controllers/collectionControllers");
 const { authMiddleware } = require("../middleware/authMiddleware");
 const { adminMiddleware } = require("../middleware/adminMiddleware");
 const { loginLimiter, registerLimiter } = require("../middleware/rateLimits");
@@ -85,6 +86,13 @@ router.post("/plan/suggest", authMiddleware, planControllers.suggestForDay);
 router.put("/plan/:date", authMiddleware, planControllers.planDay);
 router.put("/plan/:date/footwear", authMiddleware, planControllers.changePlanShoe);
 router.delete("/plan/:date", authMiddleware, planControllers.removePlan);
+
+/* COLLECTION ROUTES (outfit collections - context/collections.md) */
+router.get("/collections", authMiddleware, collectionControllers.listCollections);
+router.post("/collections", authMiddleware, collectionControllers.createCollection);
+router.put("/collections/:id", authMiddleware, collectionControllers.renameCollection);
+router.delete("/collections/:id", authMiddleware, collectionControllers.deleteCollection);
+router.put("/collections/:id/outfits", authMiddleware, collectionControllers.changeCollectionOutfits);
 
 /* PREFERENCES ROUTES */
 /* TREND ROUTES (admins only - the web /trends page) */

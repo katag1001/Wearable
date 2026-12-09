@@ -12,6 +12,14 @@
 // the outfit instead of opening it, and there's no selecting or building.
 // `title`, `onBack` (a back arrow) and `error` (shown with the list's
 // own) go with it.
+//
+// Collections (context/collections.md): the Outfits tab itself
+// (`showCollections`) has "All outfits | Collections" at the top - the
+// Collections view is CollectionsGrid, with a + to make one - and the
+// selection bar's "Add to collection". `collection` ({ _id, name }) shows
+// only that collection's outfits (collection.jsx): its selection bar has
+// "Remove from collection", and `headerIcon` / `footer` are its rename
+// and Delete collection. The filter sheet has the user's collections.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
@@ -20,12 +28,16 @@ import { FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useAccumulatedPages } from "@core/hooks/useAccumulatedPages.js";
 import { useMatchSelection } from "@core/hooks/useMatchSelection.js";
 import { useMatchesPage } from "@core/hooks/useMatchesPage.js";
+import { useCollections } from "@core/hooks/useCollections.js";
 import { seasonOptions } from "@core/constants/optionsBank.js";
 
 import { loaderSizes, space } from "../../theme/soft";
 import { FilterSheet } from "../filters/FilterSheet";
 import { BubbleLoader, PageHeader, SoftRefreshControl } from "../soft";
-import { Button, Chip, ChipRow, EmptyState, Message, SearchRow } from "../ui";
+import { Button, Chip, ChipRow, EmptyState, Message, SearchRow, SegmentedControl } from "../ui";
+import { AddToCollectionSheet } from "../collections/AddToCollectionSheet";
+import { CollectionNameSheet } from "../collections/CollectionNameSheet";
+import { CollectionsGrid } from "../collections/CollectionsGrid";
 import { CARD_GAP, twoColumnWidth } from "../ui/cardBox";
 import { OutfitCard } from "./OutfitCard";
 import { splitIntoColumns } from "./outfitColumns";
@@ -42,6 +54,15 @@ const COLUMNS_ROW = [{ key: "columns" }];
 
 const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
+// "All outfits | Collections" on the Outfits tab.
+const VIEWS = [
+  { key: "outfits", label: "All outfits" },
+  { key: "collections", label: "Collections" },
+];
+
+// The view last open, for coming back to the tab this session.
+let lastView = "outfits";
+
 export const OutfitsList = ({
   itemFilter,
   waitForNew,
@@ -51,13 +72,30 @@ export const OutfitsList = ({
   title = "Outfits",
   onBack,
   error,
+  showCollections = false,
+  collection = null,
+  headerIcon = null,
+  footer = null,
 }) => {
   const picking = Boolean(onPick);
 
   const outfits = useMatchesPage({
     itemFilter,
     waitForNewMatches: waitForNew,
+    collectionFilter: collection?._id ?? null,
   });
+
+  const collections = useCollections();
+  const [view, setViewState] = useState(showCollections ? lastView : "outfits");
+  const setView = (next) => {
+    lastView = next;
+    setViewState(next);
+  };
+  const showingCollections = showCollections && view === "collections";
+  // The selection bar's "Add to collection" sheet, and the Collections
+  // view's + (a new, empty one).
+  const [addingToCollection, setAddingToCollection] = useState(false);
+  const [makingCollection, setMakingCollection] = useState(false);
 
   const [showFilters, setShowFilters] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -139,6 +177,33 @@ export const OutfitsList = ({
     setTimeout(() => setRefreshing(false), 600);
   };
 
+  // Out of the collection on show (the outfits stay).
+  const removeFromCollection = async (ids) => {
+    const result = await collections.changeOutfits(collection._id, { remove: ids });
+
+    if (!result.ok) {
+      outfits.setError(result.error);
+      return;
+    }
+
+    clearSelection();
+    refreshList();
+  };
+
+  const selectionActions = picking
+    ? []
+    : collection
+      ? [{ label: "Remove from collection", onPress: () => removeFromCollection([...selectedIds]) }]
+      : [{ label: "Add to collection", onPress: () => setAddingToCollection(true) }];
+
+  // The header's icon: the collection screen's own, the Collections
+  // view's + (a new collection), or + to build an outfit.
+  const header = headerIcon ?? (showingCollections
+    ? { icon: "plus", label: "New collection", onPress: () => setMakingCollection(true) }
+    : picking
+      ? null
+      : { icon: "plus", label: "Build an outfit", onPress: () => router.push("/build-outfit") });
+
   const confirmDelete = (ids) =>
     showDialog(
       ids.length > 1 ? "Delete outfits" : "Delete outfit",
@@ -161,17 +226,11 @@ export const OutfitsList = ({
       ]
     );
 
-  return (
+  // The outfits themselves: the season, item and search rows, the list
+  // and the selection bar (not on the Collections view).
+  const outfitsBody = (
     <>
-      <View style={styles.header}>
-        <PageHeader
-          title={title}
-          onBack={onBack}
-          icon={picking ? undefined : "plus"}
-          iconLabel="Build an outfit"
-          onIconPress={() => router.push("/build-outfit")}
-        />
-
+      <View style={styles.filters}>
         <ChipRow scroll>
           {seasonOptions.map((season) => (
             <Chip
@@ -230,6 +289,12 @@ export const OutfitsList = ({
           ListEmptyComponent={
             list.isFirstLoad ? (
               <BubbleLoader size={loaderSizes.medium} fill={false} style={styles.spinner} />
+            ) : collection && outfits.data?.filteredTotal === 0 && !outfits.searchTerm ? (
+              <EmptyState
+                bubble={false}
+                title={`No outfits in ${collection.name} yet`}
+                text="Add them from an outfit's page, or select some on the Outfits tab."
+              />
             ) : outfits.data?.total === 0 ? (
               <EmptyState
                 bubble={false}
@@ -256,7 +321,9 @@ export const OutfitsList = ({
             // Not during the first load: the empty state already shows one.
             list.hasMore && !list.isFirstLoad ? (
               <BubbleLoader size={loaderSizes.medium} fill={false} style={styles.spinner} />
-            ) : null
+            ) : (
+              footer
+            )
           }
           keyboardShouldPersistTaps="handled"
         />
@@ -268,6 +335,7 @@ export const OutfitsList = ({
           count={selectedIds.size}
           onClear={clearSelection}
           onDelete={() => confirmDelete([...selectedIds])}
+          actions={selectionActions}
           style={styles.selectionBar}
         />
       )}
@@ -285,6 +353,50 @@ export const OutfitsList = ({
         showSeasons
         showFavourites
         showItemFilter
+        // Not on a collection's own screen - it's already one.
+        collections={collection ? [] : collections.collections}
+      />
+
+      <AddToCollectionSheet
+        visible={addingToCollection}
+        matchIds={[...selectedIds]}
+        onAdded={() => {
+          clearSelection();
+          refreshList();
+        }}
+        onClose={() => setAddingToCollection(false)}
+      />
+    </>
+  );
+
+  return (
+    <>
+      <View style={styles.header}>
+        <PageHeader
+          title={title}
+          onBack={onBack}
+          icon={header?.icon}
+          iconLabel={header?.label}
+          onIconPress={header?.onPress}
+        />
+
+        {showCollections ? (
+          <SegmentedControl options={VIEWS} value={view} onChange={setView} />
+        ) : null}
+      </View>
+
+      {showingCollections ? (
+        <CollectionsGrid />
+      ) : (
+        outfitsBody
+      )}
+
+      <CollectionNameSheet
+        visible={makingCollection}
+        title="New collection"
+        saveLabel="Make"
+        onSave={collections.create}
+        onClose={() => setMakingCollection(false)}
       />
     </>
   );
@@ -295,6 +407,12 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: space.gutter,
     paddingTop: space.pageTop,
+    paddingBottom: space.sm,
+    gap: space.sm,
+  },
+  // The season, item and search rows, under the header.
+  filters: {
+    paddingHorizontal: space.gutter,
     paddingBottom: space.sm,
     gap: space.sm,
   },

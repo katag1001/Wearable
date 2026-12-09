@@ -29,7 +29,8 @@ export const useTodayLook = (options) => {
   const footwear = useTodayFootwear({
     outfits,
     wornMatchId: today.wornToday?.matchId ?? null,
-    todayTag: today.todayTag,
+    // A collection's list has no tag: shoes by the weather only.
+    todayTag: today.todayCollection ? null : today.todayTag,
   });
 
   // Shoe errors, shown like useToday's notices.

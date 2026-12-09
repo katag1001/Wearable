@@ -29,6 +29,8 @@ export const defaultFilters = {
   colors: [],
   patterns: [],
   tags: [],
+  // Outfits in any of these collections (ids - context/collections.md).
+  collections: [],
   // Set from the type buttons on the wardrobe, not from the panel -
   // listed here so Reset clears them too.
   subtypes: [],

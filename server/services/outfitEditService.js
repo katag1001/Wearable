@@ -12,15 +12,16 @@
 //       place - described again from its new items (temperature, tags,
 //       seasons, tights), user-made, scored
 //       USER_MADE_SCORE (FAVOURITE_OUTFIT_SCORE if it's a favourite). It
-//       keeps its favourite, plans and place on Today.
+//       keeps its favourite, plans, collections and place on Today.
 //     - it is: that outfit is used instead and this one is deleted. It
 //       becomes user-made (its score never drops), keeps its own wear
-//       history, and takes this one's favourite, plans, place on
-//       Today and shoes (the picked pair first).
+//       history, and takes this one's favourite, plans, collections,
+//       place on Today and shoes (the picked pair first).
 //  - The clothes changed, and the outfit has been worn: it's kept exactly
 //    as it was. The edit is a new user-made outfit - or the outfit those
 //    clothes already make - with no wear history of its own. It takes the
-//    plans not yet worn and the place on Today (unless the outfit was worn
+//    plans not yet worn, the collections (they come off the kept outfit -
+//    context/collections.md) and the place on Today (unless the outfit was worn
 //    today - then Today is left alone), and only the picked pair of shoes.
 //  - The outfit the edit ends up as, if it's on Today and isn't worn
 //    today, is checked against today's weather again
@@ -100,8 +101,16 @@ const editedInPlaceScore = (match) =>
 const claimedScore = (match) =>
   Math.max(USER_MADE_SCORE, match.score || 0, match.favourite ? FAVOURITE_OUTFIT_SCORE : 0);
 
+// Both outfits' collections, each once.
+const withCollections = (own = [], taken = []) => {
+  const seen = new Set(own.map(String));
+
+  return [...own, ...taken.filter((id) => !seen.has(String(id)))];
+};
+
 // The edited outfit's plans that move to the outfit the edit becomes:
 // every one for an outfit never worn, otherwise those not worn yet.
+
 const movablePlans = (plannedFor = [], worn) =>
   worn ? plannedFor.filter((day) => !day.worn) : plannedFor;
 
@@ -236,6 +245,7 @@ const editOutfit = async ({ userId, matchId, clothesIds, footwear, today = null 
     }
 
     existing.plannedFor = [...(existing.plannedFor || []), ...plans];
+    existing.collections = withCollections(existing.collections, original.collections);
     existing.score = claimedScore(existing);
     target = existing;
 
@@ -257,14 +267,18 @@ const editOutfit = async ({ userId, matchId, clothesIds, footwear, today = null 
       score: USER_MADE_SCORE,
       footwear: change.kind === "picked" ? [change.id] : [],
       plannedFor: plans,
+      collections: original.collections || [],
     });
 
     await recordOutfitCreated(userId, clothes, baselineMatrix);
   }
 
-  // The plans that moved come off the outfit that's kept.
-  if (worn && target !== original && plans.length) {
+  // The plans and collections that moved come off the outfit that's kept.
+  const movedCollections = (original.collections || []).length > 0;
+
+  if (worn && target !== original && (plans.length || movedCollections)) {
     original.plannedFor = original.plannedFor.filter((day) => day.worn);
+    original.collections = [];
     await original.save();
   }
 

@@ -41,7 +41,7 @@ test("parseMismatchPair rejects anything but two different items from the outfit
   assert.equal(parseMismatchPair("not a list", outfit), null);
 });
 
-test("mismatchedOutfitsFilter keeps only favourites and user-built outfits", () => {
+test("mismatchedOutfitsFilter keeps only favourites, user-built and collection outfits", () => {
   const filter = mismatchedOutfitsFilter("user1", [ID_A, ID_B]);
 
   assert.deepEqual(filter, {
@@ -49,5 +49,6 @@ test("mismatchedOutfitsFilter keeps only favourites and user-built outfits", () 
     clothes: { $all: [ID_A, ID_B] },
     favourite: { $ne: true },
     userMade: { $ne: true },
+    "collections.0": { $exists: false },
   });
 });

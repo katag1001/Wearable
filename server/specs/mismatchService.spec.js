@@ -13,21 +13,23 @@ test("the always-mismatch score is just under the pair gate", () => {
   assert.ok(MISMATCHED_SUBTYPE_PAIR_SCORE < MIN_PAIR_SCORE);
 });
 
-test("mismatchedOutfitsFilter: outfits with both items, apart from favourites and user-built", () => {
+test("mismatchedOutfitsFilter: outfits with both items, apart from favourites, user-built and collection outfits", () => {
   assert.deepEqual(mismatchedOutfitsFilter("u", ["a", "b"]), {
     userId: "u",
     clothes: { $all: ["a", "b"] },
     favourite: { $ne: true },
     userMade: { $ne: true },
+    "collections.0": { $exists: false },
   });
 });
 
-test("mismatchedSubtypesFilter: outfits with an item of each subtype, apart from favourites and user-built", () => {
+test("mismatchedSubtypesFilter: outfits with an item of each subtype, apart from favourites, user-built and collection outfits", () => {
   assert.deepEqual(mismatchedSubtypesFilter("u", ["a1", "a2"], ["b1"]), {
     userId: "u",
     $and: [{ clothes: { $in: ["a1", "a2"] } }, { clothes: { $in: ["b1"] } }],
     favourite: { $ne: true },
     userMade: { $ne: true },
+    "collections.0": { $exists: false },
   });
 });
 

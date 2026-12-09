@@ -2,19 +2,52 @@
 // "[tag] outfit": every tag on any of the user's outfits, in the tag
 // groups the tag pickers use, today's tag selected. Picking one closes it
 // and hands the tag to `onPick` (useToday's pickTag - today only).
+//
+// "Tags | Collections" at the top switches to the user's collections
+// (context/collections.md): picking one closes it and hands it to
+// `onPickCollection` (useToday's pickCollection). It opens on Collections
+// while today's list is a collection's (`todayCollection`).
 
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { usePagedCache } from "@core/cache/usePagedCache.js";
+import { useCollections } from "@core/hooks/useCollections.js";
 import { visibleTagGroups } from "@core/utils/tagOptions.js";
 
 import { loaderSizes } from "../../theme/soft";
 import { BubbleLoader } from "../soft/BubbleLoader";
-import { Chip, ChipRow, EmptyState, Message, SectionTitle, Sheet } from "../ui";
+import {
+  Chip,
+  ChipRow,
+  EmptyState,
+  Message,
+  SectionTitle,
+  SegmentedControl,
+  Sheet,
+} from "../ui";
 
-export const TagPicker = ({ visible, todayTag, onPick, onClose }) => {
+const KINDS = [
+  { key: "tags", label: "Tags" },
+  { key: "collections", label: "Collections" },
+];
+
+export const TagPicker = ({
+  visible,
+  todayTag,
+  todayCollection = null,
+  onPick,
+  onPickCollection,
+  onClose,
+}) => {
   const matchesCache = usePagedCache("matches");
+  const collections = useCollections();
+  const [kind, setKind] = useState(todayCollection ? "collections" : "tags");
+
+  // Each opening starts on what today's list is.
+  useEffect(() => {
+    if (visible) setKind(todayCollection ? "collections" : "tags");
+  }, [visible, todayCollection]);
 
   // The tags on the user's outfits (the Outfits filter's options), or
   // null while they load.
@@ -44,7 +77,42 @@ export const TagPicker = ({ visible, todayTag, onPick, onClose }) => {
 
   const groups = tags ? visibleTagGroups(tags) : [];
 
+  const collectionsBody = () => {
+    if (collections.failed && !collections.loaded) {
+      return <Message text="Couldn't load your collections." />;
+    }
+    if (!collections.loaded) {
+      return <BubbleLoader text="Loading collections…" size={loaderSizes.medium} fill={false} />;
+    }
+    if (!collections.collections.length) {
+      return (
+        <EmptyState
+          title="No collections yet"
+          text="Put outfits in a collection from their page, or on the Outfits tab."
+          compact
+        />
+      );
+    }
+
+    return (
+      <ChipRow>
+        {collections.collections.map((collection) => (
+          <Chip
+            key={collection._id}
+            label={collection.name}
+            selected={collection._id === todayCollection?._id}
+            onPress={() => {
+              onClose();
+              onPickCollection(collection);
+            }}
+          />
+        ))}
+      </ChipRow>
+    );
+  };
+
   const body = () => {
+    if (kind === "collections") return collectionsBody();
     if (failed) return <Message text="Couldn't load your tags." />;
     if (!tags) return <BubbleLoader text="Loading tags…" size={loaderSizes.medium} fill={false} />;
     if (!groups.length) return <EmptyState title="None of your outfits have tags yet" compact />;
@@ -57,7 +125,7 @@ export const TagPicker = ({ visible, todayTag, onPick, onClose }) => {
             <Chip
               key={tag}
               label={tag}
-              selected={tag === todayTag}
+              selected={!todayCollection && tag === todayTag}
               onPress={() => {
                 onClose();
                 onPick(tag);
@@ -71,6 +139,7 @@ export const TagPicker = ({ visible, todayTag, onPick, onClose }) => {
 
   return (
     <Sheet visible={visible} title="Today's outfits for" onClose={onClose}>
+      <SegmentedControl options={KINDS} value={kind} onChange={setKind} />
       {body()}
     </Sheet>
   );

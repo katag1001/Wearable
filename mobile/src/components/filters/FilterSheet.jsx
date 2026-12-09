@@ -1,6 +1,8 @@
 // The filter panel as a bottom sheet. The logic is useFilterPanel (shared
 // with the web's filter.jsx): edits are a draft until Apply. Each list
-// turns on the sections it uses.
+// turns on the sections it uses. `collections` ([{ _id, name }], outfits
+// only - context/collections.md) adds a Collections section when there
+// are any.
 
 import { FILTER_TEMPERATURE_RANGE } from "@core/filters/filterDefaults.js";
 import { useFilterPanel } from "@core/hooks/useFilterPanel.js";
@@ -34,6 +36,7 @@ export const FilterSheet = ({
   showTemperature = false,
   showFavourites = false,
   showItemFilter = false,
+  collections = [],
 }) => {
   const panel = useFilterPanel({
     isOpen: visible,
@@ -162,6 +165,22 @@ export const FilterSheet = ({
                     label={tag.name}
                     selected={draft.tags.includes(tag.name)}
                     onPress={() => panel.toggleInList("tags", tag.name)}
+                  />
+                ))}
+              </ChipRow>
+            </>
+          )}
+
+          {collections.length > 0 && (
+            <>
+              <SectionTitle title="Collections" field />
+              <ChipRow>
+                {collections.map((collection) => (
+                  <Chip
+                    key={collection._id}
+                    label={collection.name}
+                    selected={(draft.collections ?? []).includes(collection._id)}
+                    onPress={() => panel.toggleInList("collections", collection._id)}
                   />
                 ))}
               </ChipRow>

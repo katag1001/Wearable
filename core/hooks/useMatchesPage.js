@@ -23,8 +23,19 @@ const POLL_ATTEMPTS = 8;
  * matches" after adding clothes. That view starts fresh rather than from
  * the remembered one, and with `waitForNewMatches` polls until the new
  * outfits appear.
+ *
+ * `collectionFilter` (a collection id) shows only that collection's
+ * outfits - the collection screen (context/collections.md). It starts
+ * fresh too.
  */
-export const useMatchesPage = ({ itemFilter = null, waitForNewMatches = false } = {}) => {
+export const useMatchesPage = ({
+  itemFilter = null,
+  waitForNewMatches = false,
+  collectionFilter = null,
+} = {}) => {
+  // A view of its own: not the remembered one, and not remembered.
+  const ownView = Boolean(itemFilter || collectionFilter);
+
   const {
     fetchPage,
     fetchFilterOptions,
@@ -33,7 +44,7 @@ export const useMatchesPage = ({ itemFilter = null, waitForNewMatches = false } 
     saveView,
   } = usePagedCache("matches");
 
-  const [savedView] = useState(() => (itemFilter ? null : getSavedView()));
+  const [savedView] = useState(() => (ownView ? null : getSavedView()));
 
   const [actionError, setActionError] = useState(null);
 
@@ -57,6 +68,7 @@ export const useMatchesPage = ({ itemFilter = null, waitForNewMatches = false } 
     season: selectedSeason,
     filters,
     item: itemFilter,
+    collection: collectionFilter,
   });
 
   // The page number belongs to the filters it was chosen under, so any
@@ -81,10 +93,10 @@ export const useMatchesPage = ({ itemFilter = null, waitForNewMatches = false } 
   });
 
   useEffect(() => {
-    if (itemFilter) return;
+    if (ownView) return;
 
     saveView({ searchTerm, selectedSeason, filters, pageState });
-  }, [itemFilter, searchTerm, selectedSeason, filters, pageState, saveView]);
+  }, [ownView, searchTerm, selectedSeason, filters, pageState, saveView]);
 
   const setPage = (newPage) => {
     setPageState({ filterQuery, page: newPage });

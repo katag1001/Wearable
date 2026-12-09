@@ -12,6 +12,9 @@
 // With another tag picked for today (useToday's pickTag) only its outfits
 // are on show, without wrapping round: past the last one is a note that
 // there are no more, and with none at all the note stands in for them.
+// The same for a collection (useToday's todayCollection -
+// context/collections.md), whose outfits outside today's weather say so
+// in the banner.
 //
 // With no outfits for today and fewer than 20 pieces, the empty card asks
 // for more pieces (with a link to add one) in place of the weather notice.
@@ -62,12 +65,27 @@ export const OutfitPicker = ({
     }
   };
 
-  // Past the picked tag's last outfit, or it has none.
-  if (!outfit && !worn && today.pickedTag) {
-    const tagWords = today.pickedTag.toLowerCase();
+  // Past the picked tag's or collection's last outfit, or it has none.
+  const collectionName = today.todayCollection?.name ?? null;
+
+  if (!outfit && !worn && (today.pickedTag || collectionName)) {
+    const tagWords = today.pickedTag?.toLowerCase();
+    const noneLeft = collectionName
+      ? `No more outfits in ${collectionName}`
+      : `No more ${tagWords} outfits that fit today's weather`;
 
     if (!filteredOutfits.length) {
-      return <EmptyState bubble={false} title={`No ${tagWords} outfits that fit today's weather`} />;
+      return (
+        <EmptyState
+          bubble={false}
+          title={
+            collectionName
+              ? `No outfits in ${collectionName} yet`
+              : `No ${tagWords} outfits that fit today's weather`
+          }
+          text={collectionName ? "Add outfits to it from their page." : undefined}
+        />
+      );
     }
 
     // Still a card, so swiping back reaches the last outfit.
@@ -80,7 +98,7 @@ export const OutfitPicker = ({
           noun="outfit"
           fill
         >
-          <EmptyState bubble={false} title={`No more ${tagWords} outfits that fit today's weather`} />
+          <EmptyState bubble={false} title={noneLeft} />
         </SwipeDeck>
       </View>
     );
@@ -132,6 +150,9 @@ export const OutfitPicker = ({
   // Tights only on today's list thanks to its tights range; trends (the
   // outfit, or the shoe shown) for users who care a lot about trends.
   const notes = [
+    outfit.outsideWeather && !worn
+      ? { key: "weather", kind: "weather", text: "This one's outside today's weather." }
+      : null,
     outfit.withTights ? { key: "tights", kind: "tights", text: "Remember some tights today. It's a bit chilly out." } : null,
     trendNote ? { key: "trend", kind: "trend", text: trendNote } : null,
     shoeTrendNote ? { key: `shoe-${shoe?._id}`, kind: "trend", text: shoeTrendNote } : null,

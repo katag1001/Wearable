@@ -92,6 +92,11 @@ winter: { type: Boolean, required: true },
 patterns: { type: [String], default: [] },
 tags: { type: [String], required: false },
 
+// The user's collections this outfit is in (Preferences.collections ids -
+// context/collections.md). Only for choosing outfits: matching and scoring
+// never read it. Being in one protects the outfit (matchProtection.js).
+collections: { type: [mongoose.Schema.Types.ObjectId], default: [] },
+
 lastWornDate: { type: Date, default: null },
 
 timesWorn: { type: Number, default: 0 },
@@ -315,6 +320,14 @@ const todaySchema = new mongoose.Schema({
     default: false,
   },
 
+  // Built from a collection (context/collections.md): the outfit doesn't
+  // fit today's weather - the collection's fitting outfits come first,
+  // then these, and the card says so.
+  outsideWeather: {
+    type: Boolean,
+    default: false,
+  },
+
   // 0 = best. Lists built before ranking moved to the server have none.
   rank: {
     type: Number,
@@ -358,6 +371,8 @@ const preferencesSchema = new mongoose.Schema({
     index: true,
   },
 
+  // Each weekday's default for Today: a tag name, or "collection:<id>" for
+  // one of the user's collections (services/collectionService.js).
   monday: { type: String, default: null },
   tuesday: { type: String, default: null },
   wednesday: { type: String, default: null },
@@ -405,6 +420,27 @@ const preferencesSchema = new mongoose.Schema({
   todayNotice: {
     level: { type: String, enum: ["few", "shopping", null], default: null },
     band: { type: String, enum: ["cold", "mild", "hot", null], default: null },
+    builtAt: { type: Date, default: null },
+  },
+
+  // The user's outfit collections (context/collections.md): each outfit
+  // lists the ids of those it's in (Match.collections). Kept here so an
+  // empty one stays.
+  collections: {
+    type: [
+      {
+        name: { type: String, required: true, trim: true },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
+    default: [],
+  },
+
+  // The collection today's list was built from (picked on Today, or the
+  // weekday's default - allControllers buildToday), and when. Stale once
+  // builtAt is before today; id null = built for a tag.
+  todayCollection: {
+    id: { type: mongoose.Schema.Types.ObjectId, default: null },
     builtAt: { type: Date, default: null },
   },
 

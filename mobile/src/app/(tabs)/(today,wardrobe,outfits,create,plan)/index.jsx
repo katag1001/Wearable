@@ -4,7 +4,9 @@
 // buttons change, to Change outfit - with bubbles rising over it. Change shoes shows ShoeChooser in place of
 // the page (the outfits stay loaded behind it), and the broken heart shows
 // OutfitFeedback the same way. Tapping "[tag] outfit" slides up TagPicker
-// to pick another tag for today (today only). Drawn in the soft look
+// to pick another tag for today (today only) - or a collection; while
+// today's list is a collection's, the line is the collection's name
+// (context/collections.md). Drawn in the soft look
 // (context/visual-language.md), the atmosphere tinted by the weather.
 // The page is two tabs: the greeting, day and weather on one pulled down
 // from the top, everything else on one pulled up from the bottom, with a
@@ -190,7 +192,13 @@ export default function TodayScreen() {
     );
   }
 
-  const tag = today.todayTag ? `${capitalise(today.todayTag)} outfit` : "Today";
+  // One label: the collection's name if today's list is one's, else the
+  // tag.
+  const tag = today.todayCollection
+    ? today.todayCollection.name
+    : today.todayTag
+      ? `${capitalise(today.todayTag)} outfit`
+      : "Today";
 
   return (
     <SoftScreen
@@ -225,7 +233,7 @@ export default function TodayScreen() {
                 onPress={() => setPickingTag(true)}
                 disabled={!weather.weather || today.changingTag}
                 accessibilityRole="button"
-                accessibilityHint="Pick another tag for today's outfits"
+                accessibilityHint="Pick another tag or a collection for today's outfits"
                 hitSlop={8}
               >
                 <Text style={styles.subline}>{tag}</Text>
@@ -269,7 +277,9 @@ export default function TodayScreen() {
       <TagPicker
         visible={pickingTag}
         todayTag={today.todayTag}
+        todayCollection={today.todayCollection}
         onPick={(tagName) => today.pickTag(tagName, weather.weather)}
+        onPickCollection={(collection) => today.pickCollection(collection, weather.weather)}
         onClose={() => setPickingTag(false)}
       />
 

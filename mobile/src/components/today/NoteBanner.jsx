@@ -4,7 +4,7 @@
 // the outfit sliding in - the picker keys it by outfit, so each outfit's
 // banner starts afresh.
 //
-// notes: [{ key, kind: "tights" | "trend", text }]
+// notes: [{ key, kind: "tights" | "trend" | "weather", text }]
 
 import { useEffect, useRef } from "react";
 import { Animated, StyleSheet } from "react-native";

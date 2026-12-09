@@ -3,16 +3,16 @@ import { useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "../api/errors.js";
 import { planDay, suggestOutfits } from "../api/plan.js";
 import { dayWeatherParams } from "../plan/dayWeather.js";
-import { fetchTagForDay, tagsFor } from "../plan/planOccasions.js";
+import { fetchChoiceForDay, tagsFor } from "../plan/planOccasions.js";
 import { savePlannedWorn } from "../plan/plannedWorn.js";
 import {
   forgetPlanSuggestions,
-  hasDayTag,
-  rememberDayTag,
+  hasDayChoice,
+  rememberDayChoice,
   rememberIndex,
   rememberPick,
   rememberResult,
-  rememberedDayTag,
+  rememberedDayChoice,
   rememberedPick,
   rememberedResult,
 } from "../plan/suggestionsMemory.js";
@@ -21,31 +21,39 @@ import { usePlanFootwear } from "./usePlanFootwear.js";
 /*
  * A planned day's recommendations: Today's picking run for that day's
  * weather (server/services/dayOutfitService.js), only outfits for the
- * chosen plan or tag, one at a time with their shoes. Swiping never
+ * chosen plan or tag - or from a collection (its outfits that fit the
+ * weather first, then the rest, marked outsideWeather -
+ * server/services/collectionDayService.js) - one at a time with their
+ * shoes. Swiping never
  * rejects. "Plan this" plans the outfit on show with its shoe (and
  * favourites it); today itself is worn straight away.
  *
- * Starts "by tag" on the weekday's tag from the weekly preferences, or
- * on the last plan / tag picked this session. Searches already done this
+ * Starts on the weekday's choice from the weekly preferences - "by tag"
+ * on its tag, or "by collection" on its collection - or on the last plan /
+ * tag / collection picked this session. Searches already done this
  * session come straight back (core/plan/suggestionsMemory.js).
  * `weather`: the day's (useDayWeather).
  */
-// One search: the day, its weather and the tags.
-const keyFor = (date, weather, tags) =>
-  [date, weather?.min, weather?.max, weather?.code, tags.join("|")].join("~");
+// One search: the day, its weather and the tags or collection.
+const keyFor = (date, weather, tags, collectionId) =>
+  [date, weather?.min, weather?.max, weather?.code, tags.join("|"), collectionId ?? ""].join("~");
+
+// The collection a choice stands for, or null.
+const collectionFor = (chooseBy, choice) => (chooseBy === "collection" ? choice : null);
 
 export const usePlanSuggestions = ({ date, weather }) => {
   // Picks up where Generate was left (core/plan/suggestionsMemory.js).
   const [initial] = useState(() => {
     const pick = rememberedPick();
-    const choice = pick?.choice ?? rememberedDayTag(date);
-    const chooseBy = pick?.chooseBy ?? "tag";
-    const key = keyFor(date, weather, tagsFor(chooseBy, choice));
+    const day = rememberedDayChoice(date);
+    const chooseBy = pick?.chooseBy ?? (day.collectionId ? "collection" : "tag");
+    const choice = pick?.choice ?? day.collectionId ?? day.tag;
+    const key = keyFor(date, weather, tagsFor(chooseBy, choice), collectionFor(chooseBy, choice));
 
     return {
       chooseBy,
       choice,
-      tagKnown: hasDayTag(date) || Boolean(pick?.choice),
+      tagKnown: hasDayChoice(date) || Boolean(pick?.choice),
       key,
       result: rememberedResult(key),
     };
@@ -54,7 +62,10 @@ export const usePlanSuggestions = ({ date, weather }) => {
   const [chooseBy, setChooseBy] = useState(initial.chooseBy);
   // The tag, or the plan's name; null until picked.
   const [choice, setChoice] = useState(initial.choice);
-  const dayTag = useRef(rememberedDayTag(date));
+  // The day's own { tag, collectionId } (weekly preferences).
+  const dayChoice = useRef(rememberedDayChoice(date));
+  const choiceRef = useRef(choice);
+  choiceRef.current = choice;
 
   const [outfits, setOutfits] = useState(initial.result?.outfits ?? []);
   const [index, setIndex] = useState(initial.result?.index ?? 0);
@@ -68,28 +79,38 @@ export const usePlanSuggestions = ({ date, weather }) => {
   const [doneKey, setDoneKey] = useState(initial.result ? initial.key : null);
 
   const tags = tagsFor(chooseBy, choice);
+  const collectionId = collectionFor(chooseBy, choice);
   const tagsKey = tags.join("|");
-  const requestKey = keyFor(date, weather, tags);
+  const requestKey = keyFor(date, weather, tags, collectionId);
+
+  // Nothing picked yet: start on the day's own collection, else its tag.
+  const startOnDay = (day) => {
+    dayChoice.current = day;
+    if (choiceRef.current) return;
+
+    if (day.collectionId) {
+      setChooseBy("collection");
+      setChoice(day.collectionId);
+    } else {
+      setChoice(day.tag);
+    }
+  };
 
   useEffect(() => {
-    if (hasDayTag(date)) {
-      const tag = rememberedDayTag(date);
-
-      dayTag.current = tag;
-      setChoice((prev) => prev ?? tag);
+    if (hasDayChoice(date)) {
+      startOnDay(rememberedDayChoice(date));
       setTagKnown(true);
       return undefined;
     }
 
     let cancelled = false;
 
-    fetchTagForDay(date)
-      .then((tag) => {
-        rememberDayTag(date, tag);
+    fetchChoiceForDay(date)
+      .then((day) => {
+        rememberDayChoice(date, day);
         if (cancelled) return;
 
-        dayTag.current = tag;
-        setChoice((prev) => prev ?? tag);
+        startOnDay(day);
       })
       .catch((err) => console.error("Failed to load the day's tag:", err))
       .finally(() => {
@@ -107,7 +128,7 @@ export const usePlanSuggestions = ({ date, weather }) => {
   }, [chooseBy, choice]);
 
   useEffect(() => {
-    if (!weather || !tags.length) {
+    if (!weather || (!tags.length && !collectionId)) {
       setOutfits([]);
       setDoneKey(requestKey);
       return undefined;
@@ -128,7 +149,7 @@ export const usePlanSuggestions = ({ date, weather }) => {
 
     setError(null);
 
-    suggestOutfits({ date, ...dayWeatherParams(weather), tags })
+    suggestOutfits({ date, ...dayWeatherParams(weather), tags, collectionId })
       .then((found) => {
         rememberResult(requestKey, found);
         if (cancelled) return;
@@ -149,7 +170,7 @@ export const usePlanSuggestions = ({ date, weather }) => {
     };
     // The weather's numbers, not the object.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date, weather?.min, weather?.max, weather?.code, tagsKey]);
+  }, [date, weather?.min, weather?.max, weather?.code, tagsKey, collectionId]);
 
   // Where the user has swiped to, for coming back.
   useEffect(() => {
@@ -165,12 +186,15 @@ export const usePlanSuggestions = ({ date, weather }) => {
 
   /* -------------------- Choosing -------------------- */
 
-  // Switching between plans and tags starts the tags on the day's own.
+  // Switching starts the tags on the day's own tag, and the collections on
+  // the day's own collection (if it has one).
   const changeChooseBy = (next) => {
     if (next === chooseBy) return;
 
+    const start = { tag: dayChoice.current.tag, collection: dayChoice.current.collectionId };
+
     setChooseBy(next);
-    setChoice(next === "tag" ? dayTag.current : null);
+    setChoice(start[next] ?? null);
   };
 
   /* -------------------- Browsing -------------------- */

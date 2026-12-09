@@ -3,8 +3,9 @@
 // the space in the middle, one at a time in Today's swipe deck, each with
 // its best shoe for the day (or the loader / "No outfits..." in the same
 // spot), with the shoe button top right; underneath, a pull-up panel with
-// "By plan | By tag" and the plans or tags to pick from. Swiping never
-// rejects. `suggestions` is the screen's usePlanSuggestions (the screen's
+// "By plan | By tag | By collection" and the plans, tags or collections to
+// pick from (a collection's outfits outside the day's weather come last,
+// with a note saying so - context/collections.md). Swiping never rejects. `suggestions` is the screen's usePlanSuggestions (the screen's
 // + plans the outfit on show); the shoe button asks the screen to open
 // Change shoes (`onChangeShoes({ footwear, outfit, startShoe, onChoose })`).
 // Fills the space it's given.
@@ -13,6 +14,7 @@ import { useRef, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Animated, StyleSheet, View } from "react-native";
 
+import { useCollections } from "@core/hooks/useCollections.js";
 import { ALL_TAGS, CHOOSE_BY, PLAN_OCCASIONS } from "@core/plan/planOccasions.js";
 
 import { BubbleLoader, PULL_UP_PEEK, PullUpPanel, SoftNote } from "../soft";
@@ -38,8 +40,15 @@ export const PlanGenerator = ({ suggestions, dayWeather, onChangeShoes }) => {
     panelHeight,
   });
 
-  const choices =
-    suggestions.chooseBy === "plan" ? PLAN_OCCASIONS.map((plan) => plan.name) : ALL_TAGS;
+  const collections = useCollections();
+  const byCollection = suggestions.chooseBy === "collection";
+
+  // [{ key, label }]: a plan's or tag's name, or a collection's id + name.
+  const choices = byCollection
+    ? collections.collections.map((collection) => ({ key: collection._id, label: collection.name }))
+    : (suggestions.chooseBy === "plan" ? PLAN_OCCASIONS.map((plan) => plan.name) : ALL_TAGS).map(
+        (name) => ({ key: name, label: name })
+      );
 
   const loading = dayWeather.loading || suggestions.loading;
 
@@ -53,11 +62,31 @@ export const PlanGenerator = ({ suggestions, dayWeather, onChangeShoes }) => {
     if (!dayWeather.weather && !current) return null;
 
     if (!suggestions.choice) {
-      return <EmptyState bubble={false} title="Pick a plan to see outfits for the day" />;
+      if (byCollection && collections.loaded && !collections.collections.length) {
+        return (
+          <EmptyState
+            bubble={false}
+            title="No collections yet"
+            text="Put outfits in a collection from their page, or on the Outfits tab."
+          />
+        );
+      }
+
+      return (
+        <EmptyState
+          bubble={false}
+          title={byCollection ? "Pick a collection to see its outfits" : "Pick a plan to see outfits for the day"}
+        />
+      );
     }
 
     if (!current) {
-      return <EmptyState bubble={false} title="No outfits for this that fit the day's weather" />;
+      return (
+        <EmptyState
+          bubble={false}
+          title={byCollection ? "No outfits in this collection yet" : "No outfits for this that fit the day's weather"}
+        />
+      );
     }
 
     return (
@@ -124,14 +153,19 @@ export const PlanGenerator = ({ suggestions, dayWeather, onChangeShoes }) => {
           <ChipRow scroll>
             {choices.map((choice) => (
               <Chip
-                key={choice}
-                label={choice}
-                selected={choice === suggestions.choice}
-                onPress={() => suggestions.choose(choice)}
+                key={choice.key}
+                label={choice.label}
+                selected={choice.key === suggestions.choice}
+                onPress={() => suggestions.choose(choice.key)}
               />
             ))}
           </ChipRow>
 
+          {/* A collection's outfit that doesn't fit the day. */}
+          <SoftNote
+            text={showing && current.outsideWeather ? "This one's outside the day's weather." : null}
+            type="info"
+          />
           <SoftNote text={suggestions.error} />
         </View>
       </PullUpPanel>

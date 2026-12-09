@@ -11,8 +11,8 @@
 //    that changes what can be matched - the matrix compatibility check
 //    itself still never reads it.
 //  - Every outfit with both items is deleted, with its Today entries -
-//    except favourites and outfits the user built, which stay (the outfit
-//    on screen too). Worn and hand-edited outfits are deleted: unlike the
+//    except favourites, outfits the user built and outfits in one of the
+//    user's collections, which stay (the outfit on screen too). Worn and hand-edited outfits are deleted: unlike the
 //    automatic rematching (matchProtection.js), this is the user saying
 //    the items don't go together. If the outfit on screen is kept, it's
 //    hidden from today's list instead.
@@ -59,26 +59,30 @@ function parseMismatchPair(clothesIds, outfitClothes) {
   return pair;
 }
 
-// The outfits to delete: every one with both items, apart from favourites
-// and user-built ones.
+// The outfits to delete: every one with both items, apart from favourites,
+// user-built ones and those in a collection.
 function mismatchedOutfitsFilter(userId, pair) {
   return {
     userId,
     clothes: { $all: pair },
     favourite: { $ne: true },
     userMade: { $ne: true },
+    // In one of the user's collections (context/collections.md).
+    "collections.0": { $exists: false },
   };
 }
 
 // "Always mismatch": the outfits to delete are every one with an item of
 // each subtype (`idsA`, `idsB` - the user's clothes of each), apart from
-// favourites and user-built ones.
+// favourites, user-built ones and those in a collection.
 function mismatchedSubtypesFilter(userId, idsA, idsB) {
   return {
     userId,
     $and: [{ clothes: { $in: idsA } }, { clothes: { $in: idsB } }],
     favourite: { $ne: true },
     userMade: { $ne: true },
+    // In one of the user's collections (context/collections.md).
+    "collections.0": { $exists: false },
   };
 }
 
@@ -94,7 +98,7 @@ async function idsOfSubtype(userId, subtype) {
 }
 
 // Returns { deletedMatchIds } (the outfit on screen among them unless it's
-// a favourite or user-built), or { notFound: true } / { invalid: true }.
+// a favourite, user-built or in a collection), or { notFound: true } / { invalid: true }.
 async function markMismatch(userId, matchId, clothesIds, { alwaysForSubtypes = false } = {}) {
   const match = await Match.findOne({ _id: matchId, userId }).select("clothes");
 

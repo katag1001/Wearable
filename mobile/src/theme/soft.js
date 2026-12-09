@@ -134,6 +134,8 @@ export const calendarTints = {
 export const noteTints = {
   tights: mid.sky,
   trend: accent.mid,
+  // A collection's outfit that doesn't fit today's weather.
+  weather: mid.peach,
   info: accent.mid,
   success: mid.mint,
   error: "#9A4E5C",

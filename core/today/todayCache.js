@@ -18,9 +18,11 @@ const getCurrentUser = () => {
    READ
 ------------------------- */
 
-// { todayTag, pickedTag, outfits, wornToday, weatherNotice, hasOutfits } saved earlier
-// today by this user, or null. todayTag is the weekly one; pickedTag the
-// one picked in its place for today (useToday's pickTag), or null.
+// { todayTag, pickedTag, outfits, wornToday, weatherNotice, hasOutfits,
+// todayCollection } saved earlier today by this user, or null. todayTag is
+// the weekly one; pickedTag the one picked in its place for today
+// (useToday's pickTag), or null; todayCollection the collection today's
+// list is from ({ _id, name }), or null.
 export const getCachedToday = () => {
   try {
     const cached = JSON.parse(
@@ -43,6 +45,7 @@ export const getCachedToday = () => {
       wornToday: cached.wornToday ?? null,
       weatherNotice: cached.weatherNotice ?? null,
       hasOutfits: cached.hasOutfits ?? true,
+      todayCollection: cached.todayCollection ?? null,
     };
 
   } catch {
@@ -62,6 +65,7 @@ export const cacheToday = ({
   wornToday,
   weatherNotice,
   hasOutfits,
+  todayCollection,
 }) => {
   try {
     getStorage().setItem(
@@ -75,6 +79,7 @@ export const cacheToday = ({
         wornToday: wornToday ?? null,
         weatherNotice: weatherNotice ?? null,
         hasOutfits: hasOutfits ?? true,
+        todayCollection: todayCollection ?? null,
       })
     );
 

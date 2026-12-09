@@ -1,6 +1,7 @@
 // Outfits tab. ?item=<id> shows only outfits with that item ("View new
 // matches" after adding clothes), and &processing=1 waits for them to be
-// made. A new item id starts the list afresh.
+// made. A new item id starts the list afresh. Without one, "All outfits |
+// Collections" at the top (context/collections.md).
 
 import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet } from "react-native";
@@ -22,6 +23,7 @@ export default function OutfitsScreen() {
         key={itemFilter ?? "all"}
         itemFilter={itemFilter}
         waitForNew={processing === "1"}
+        showCollections={!itemFilter}
         onClearItemFilter={() =>
           router.setParams({ item: undefined, processing: undefined })
         }

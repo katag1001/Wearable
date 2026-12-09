@@ -91,6 +91,13 @@ const { dislikeMatch } = require("../services/dislikeService.js");
 const { countWear, wearClothes } = require("../services/wearService.js");
 const { setMatchShoes, withShoeFirst } = require("../services/matchFootwearService.js");
 const { applyDuePlans, isPlanDate } = require("../services/planService.js");
+const { selectCollectionForDay } = require("../services/collectionDayService.js");
+const {
+  currentTodayCollection,
+  findCollection,
+  loadTodayCollectionPreferences,
+  weekdayCollection,
+} = require("../services/todayCollectionService.js");
 const {
   selectOutfitsForDay,
   todayScorer,
@@ -1356,7 +1363,9 @@ exports.createToday = async (req, res) => {
 
 // The build itself, run under withUserLock. Returns the response body.
 // `todayTag`: a tag picked for today in place of the weekly one
-// (changeTodayTag). `rebuild`: build again even though today's list
+// (changeTodayTag). `collectionId`: a collection picked for today
+// (context/collections.md). With neither, the weekday's default - a tag,
+// or a collection. `rebuild`: build again even though today's list
 // exists - outfits hidden today ("too hot" etc.) stay hidden.
 const buildToday = async ({
   userId,
@@ -1365,6 +1374,7 @@ const buildToday = async ({
   min_temp_today,
   max_temp_today,
   todayTag = null,
+  collectionId = null,
   rebuild = false,
 }) => {
     const alreadyBuilt =
@@ -1389,18 +1399,18 @@ const buildToday = async ({
 
     const todayRange = { min: min_temp_today, max: max_temp_today };
 
-    // Picking is shared with the Plan tab (services/dayOutfitService.js);
-    // saving the list is Today's alone.
-    const { chosen, notice, breakdownOf, trendNoteOf: noteOf, temperature } =
-      await selectOutfitsForDay({
-        userId,
-        todayRange,
-        todayTag: todayTag ?? (await getTodayTag(userId, day_of_week)),
-        leaveOut: hiddenIds,
-      });
+    // From a collection: the one picked, else (no tag picked) the
+    // weekday's default, if it's one (services/todayCollectionService.js).
+    const collectionPreferences = todayTag
+      ? null
+      : await loadTodayCollectionPreferences(userId);
+    const collection = collectionId
+      ? findCollection(collectionPreferences?.collections, collectionId)
+      : weekdayCollection(collectionPreferences, day_of_week);
 
-    // Outfits rejected in the last few days are kept out of the top places.
-    const selected = keepRejectedOutOfTop(chosen, todayStart);
+    const { rows, notice, breakdownOf, noteOf } = collection
+      ? await collectionRowsForToday({ userId, collection, todayRange, todayStart, hiddenIds })
+      : await tagRowsForToday({ userId, todayRange, todayStart, hiddenIds, day_of_week, todayTag });
 
     await Promise.all([
       // A rebuild keeps today's hidden entries, so they stay hidden.
@@ -1411,12 +1421,17 @@ const buildToday = async ({
       ),
       Preferences.updateOne(
         { userId },
-        { $set: { todayNotice: { level: notice?.level ?? null, band: notice?.band ?? null, builtAt: new Date() } } },
+        {
+          $set: {
+            todayNotice: { level: notice?.level ?? null, band: notice?.band ?? null, builtAt: new Date() },
+            todayCollection: { id: collection?._id ?? null, builtAt: new Date() },
+          },
+        },
         { upsert: true }
       ),
     ]);
 
-    if (!selected.length) {
+    if (!rows.length) {
       return {
         message: "No matching outfits found for today.",
         success: true,
@@ -1425,11 +1440,12 @@ const buildToday = async ({
     }
 
     const inserted = await Today.insertMany(
-      selected.map((match, rank) => ({
+      rows.map(({ match, withTights, outsideWeather }, rank) => ({
         userId,
         matchId: match._id,
         rank,
-        withTights: todayFitOf(match, todayRange, temperature).withTights,
+        withTights,
+        outsideWeather,
         scoreBreakdown: breakdownOf(match),
         trendNote: noteOf(match),
       }))
@@ -1442,24 +1458,73 @@ const buildToday = async ({
     };
 };
 
+// Today's list for a tag (the picked one, else the weekday's): { rows:
+// [{ match, withTights, outsideWeather }], notice, breakdownOf, noteOf }.
+const tagRowsForToday = async ({ userId, todayRange, todayStart, hiddenIds, day_of_week, todayTag }) => {
+  // Picking is shared with the Plan tab (services/dayOutfitService.js);
+  // saving the list is Today's alone.
+  const { chosen, notice, breakdownOf, trendNoteOf: noteOf, temperature } =
+    await selectOutfitsForDay({
+      userId,
+      todayRange,
+      todayTag: todayTag ?? (await getTodayTag(userId, day_of_week)),
+      leaveOut: hiddenIds,
+    });
+
+  // Outfits rejected in the last few days are kept out of the top places.
+  const rows = keepRejectedOutOfTop(chosen, todayStart).map((match) => ({
+    match,
+    withTights: todayFitOf(match, todayRange, temperature).withTights,
+    outsideWeather: false,
+  }));
+
+  return { rows, notice, breakdownOf, noteOf };
+};
+
+// Today's list from a collection (services/collectionDayService.js): the
+// outfits that fit the weather first - recently rejected ones kept out of
+// their top places - then the rest. No few-outfits notice.
+const collectionRowsForToday = async ({ userId, collection, todayRange, todayStart, hiddenIds }) => {
+  const { ordered, breakdownOf, trendNoteOf: noteOf } = await selectCollectionForDay({
+    userId,
+    collectionId: collection._id,
+    todayRange,
+    leaveOut: hiddenIds,
+  });
+
+  const rowOf = new Map(ordered.map((row) => [row.match, row]));
+  const fitting = ordered.filter((row) => !row.outsideWeather).map((row) => row.match);
+  const outside = ordered.filter((row) => row.outsideWeather);
+
+  const rows = [
+    ...keepRejectedOutOfTop(fitting, todayStart).map((match) => rowOf.get(match)),
+    ...outside,
+  ];
+
+  return { rows, notice: null, breakdownOf, noteOf };
+};
+
 // Another tag for today, picked on the Today tab - today only, the weekly
 // preferences don't change (services/todayTagService.js). With enough
 // outfits with the tag already in today's list it's re-ordered for the
 // tag; otherwise it's built again for it, from the same weather as
 // /today/create. Responds { rebuilt }; the client then fetches /today/get.
 //
-// Body: `tag` (an occasion tag), plus createToday's min_temp_today,
-// max_temp_today and today_start.
+// Body: `tag` (an occasion tag) or `collectionId` (one of the user's
+// collections - context/collections.md: always built again, from the
+// collection only), plus createToday's min_temp_today, max_temp_today and
+// today_start. A tag picked while today's list is a collection's is
+// always built again too.
 exports.changeTodayTag = async (req, res) => {
   const userId = req.user?.userId;
 
   try {
-    const { tag, min_temp_today, max_temp_today, today_start } = req.body;
+    const { tag, collectionId, min_temp_today, max_temp_today, today_start } = req.body;
 
     const wanted = typeof tag === "string" ? tag.trim().toLowerCase() : "";
     const todayTag = OCCASION_TAGS.find((name) => name.toLowerCase() === wanted);
 
-    if (!todayTag || !isValidTodayWeather(req.body)) {
+    if ((!todayTag && !collectionId) || !isValidTodayWeather(req.body)) {
       return res.status(400).json({
         message: "Invalid input data.",
         success: false,
@@ -1467,6 +1532,30 @@ exports.changeTodayTag = async (req, res) => {
     }
 
     const todayStart = resolveTodayStart(today_start);
+    const collectionPreferences = await loadTodayCollectionPreferences(userId);
+
+    if (collectionId) {
+      const collection = findCollection(collectionPreferences?.collections, collectionId);
+
+      if (!collection) {
+        return res.status(404).json({ message: "Collection not found.", success: false });
+      }
+
+      await withUserLock(userId, () =>
+        buildToday({
+          userId,
+          todayStart,
+          min_temp_today,
+          max_temp_today,
+          collectionId: collection._id,
+          rebuild: true,
+        })
+      );
+
+      return res.json({ success: true, rebuilt: true });
+    }
+
+    const wasCollection = Boolean(currentTodayCollection(collectionPreferences, todayStart));
 
     const rebuilt = await withUserLock(userId, async () => {
       const entries = await Today.find({
@@ -1480,7 +1569,7 @@ exports.changeTodayTag = async (req, res) => {
       const shown = entries.filter((entry) => entry.matchId);
       const matches = shown.map((entry) => entry.matchId);
 
-      if (hasEnoughForTag(matches, todayTag)) {
+      if (!wasCollection && hasEnoughForTag(matches, todayTag)) {
         const { scoreOf } = await todayScorer(userId);
         const ordered = reorderForTag({ matches, todayTag, scoreOf, todayStart });
         const entryOf = new Map(shown.map((entry) => [entry.matchId, entry]));
@@ -1541,7 +1630,7 @@ exports.getToday = async (req, res) => {
         .sort({ lastWornDate: -1 })
         .populate("clothes", TODAY_CLOTHES_FIELDS),
 
-      Preferences.findOne({ userId }).select("todayNotice").lean(),
+      Preferences.findOne({ userId }).select("todayNotice todayCollection collections").lean(),
 
       // Whether the user has any outfits at all.
       Match.exists({ userId }),
@@ -1562,6 +1651,9 @@ exports.getToday = async (req, res) => {
         ? { level: notice.level, band: notice.band }
         : null;
 
+    // Built from a collection today (context/collections.md).
+    const collection = currentTodayCollection(preferences, todayStart);
+
     return res.json({
       // An outfit deleted since the list was built has no match left.
       outfits: outfits.filter((outfit) => outfit.matchId),
@@ -1572,6 +1664,9 @@ exports.getToday = async (req, res) => {
       hasOutfits,
       // Fewer than SMALL_WARDROBE_PIECES clothes and footwear.
       smallWardrobe,
+      // The collection today's list is from ({ _id, name }), or null for
+      // a tag's.
+      collection: collection ? { _id: collection._id, name: collection.name } : null,
     });
   } catch (err) {
     console.error(err);
@@ -1765,7 +1860,8 @@ exports.getOutfitRebuildStatus = async (req, res) => {
 };
 
 // Today's list built again after a preference change, keeping the outfits
-// hidden today and the tag picked for today (`tag`, else the weekly one).
+// hidden today and the collection or tag picked for today (`tag`, else
+// the weekly one).
 // Without today's weather it's cleared instead, and the app's next
 // /today/create builds it. Nothing to do if it hasn't been built today.
 const refreshTodayAfterChange = async (userId, body) => {
@@ -1784,8 +1880,14 @@ const refreshTodayAfterChange = async (userId, body) => {
     return false;
   }
 
+  // A list built from a collection stays that collection's
+  // (context/collections.md).
+  const collection = currentTodayCollection(await loadTodayCollectionPreferences(userId), todayStart);
+
   const wanted = typeof body.tag === "string" ? body.tag.trim().toLowerCase() : "";
-  const pickedTag = OCCASION_TAGS.find((name) => name.toLowerCase() === wanted) ?? null;
+  const pickedTag = collection
+    ? null
+    : OCCASION_TAGS.find((name) => name.toLowerCase() === wanted) ?? null;
 
   await buildToday({
     userId,
@@ -1794,6 +1896,7 @@ const refreshTodayAfterChange = async (userId, body) => {
     min_temp_today: body.min_temp_today,
     max_temp_today: body.max_temp_today,
     todayTag: pickedTag,
+    collectionId: collection?._id ?? null,
     rebuild: true,
   });
 

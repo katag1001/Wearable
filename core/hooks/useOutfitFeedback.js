@@ -41,7 +41,8 @@ export const useOutfitFeedback = ({ today, onClose }) => {
 
   // "Not appropriate for [tag]" - only offered when today has a tag and
   // the outfit has it.
-  const todayTag = today.todayTag ?? null;
+  // Never while a collection is in use (context/collections.md).
+  const todayTag = today.todayCollection ? null : today.todayTag ?? null;
   const offersTag = Boolean(todayTag && outfit?.matchId?.tags?.includes(todayTag));
 
   // "choose" (the options), "mismatch" (picking the two items) or

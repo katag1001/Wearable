@@ -42,6 +42,9 @@ export default function TabStack() {
       <Stack.Screen name="item/add-multiple" />
       {/* An item's View outfits: the Outfits list draws its own back arrow. */}
       <Stack.Screen name="item/outfits" />
+      {/* One collection's outfits (context/collections.md): the Outfits
+          list draws its own back arrow too. */}
+      <Stack.Screen name="collection" />
       {/* Dragging pieces about (ArrangeCanvas) mustn't swipe the page back. */}
       <Stack.Screen name="build-outfit" options={withHeader({ gestureEnabled: false })} />
       {/* Dragging pieces about mustn't swipe the page back. */}

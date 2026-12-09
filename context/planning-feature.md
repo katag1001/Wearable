@@ -175,7 +175,8 @@ normal Build outfit screen no longer has a plan mode.
   asks "Leave without saving?" (`beforeRemove`).
 - **Generate** (`plan-generate.jsx`): the same layout; the swipe deck of
   recommendations (each with its best shoe, a shoe button top right opens
-  ShoeChooser over the page), "By plan | By tag" + chips in the PullUpPanel,
+  ShoeChooser over the page), "By plan | By tag | By collection" + chips in
+  the PullUpPanel (collections: context/collections.md),
   + plans the outfit on show with its shoe. Searches are remembered for
   the session (`core/plan/suggestionsMemory.js`).
 - **Search** (`plan-search.jsx`): the Outfits tab's list (OutfitsList with

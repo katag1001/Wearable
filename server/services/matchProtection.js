@@ -2,12 +2,13 @@
 //
 // Outfits the user has interacted with: favourited, built
 // themselves, worn, changed by hand (userEdited - which includes arranging
-// it in the outfit builder, outfitLayoutService.js) or planned for a day on
-// the Plan tab (plannedFor). The app's automatic clean-ups and
+// it in the outfit builder, outfitLayoutService.js), planned for a day on
+// the Plan tab (plannedFor) or put in one of their collections
+// (collections - context/collections.md). The app's automatic clean-ups and
 // rematching (matchRefreshService) never delete or re-score these - they
 // may only refresh the labels copied from the items (colours, seasons,
-// ...). A mismatch is the user's own call and keeps only favourites and
-// user-built outfits (mismatchService.js). The one-off scripts in
+// ...). A mismatch is the user's own call and keeps only favourites,
+// user-built outfits and those in a collection (mismatchService.js). The one-off scripts in
 // server/scripts are separate and say for themselves what they keep.
 
 const { MATCH_FIELDS } = require("../constants/editableFields.js");
@@ -23,7 +24,8 @@ function isProtectedMatch(match) {
     !!match.userEdited ||
     match.lastWornDate != null ||
     (match.timesWorn || 0) > 0 ||
-    (match.plannedFor || []).length > 0
+    (match.plannedFor || []).length > 0 ||
+    (match.collections || []).length > 0
   );
 }
 
@@ -35,6 +37,7 @@ const UNPROTECTED_MATCH_FILTER = {
   lastWornDate: null,
   timesWorn: { $not: { $gt: 0 } },
   "plannedFor.0": { $exists: false },
+  "collections.0": { $exists: false },
 };
 
 // Arrays compare as sets, so re-saving the same tags in another order

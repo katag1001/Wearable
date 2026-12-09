@@ -1600,7 +1600,9 @@ either end), and the "Filter by Tag" panel beside it - it filters the 150
 on show. The filter starts on today's weekly-preference tag (click it to
 clear), with a "Today's <tag> outfit" subtitle under the panel title.
 
-**Another tag for today (mobile).** Tapping "<tag> outfit" in the Today
+**Another tag for today (mobile).** (Or a collection - see
+context/collections.md: the sheet switches "Tags | Collections", and a
+collection builds today's list from its outfits only.) Tapping "<tag> outfit" in the Today
 header slides up `TagPicker` - every tag on any of the user's outfits
 (`/match/options`). Picking one is for today only (the weekly preferences
 don't change); `POST /today/tag` (`changeTodayTag`,
