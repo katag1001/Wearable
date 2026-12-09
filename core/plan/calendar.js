@@ -60,6 +60,14 @@ export const weekdayName = (planDate) =>
 export const dayAndMonth = (planDate) =>
   fromPlanDate(planDate).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 
+// "Fri 14 Nov" (the outfit screen's "Planned for ...").
+export const shortDayTitle = (planDate) =>
+  fromPlanDate(planDate).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+
 // "Friday 14 November".
 export const dayTitle = (planDate) =>
   fromPlanDate(planDate).toLocaleDateString("en-GB", {

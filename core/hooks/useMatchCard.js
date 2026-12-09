@@ -2,16 +2,15 @@ import { useRef, useState } from "react";
 
 import { getErrorMessage } from "../api/errors.js";
 import { updateMatch } from "../api/matches.js";
-import { markMatchWorn, setMatchFavourite } from "../matches/matchActions.js";
+import { setMatchFavourite } from "../matches/matchActions.js";
 import { buildMatchUpdate, getMatchDraft } from "../matches/matchFields.js";
-import { isDateToday } from "../utils/dates.js";
 
 /*
- * One outfit card: favourite, mark worn today, and editing its
+ * One outfit card: favourite, and editing its
  * temperature range, tags and - when its items allow tights - whether it
  * can be worn with tights (a draft, saved with `save`).
  *
- * - onChanged: after a save or mark-worn (refresh the list).
+ * - onChanged: after a save (refresh the list).
  * - onFavouriteToggle(id, fields): shows { favourite } straight away (and
  *   again to roll back if the request fails), then the new { score } once
  *   saved. Without it, the list is refreshed instead.
@@ -21,14 +20,9 @@ export const useMatchCard = ({ match, onChanged, onFavouriteToggle, onError }) =
   // null while not editing.
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [markingWorn, setMarkingWorn] = useState(false);
 
   // Rapid repeat taps on the heart are ignored while one is in flight.
   const togglingFavouriteRef = useRef(false);
-
-  // Once worn today, marking it again is locked so the wear counts can't
-  // be bumped twice in one day.
-  const wornToday = isDateToday(match.lastWornDate);
 
   /* -------------------- Editing -------------------- */
 
@@ -73,25 +67,6 @@ export const useMatchCard = ({ match, onChanged, onFavouriteToggle, onError }) =
       return false;
     } finally {
       setSaving(false);
-    }
-  };
-
-  /* -------------------- Worn today -------------------- */
-
-  // Resolves to true when marked.
-  const markWorn = async () => {
-    setMarkingWorn(true);
-
-    try {
-      await markMatchWorn(match);
-      onChanged?.();
-      return true;
-    } catch (err) {
-      console.error("Mark as worn error:", err);
-      onError?.(getErrorMessage(err, "Failed to mark as worn"));
-      return false;
-    } finally {
-      setMarkingWorn(false);
     }
   };
 
@@ -143,10 +118,6 @@ export const useMatchCard = ({ match, onChanged, onFavouriteToggle, onError }) =
     toggleWearWithTights,
     save,
     saving,
-
-    wornToday,
-    markWorn,
-    markingWorn,
 
     toggleFavourite,
   };

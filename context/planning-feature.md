@@ -14,7 +14,7 @@ Mobile app only for now; server changes also reach the web Today page.
 | Weather | `core/weather/forecast.js` (8 days, one call to our server: `server/services/weatherService.js`), `forecastCache.js`, `typicalWeather.js`; `core/plan/dayWeather.js`, `core/hooks/useDayWeather.js` |
 | Plan logic | `core/plan/*`, `core/api/plan.js`, `core/hooks/usePlan*.js` |
 | Undo of a plan worn by the server | `core/plan/plannedWorn.js` (read by useToday / useTodayFootwear) |
-| Screens | `mobile/src/app/(tabs)/(today,wardrobe,outfits,create,plan)/plan.jsx` (the whole tab, one page); `mobile/src/components/plan/*` (DateStrip, PlannedOutfit, PlanGenerator); the builder body is shared with Build outfit (`components/outfits/OutfitBuilder.jsx`) |
+| Screens | `mobile/src/app/(tabs)/(today,wardrobe,outfits,create,plan)/plan.jsx` (the whole tab; its page is `components/plan/PlanDays.jsx`, shared with `plan-outfit.jsx`); `mobile/src/components/plan/*` (DateStrip, PlannedOutfit, PlanGenerator); the builder body is shared with Build outfit (`components/outfits/OutfitBuilder.jsx`) |
 | Outfit shoes by hand | Editing the outfit (its pencil → Build outfit ?edit=1): `PUT /match/:id/items`, `server/services/outfitEditService.js` |
 
 ## The idea
@@ -189,6 +189,26 @@ normal Build outfit screen no longer has a plan mode.
   never worn twice) and removed once the day passes, so today shows it
   like any other day, with Change and Remove plan.
 - A tour step for the tab (`mobile/src/tour`).
+
+## Plan from the outfit screen (2026-12-09)
+
+The outfit screen's "Wear today" button (top of the pull-up panel) was
+replaced by **Plan** (not shown when the outfit is opened from Today).
+It reads "Planned for Fri 12 Dec" ("+2" for more days) once the outfit
+has a plan from today on (`core/hooks/useOutfitPlans.js`, read again on
+coming back).
+
+- Tapping it opens `plan-outfit.jsx`: the Plan tab's date strip (dots on
+  planned days) over the outfit. Tapping a day plans it there
+  (`usePlanPick` with that date, **no shoes** for now).
+- A day that already has **another** outfit asks first ("Day already
+  planned ... Change it to this one?"). A day already planned with this
+  outfit just shows it.
+- Once planned, the screen becomes the Plan tab's own page (`PlanDays`)
+  on that day, with the bubbles and a back arrow - Change / Remove plan
+  and the other days work exactly as on the tab.
+- Planning today wears it straight away (as on the tab), so Today reloads
+  (`markPlanChanged({ today })`).
 
 ## Known limits
 

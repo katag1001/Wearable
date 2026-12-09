@@ -5,7 +5,9 @@
 // way up, drags down to see the outfit on its own, or up to see every
 // field. The outfit shrinks and moves up as the panel rises to part way
 // (useOutfitFollowsPanel). Changes save themselves as they're made
-// (useAutoSaveOutfit). "Wear today" sits at the top of the panel. Opened
+// (useAutoSaveOutfit). Plan sits at the top of the panel (not from Today):
+// it opens plan-outfit.jsx to put the outfit on a day, and reads "Planned
+// for Fri 12 Dec" once it's planned (useOutfitPlans). Opened
 // from the Outfits list, or by tapping the outfit on Today (?from=today).
 // ?mismatch=1 opens straight on the broken heart, and closing it goes back
 // rather than to the outfit.
@@ -13,8 +15,8 @@
 // The outfit is handed over by the opener (outfitHandoff); every change is
 // handed back (markOutfitEdited) so Today can show it, and the Outfits
 // list refreshes (markOutfitsChanged). From Today, wearing and deleting
-// stay on Today's own buttons (they wear the shoes too), so only Save
-// shows here. Logic: useMatchCard (shared with the web's expanded card).
+// stay on Today's own buttons (they wear the shoes too), and there's no
+// Plan. Logic: useMatchCard (shared with the web's expanded card).
 //
 // The pencil under the broken heart edits its items and shoes on Build
 // outfit (?edit=1), which starts with them picked - and arranges it by
@@ -30,6 +32,7 @@ import { Animated, StyleSheet, Text, View } from "react-native";
 import { deleteMatches } from "@core/api/matches.js";
 import { getErrorMessage } from "@core/api/errors.js";
 import { useMatchCard } from "@core/hooks/useMatchCard.js";
+import { useOutfitPlans } from "@core/hooks/useOutfitPlans.js";
 
 import { colors } from "../../../theme/tokens";
 import { space, type } from "../../../theme/soft";
@@ -48,6 +51,7 @@ import {
 } from "../../../components/outfits/useAutoSaveOutfit";
 import {
   handOverOutfitToEdit,
+  handOverOutfitToPlan,
   markOutfitEdited,
   markOutfitsRemoved,
   takeOutfit,
@@ -66,20 +70,18 @@ import { showDialog } from "../../../components/soft/Dialog";
 // it reaches the header.
 const PART_WAY = 0.42;
 
-// "Wear today" with Today's own heart button on its right (the small
-// size): it lights up blush, as on Today, once the outfit is worn today
-// ("Worn today").
-const MarkWorn = ({ worn, loading, onPress }) => (
-  <View style={styles.markWorn}>
-    <Text style={styles.markWornLabel}>{worn ? "Worn today" : "Wear today"}</Text>
+// "Plan" (or "Planned for Fri 12 Dec") with a round calendar button on
+// its right, Today's own button in the small size: it lights up once the
+// outfit is planned for a day.
+const PlanButton = ({ label, planned, onPress }) => (
+  <View style={styles.plan}>
+    <Text style={styles.planLabel}>{label}</Text>
     <ActionButton
-      icon={worn ? "heart" : "heart-outline"}
+      icon={planned ? "calendar-check" : "calendar-blank-outline"}
       iconSet={MaterialCommunityIcons}
-      label={worn ? "Worn today" : "Wear today"}
+      label={label}
       onPress={onPress}
-      loading={loading}
-      active={worn}
-      disabled={worn}
+      active={planned}
       small
     />
   </View>
@@ -155,6 +157,17 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
 
   useAutoSaveOutfit({ card, onSaved: changeMatch });
 
+  // The days it's planned for - read again on coming back from Plan.
+  const plans = useOutfitPlans(fromToday ? null : match?._id);
+  const plansFocused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (plansFocused.current) plans.reload();
+      plansFocused.current = true;
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+  );
+
   // Opened without an outfit (e.g. after a reload) - nothing to show.
   useEffect(() => {
     if (!match) {
@@ -169,10 +182,10 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
 
   if (!match) return null;
 
-  const handleMarkWorn = async () => {
-    if (await card.markWorn()) {
-      changeMatch({ lastWornDate: new Date().toISOString() });
-    }
+  // Plan: the outfit on a day of the Plan tab's calendar.
+  const planOutfit = () => {
+    handOverOutfitToPlan(match);
+    router.push("/plan-outfit");
   };
 
   const deleteOutfit = async () => {
@@ -271,12 +284,12 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
               <OutfitDetails
                 card={card}
                 top={
-                  // From Today, wearing stays on Today's own heart.
+                  // No planning from Today.
                   fromToday ? null : (
-                    <MarkWorn
-                      worn={card.wornToday}
-                      loading={card.markingWorn}
-                      onPress={handleMarkWorn}
+                    <PlanButton
+                      label={plans.label}
+                      planned={plans.dates.length > 0}
+                      onPress={planOutfit}
                     />
                   )
                 }
@@ -333,10 +346,10 @@ const styles = StyleSheet.create({
     top: space.xxs,
     right: space.xxs,
   },
-  markWorn: {
+  plan: {
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm,
   },
-  markWornLabel: type.textAction,
+  planLabel: type.textAction,
 });

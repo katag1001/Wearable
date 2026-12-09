@@ -9,7 +9,8 @@ import { getTodayDate } from "../utils/dates.js";
  * mark on the planned ones, every plan in that time (loaded once, so
  * picking a day shows its plan straight away), and the day picked - today
  * to start with. `reload` after a plan changes; `setPlan(date, plan|null)`
- * changes one day's plan in place (after saving it).
+ * changes one day's plan in place (after saving it); `planOn(date)` is
+ * any day's plan (or null).
  */
 export const usePlanDates = () => {
   const today = getTodayDate();
@@ -42,6 +43,8 @@ export const usePlanDates = () => {
     plannedDates: new Set(plans.map((plan) => plan.date)),
   });
 
+  const planOn = (date) => plans.find((entry) => entry.date === date) ?? null;
+
   const setPlan = (date, plan) =>
     setPlans((prev) => [
       ...prev.filter((entry) => entry.date !== date),
@@ -55,7 +58,8 @@ export const usePlanDates = () => {
     select: setSelected,
     isToday: selected === today,
     // The picked day's plan ({ date, outfit: { matchId }, footwear }) or null.
-    plan: plans.find((entry) => entry.date === selected) ?? null,
+    plan: planOn(selected),
+    planOn,
     setPlan,
     loaded,
     error,

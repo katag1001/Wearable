@@ -9,13 +9,14 @@ import { forgetPlanSuggestions } from "../plan/suggestionsMemory.js";
  * Search, from the Plan tab: planning an outfit picked from the outfits
  * list for `date`, with the shoe shown on its card (the outfit's first
  * shoe - the server's `cardShoe`), or none. `pick(match)` resolves true
- * once planned; taps while one is saving are ignored.
+ * once planned; taps while one is saving are ignored. The outfit screen's
+ * Plan passes the day it picked instead (`pick(match, forDate)`).
  */
 export const usePlanPick = ({ date }) => {
   const [planning, setPlanning] = useState(false);
   const [error, setError] = useState(null);
 
-  const pick = async (match) => {
+  const pick = async (match, forDate = date) => {
     if (planning || !match?._id) return false;
 
     setPlanning(true);
@@ -23,7 +24,7 @@ export const usePlanPick = ({ date }) => {
 
     try {
       const { plannedWorn } = await planDay({
-        date,
+        date: forDate,
         matchId: match._id,
         footwearId: match.cardShoe?._id ?? null,
       });

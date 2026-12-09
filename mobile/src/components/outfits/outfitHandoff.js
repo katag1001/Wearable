@@ -4,14 +4,15 @@
 // strings), and the changes made there - edits, and outfits a mismatch
 // deleted - back to the Today tab. Also the outfit whose items the pencil
 // edits, to Build outfit, and what that edit became, back to the outfit
-// screen (which switches to it) and to Today (which swaps it in). In
+// screen (which switches to it) and to Today (which swaps it in). And the
+// outfit the outfit screen's Plan plans (plan-outfit.jsx). In
 // memory only - an outfit screen opened with nothing handed over just
 // goes back.
 
 let outfitToShow = null;
 // matchId -> the fields changed on it.
 let editedOutfits = {};
-// Ids of outfits deleted there (a mismatch).
+// Ids of outfits deleted there (a dislike or mismatch).
 let removedOutfitIds = [];
 // The outfit Build outfit edits, and what the edit became.
 let outfitToEdit = null;
@@ -19,6 +20,21 @@ let outfitEditResult = null;
 // [{ fromId, match, onList }] - an edit's outfit taking another's place
 // on Today (onList false: off today's list).
 let replacedOutfits = [];
+// The outfit plan-outfit.jsx plans.
+let outfitToPlan = null;
+
+export const handOverOutfitToPlan = (match) => {
+  outfitToPlan = match;
+};
+
+// The outfit to plan (once), or null.
+export const takeOutfitToPlan = () => {
+  const match = outfitToPlan;
+
+  outfitToPlan = null;
+
+  return match;
+};
 
 export const handOverOutfitToEdit = (match) => {
   outfitToEdit = match;
