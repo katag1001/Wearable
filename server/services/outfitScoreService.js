@@ -18,6 +18,7 @@
 // matrixService.isCompatible, which never reads personal adjustments.
 
 const { pairKey } = require("./matrixService.js");
+const { visiblePairs } = require("./layerVisibility.js");
 const {
   MIN_SCORE,
   MAX_SCORE,
@@ -131,19 +132,19 @@ function jeansScoreCap(items, colorRules, patternLevel = DEFAULT_PATTERN_LEVEL) 
 
 // 70% average + 30% lowest of every scoreable pair, not rounded - unless a
 // pair is below MIN_PAIR_SCORE, in which case it's that pair's score. Null
-// for an outfit with no scoreable pairs (a single item).
+// for an outfit with no scoreable pairs (a single item). An outer outer and
+// a top it can't see (a vest under a jumper) aren't a pair here
+// (services/layerVisibility.js).
 function computePairBlend(items, baselineMatrix, adjustments) {
   const pairScores = [];
 
-  for (let i = 0; i < items.length; i += 1) {
-    for (let j = i + 1; j < items.length; j += 1) {
-      const score = getItemPairScore(baselineMatrix, adjustments, items[i], items[j]);
+  visiblePairs(items).forEach(([a, b]) => {
+    const score = getItemPairScore(baselineMatrix, adjustments, a, b);
 
-      if (score !== undefined) {
-        pairScores.push(score);
-      }
+    if (score !== undefined) {
+      pairScores.push(score);
     }
-  }
+  });
 
   if (!pairScores.length) {
     return null;

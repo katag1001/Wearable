@@ -187,7 +187,7 @@ const editOutfit = async ({ userId, matchId, clothesIds, footwear, today = null 
     original.footwear = shoesAfter(original.footwear, change, startedWith);
     await original.save();
 
-    return { matchId: original._id, deletedId: null, today: null };
+    return { matchId: original._id, deletedId: null, today: null, clothesChanged: false };
   }
 
   const clothes = await Clothes.find({ _id: { $in: ids }, userId });
@@ -290,10 +290,14 @@ const editOutfit = async ({ userId, matchId, clothesIds, footwear, today = null 
 
   if (deleted) await Match.deleteOne({ _id: original._id, userId });
 
+  // clothesChanged: the outfit it ends up as is user-made, so the
+  // controller puts the user's outer outers over it
+  // (matchService.addOutersToOutfit).
   return {
     matchId: target._id,
     deletedId: deleted ? original._id : null,
     today: todayResult,
+    clothesChanged: true,
   };
 };
 

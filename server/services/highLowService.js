@@ -105,6 +105,10 @@ function evaluateHighLow(items, gender) {
   if (tailoring && has(isOne(["Puffer coat"]))) combos.push("M10b");
   if (casualShirt && tee) combos.push("M11");
   if (dressShirt && has(isOne(FINE_KNITS))) combos.push("M12");
+  if (hoodie && has(isOne(["Fur coat"]))) combos.push("M13");
+  if (has(isOne(["Fur coat"])) && has(isOne(JEANS))) combos.push("M14");
+  if (has(isOne(["Wool coat", "Classic trench"])) && has(isOne(["Sweatpants"]))) combos.push("M15");
+  if (has(isOne(["Puffer coat"])) && has(isOne(["Mini skirt", "Winter mini skirt"]))) combos.push("M16");
 
   if (women) {
     const satin = has(isSatinSkirtOrDress);

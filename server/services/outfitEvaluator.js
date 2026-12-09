@@ -16,7 +16,11 @@
 //  - validateOutfit: the gate used ONLY for auto-generated candidates -
 //    fixed compatibility (including layering rules) + no mismatched pair
 //    (mismatchRules.js) + no proportion/fabric block (proportionRules.js) +
-//    pattern (at the user's pattern level) + colour.
+//    pattern (at the user's pattern level) + colour. An outer outer and a
+//    top it can't see aren't checked as a pair (layerVisibility.js), the
+//    "one colour + one fabric" block only applies at colour levels 4-5,
+//    and a neutral outer outer is let through the colour rules
+//    (outerLayerService.js).
 //    Never called for a user-made outfit. matchService's search already
 //    prunes on all of this incrementally as it builds a candidate, so by
 //    the time a candidate reaches here it should always pass - this call
@@ -26,7 +30,9 @@
 // given already-loaded items.
 
 const { computePresetTemperatureRange } = require("./presetTemperatureService.js");
-const { passesPatternCheck, passesColorCheck } = require("./styleColorService.js");
+const { passesPatternCheck } = require("./styleColorService.js");
+const { passesOuterColourCheck } = require("./outerLayerService.js");
+const { coveredTops, isHiddenPair } = require("./layerVisibility.js");
 const { isCliqueValid } = require("./matrixService.js");
 const { hasMismatchedPair } = require("./mismatchRules.js");
 const { computeMatchTags } = require("./helpers.js");
@@ -116,17 +122,19 @@ function validateOutfit(items, { baselineMatrix, layeringRules, colorRules, patt
     return false;
   }
 
-  // Proportion and fabric blocks (proportionRules.js): every pair, then the
-  // whole outfit (one colour + one fabric).
+  // Proportion and fabric blocks (proportionRules.js): every pair an outer
+  // outer can see, then the whole outfit (one colour + one fabric).
+  const covered = coveredTops(items);
+
   for (let i = 0; i < items.length; i += 1) {
     for (let j = i + 1; j < items.length; j += 1) {
-      if (pairBlock(items[i], items[j])) {
+      if (!isHiddenPair(items[i], items[j], covered) && pairBlock(items[i], items[j])) {
         return false;
       }
     }
   }
 
-  if (outfitBlock(items)) {
+  if (outfitBlock(items, colorRules?.level)) {
     return false;
   }
 
@@ -134,7 +142,7 @@ function validateOutfit(items, { baselineMatrix, layeringRules, colorRules, patt
     return false;
   }
 
-  if (!passesColorCheck(items, colorRules)) {
+  if (!passesOuterColourCheck(items, colorRules)) {
     return false;
   }
 

@@ -23,7 +23,7 @@ const AVERAGE_PAIR_WEIGHT = 0.7;
 const LOWEST_PAIR_WEIGHT = 0.3;
 
 // If any pair in an outfit scores below this, the outfit's pair blend is
-// that pair's score instead - so it always fails MIN_AUTO_SCORE. The search
+// that pair's score instead - so it always fails MIN_TYPE_SCORE. The search
 // drops an outfit the moment such a pair appears (matchService.js).
 const MIN_PAIR_SCORE = 50;
 
@@ -123,12 +123,18 @@ const { DEFAULT_PATTERN_LEVEL } = require("./patternRules.js");
 // the colour score, and never dropped by MIN_AUTO_SCORE.
 const SINGLE_ITEM_SCORE = 85;
 
-// Automatic outfits whose pair blend OR colour score is below this are
+// Automatic outfits whose colour score or final score is below this are
 // dropped as soon as they're scored, and never saved - complete matching on
 // a large wardrobe finds tens of thousands of outfits per item, most of them
-// poor. Since the final score is a weighted average of the two, every saved
-// outfit also scores at least this. Doesn't apply to outfits the user builds.
+// poor. Every saved outfit scores at least this. Doesn't apply to outfits
+// the user builds.
 const MIN_AUTO_SCORE = 65;
+
+// The clothing-type score (pair blend) an automatic outfit needs on its own
+// - a little below MIN_AUTO_SCORE, so good colours and texture can carry
+// pieces that go together "fine but not great". The final score must still
+// reach MIN_AUTO_SCORE.
+const MIN_TYPE_SCORE = 60;
 
 // Automatic outfits never score above this, so they always rank below
 // USER_MADE_SCORE.
@@ -202,6 +208,7 @@ module.exports = {
   DEFAULT_PATTERN_LEVEL,
   SINGLE_ITEM_SCORE,
   MIN_AUTO_SCORE,
+  MIN_TYPE_SCORE,
   MAX_AUTO_SCORE,
   USER_MADE_SCORE,
   LEARNING_DELTAS,

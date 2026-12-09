@@ -3,6 +3,13 @@
 // Finds the best new outfits a newly added/updated clothing item can be
 // part of, given the rest of the user's wardrobe, and saves them.
 //
+// Outer outers (coats, the denim and leather jacket - constants/
+// outerLayers.js) are never part of this search. Outfits are found
+// without them, then every outer outer is tried over each one
+// (outerMatchService.js). A new outer outer runs no search at all: it's
+// tried over the user's saved outfits. addOutersToOutfit does the same for
+// an outfit the user has just made. Scores: autoOutfitScore.js.
+//
 // This always builds each candidate outfit fresh from the current wardrobe
 // (anchored on the new item) rather than incrementally extending
 // previously-saved matches - every candidate is assembled and validated as
@@ -38,11 +45,11 @@
 // net, even though by construction it should always pass.
 //
 // Choosing what to save: every item-set the search finds is scored the
-// moment it's complete. One whose pair blend or colour score
-// (outfitScoreService.js) is below MIN_AUTO_SCORE (constants/scoring.js) is
-// dropped there and then - adding items can raise either score, so neither
-// can prune a partial set. The final score of every survivor is a weighted
-// average of the two, so it's at least MIN_AUTO_SCORE too. A onepiece on its
+// moment it's complete. One whose pair blend is below MIN_TYPE_SCORE, or
+// whose colour score or final score is below MIN_AUTO_SCORE
+// (constants/scoring.js, outfitScoreService.js), is dropped there and then -
+// adding items can raise either score, so neither can prune a partial set.
+// A onepiece on its
 // own has no pairs and isn't checked. Only the best
 // MAX_NEW_MATCHES_PER_ITEM that aren't already saved are kept.
 //
@@ -76,28 +83,19 @@ const { getLayeringRules } = require("../constants/requiresLayering.js");
 const { getColorRules } = require("../utils/colorPalettes.js");
 const { isCompatible, fitsShape } = require("./matrixService.js");
 const { areMismatched } = require("./mismatchRules.js");
-const {
-  getItemPairScore,
-  computePairBlend,
-  computeColourScore,
-  combineScores,
-  jeansScoreCap,
-} = require("./outfitScoreService.js");
+const { getItemPairScore } = require("./outfitScoreService.js");
 const { passesPatternCheck, passesColorCheck } = require("./styleColorService.js");
 const { resolvePatternLevel } = require("./patternLevelService.js");
 const { describeOutfit, validateOutfit } = require("./outfitEvaluator.js");
 const { pairBlock } = require("./proportionRules.js");
-const { computeTextureScore } = require("./textureScoreService.js");
 const { hasSharedTag } = require("./helpers.js");
 const { passesHighLow, resolveFormalityMixing } = require("./highLowService.js");
+const { scoreItemSet } = require("./autoOutfitScore.js");
+const { isOuterOuter } = require("./layerVisibility.js");
+const { outersOverOutfits, savedOutfitBases } = require("./outerMatchService.js");
 const { clothesKey } = require("../utils/clothesKey.js");
 const { msUntilDeadline } = require("../utils/functionDeadline.js");
-const {
-  MIN_AUTO_SCORE,
-  MIN_PAIR_SCORE,
-  SINGLE_ITEM_SCORE,
-  DEFAULT_PATTERN_LEVEL,
-} = require("../constants/scoring.js");
+const { MIN_PAIR_SCORE, DEFAULT_PATTERN_LEVEL } = require("../constants/scoring.js");
 const {
   getUserMatchingPreferences,
   getBaselineMatrix,
@@ -124,12 +122,14 @@ function isBudgetSpent(budget) {
   return budget.remaining <= 0 || Date.now() > budget.deadline;
 }
 
+// The wardrobe by role, for the search. Outer outers are never searched -
+// they're put over finished outfits afterwards (outerMatchService.js).
 function buildRolePools(allItems, newItem) {
   const pools = { top: [], bottom: [], onepiece: [], outer: [] };
   const newItemId = String(newItem._id);
 
   allItems.forEach((item) => {
-    if (String(item._id) === newItemId) return;
+    if (String(item._id) === newItemId || isOuterOuter(item)) return;
 
     const pool = pools[item.type];
 
@@ -174,35 +174,6 @@ function pairsWithAll(items, candidate, { baselineMatrix, adjustments }) {
       !pairBlock(item, candidate) &&
       getItemPairScore(baselineMatrix, adjustments, item, candidate) >= MIN_PAIR_SCORE
   );
-}
-
-// The saved score for a finished item-set, or null if its pair blend,
-// colour score or final score (with texture) is below MIN_AUTO_SCORE. A
-// single item has no pairs and gets SINGLE_ITEM_SCORE. Blue jeans that
-// don't fit the outfit's colours cap the final score (jeansScoreCap).
-function scoreItemSet(itemSet, context) {
-  const pairBlend = computePairBlend(itemSet, context.baselineMatrix, context.adjustments);
-
-  if (pairBlend === null) {
-    return SINGLE_ITEM_SCORE;
-  }
-
-  if (pairBlend < MIN_AUTO_SCORE) {
-    return null;
-  }
-
-  const colourScore = computeColourScore(itemSet, context.colorRules, context.patternLevel);
-
-  if (colourScore < MIN_AUTO_SCORE) {
-    return null;
-  }
-
-  const score = Math.min(
-    combineScores(pairBlend, colourScore, computeTextureScore(itemSet)?.score),
-    jeansScoreCap(itemSet, context.colorRules, context.patternLevel)
-  );
-
-  return score < MIN_AUTO_SCORE ? null : score;
 }
 
 // A partial (or complete) item-set is still "alive" only if it could still
@@ -331,11 +302,27 @@ function findShapeCombinations(newItem, shape, pools, context, budget) {
 
 const dedupeKey = clothesKey;
 
+// The context without "must be worn with an outer" (REQUIRES_OUTER, e.g.
+// ski pants): the search runs without outer outers, so an outfit that
+// needs one is still found - then only kept with an outer outer over it.
+const withoutOuterRequirement = (context) => ({
+  ...context,
+  layeringRules: { ...context.layeringRules, requiresOuterSet: new Set() },
+});
+
+// A piece in it must be worn with an outer, and it has none.
+const needsOuter = (itemSet, context) =>
+  itemSet.some((item) => context.layeringRules.requiresOuterSet?.has(item.subtype)) &&
+  !itemSet.some((item) => item.type === "outer");
+
 // Searches every shape with a slot for newItem's role, scores every
 // item-set found (dropping any scoreItemSet rejects), and returns up to
 // `limit` saveable match descriptions, best score first. Item-sets already saved
 // (`existingKeys`) are skipped, as is any describeOutfit rejects - the
-// next best one takes their place.
+// next best one takes their place. Then every outer outer in the wardrobe
+// is put over each outfit found (outerMatchService.js) - up to `limit`
+// more. An outer outer itself finds nothing here: processMatches puts it
+// over the saved outfits instead.
 function findCandidateMatches(
   newItem,
   allItems,
@@ -346,6 +333,11 @@ function findCandidateMatches(
     budget = createBudget(),
   } = {}
 ) {
+  if (isOuterOuter(newItem)) {
+    return [];
+  }
+
+  const searchContext = withoutOuterRequirement(context);
   const pools = dropPatternClashes(buildRolePools(allItems, newItem), newItem, context.patternLevel);
   const scoredItemSets = [];
 
@@ -354,7 +346,7 @@ function findCandidateMatches(
       return;
     }
 
-    findShapeCombinations(newItem, shape, pools, context, budget).forEach((itemSet) => {
+    findShapeCombinations(newItem, shape, pools, searchContext, budget).forEach((itemSet) => {
       const score = scoreItemSet(itemSet, context);
 
       if (score !== null) {
@@ -367,6 +359,9 @@ function findCandidateMatches(
   scoredItemSets.sort((a, b) => b.score - a.score);
 
   const candidates = [];
+  // Every outfit found, for the outer outers - including one that needs
+  // an outer and so isn't saved on its own.
+  const outfitsFound = [];
   const seenKeys = new Set(existingKeys);
 
   for (const { itemSet, score } of scoredItemSets) {
@@ -394,7 +389,13 @@ function findCandidateMatches(
       continue;
     }
 
-    if (!validateOutfit(itemSet, context)) {
+    if (!validateOutfit(itemSet, searchContext)) {
+      continue;
+    }
+
+    outfitsFound.push({ items: itemSet });
+
+    if (needsOuter(itemSet, context)) {
       continue;
     }
 
@@ -408,28 +409,58 @@ function findCandidateMatches(
     });
   }
 
-  return candidates;
+  const outers = allItems.filter(isOuterOuter);
+  const withOuters = outers.length
+    ? outersOverOutfits(outfitsFound, outers, context, { seenKeys, limit })
+    : [];
+
+  // Best first, so a save cut short by the deadline keeps the best.
+  return [...candidates, ...withOuters].sort((a, b) => b.score - a.score);
+}
+
+// The user's matching context, from their saved preferences.
+async function loadMatchingContext(userId) {
+  const [{ gender, colour, pattern, temperature, formalityMixing }, adjustments] = await Promise.all([
+    getUserMatchingPreferences(userId),
+    loadUserAdjustments(userId),
+  ]);
+
+  return buildMatchingContext({ gender, colour, pattern, temperature, adjustments, formalityMixing });
 }
 
 // `into`: the model the new outfits are saved to - PendingMatch for an
 // outfit rebuild (outfitRebuildService.js). `skipKeys`: the clothesKeys
 // of the outfits not to find again; by default every outfit already
-// saved in Match.
-async function processMatches(newItem, allItems, { into = Match, skipKeys = null } = {}) {
+// saved in Match. A new outer outer is put over the user's saved outfits
+// (in Match) instead of a search; `outerBaseFilter` narrows which -
+// a rebuild leaves out the outfits it's replacing.
+async function processMatches(newItem, allItems, { into = Match, skipKeys = null, outerBaseFilter = {} } = {}) {
   if (!ROLES.includes(newItem.type)) {
     return;
   }
 
-  const wardrobe = allItems || (await Clothes.find({ userId: newItem.userId }));
+  const userId = newItem.userId;
+  const wardrobe = allItems || (await Clothes.find({ userId }));
+  const outer = isOuterOuter(newItem);
 
-  const [{ gender, colour, pattern, temperature, formalityMixing }, adjustments, existingMatches] = await Promise.all([
-    getUserMatchingPreferences(newItem.userId),
-    loadUserAdjustments(newItem.userId),
-    skipKeys ? null : Match.find({ userId: newItem.userId }).select("clothesKey"),
+  const [context, existingMatches, savedOutfits] = await Promise.all([
+    loadMatchingContext(userId),
+    skipKeys ? null : Match.find({ userId }).select("clothesKey"),
+    outer ? Match.find({ userId, ...outerBaseFilter }).select("clothes userMade").lean() : null,
   ]);
 
-  const context = buildMatchingContext({ gender, colour, pattern, temperature, adjustments, formalityMixing });
   const existingKeys = skipKeys || new Set(existingMatches.map((match) => match.clothesKey));
+
+  if (outer) {
+    const itemsById = new Map(wardrobe.map((item) => [String(item._id), item]));
+    const newMatches = outersOverOutfits(savedOutfitBases(savedOutfits, itemsById), [newItem], context, {
+      seenKeys: new Set(existingKeys),
+      limit: MAX_NEW_MATCHES_PER_ITEM,
+    });
+
+    await saveMatchesBestFirst(newMatches, into);
+    return;
+  }
 
   const budget = createBudget({
     timeLimitMs: Math.min(SEARCH_TIME_LIMIT_MS, msUntilDeadline() - SAVE_RESERVE_MS),
@@ -438,6 +469,38 @@ async function processMatches(newItem, allItems, { into = Match, skipKeys = null
   const newMatches = findCandidateMatches(newItem, wardrobe, context, { existingKeys, budget });
 
   await saveMatchesBestFirst(newMatches, into);
+}
+
+// Puts the user's outer outers over one of their outfits - one they've just
+// made, or turned into their own with the pencil. Each that goes is saved
+// as an automatic outfit with `basedOn` pointing at theirs. Nothing when
+// the outfit already has an outer outer, or they own none.
+async function addOutersToOutfit(userId, matchId) {
+  const match = await Match.findOne({ _id: matchId, userId }).select("clothes userMade").lean();
+
+  if (!match) {
+    return;
+  }
+
+  const wardrobe = await Clothes.find({ userId });
+  const outers = wardrobe.filter(isOuterOuter);
+  const bases = savedOutfitBases([match], new Map(wardrobe.map((item) => [String(item._id), item])));
+
+  if (!outers.length || !bases.length) {
+    return;
+  }
+
+  const [context, existingKeys] = await Promise.all([
+    loadMatchingContext(userId),
+    Match.find({ userId }).distinct("clothesKey"),
+  ]);
+
+  const newMatches = outersOverOutfits(bases, outers, context, {
+    seenKeys: new Set(existingKeys),
+    limit: MAX_NEW_MATCHES_PER_ITEM,
+  });
+
+  await saveMatchesBestFirst(newMatches);
 }
 
 // Saves in chunks, best first, until done or the Vercel deadline is close.
@@ -473,6 +536,7 @@ module.exports = {
   SEARCH_TIME_LIMIT_MS,
   MAX_NEW_MATCHES_PER_ITEM,
   processMatches,
+  addOutersToOutfit,
   saveMatchesBestFirst,
   isOnlyDuplicateKeyErrors,
   findCandidateMatches,

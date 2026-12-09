@@ -72,6 +72,12 @@ const COMBOS = {
   M10b: { title: "Puffer coat over tailoring", level: 5, occasions: [] },
   M11: { title: "Casual shirt open over a t-shirt", level: 1, occasions: [] },
   M12: { title: "Knit over a dress shirt", level: 1, occasions: ["Business casual", "Smart casual"] },
+  // Outer outers (agreed 2026-12-07; the type tables give each pair 70 so
+  // the mixing level decides).
+  M13: { title: "Hoodie under a fur coat", level: 3, occasions: ELEVATED },
+  M14: { title: "Fur coat with jeans", level: 3, occasions: ELEVATED },
+  M15: { title: "Wool coat or trench with joggers", level: 4, occasions: ELEVATED },
+  M16: { title: "Puffer coat with a mini skirt", level: 3, occasions: [] },
   // Women.
   W1: { title: "Satin skirt or dress + jumper", level: 2, occasions: SMART_CASUAL },
   W2: { title: "Satin skirt or dress + sweatshirt", level: 3, occasions: ELEVATED },

@@ -83,6 +83,12 @@ const WIDE_TROUSERS = [
   "Flared trousers",
 ];
 
+// The "one colour + one fabric" outfit block (services/proportionRules.js
+// outfitBlock) applies from this colour level up (Preferences.colour, 1 =
+// least colour). Below it, tonal outfits in one fabric are allowed - the
+// texture score (one fabric throughout) still ranks them lower.
+const ONE_COLOUR_FABRIC_BLOCK_FROM_LEVEL = 4;
+
 // Pair score changes (services/proportionRules.js pairAdjustments).
 const PROPORTION_ADJUSTMENTS = {
   croppedTopHighRise: 5,
@@ -140,6 +146,7 @@ module.exports = {
   KNIT_FABRICS,
   SKIRTS,
   WIDE_TROUSERS,
+  ONE_COLOUR_FABRIC_BLOCK_FROM_LEVEL,
   PROPORTION_ADJUSTMENTS,
   TEXTURE_SCORES,
   LOOK_ALIKE_FABRICS,

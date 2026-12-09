@@ -14,7 +14,7 @@ const {
   scoreItemSet,
   pairsWithAll,
 } = require("../services/matchService.js");
-const { MIN_AUTO_SCORE, MIN_PAIR_SCORE, SINGLE_ITEM_SCORE } = require("../constants/scoring.js");
+const { MIN_AUTO_SCORE, MIN_TYPE_SCORE, MIN_PAIR_SCORE, SINGLE_ITEM_SCORE } = require("../constants/scoring.js");
 const { OUTFIT_SHAPES } = require("../constants/outfitShapes.js");
 const { getColorRules } = require("../utils/colorPalettes.js");
 
@@ -364,17 +364,18 @@ test("findCandidateMatches drops outfits whose pair blend is below the minimum, 
   const newTop = clothes({ subtype: "Short t-shirt", type: "top" });
   const bottoms = ["Jeans", "Chinos"].map((subtype) => clothes({ subtype, type: "bottom" }));
 
-  // Colour 75. A pair of 64 would score 0.45 * 64 + 0.45 * 75 + 0.1 * 70 = 69.55 overall,
-  // but its pair blend is below MIN_AUTO_SCORE. A pair of 65 is kept.
+  // Colour 75. A pair of 59 would score 0.45 * 59 + 0.45 * 75 + 0.1 * 70 = 67.3 overall,
+  // but its pair blend is below MIN_TYPE_SCORE. A pair of 60 is kept.
   const baseline = openBaseline(["Short t-shirt", "Jeans", "Chinos"]);
-  [["Jeans", MIN_AUTO_SCORE], ["Chinos", MIN_AUTO_SCORE - 1]].forEach(([subtype, score]) => {
+  [["Jeans", MIN_TYPE_SCORE], ["Chinos", MIN_TYPE_SCORE - 1]].forEach(([subtype, score]) => {
     baseline["Short t-shirt"][subtype] = score;
     baseline[subtype]["Short t-shirt"] = score;
   });
 
   const results = findCandidateMatches(newTop, [newTop, ...bottoms], scoringContext(baseline));
 
-  assert.deepEqual(results.map((r) => r.score), [70]);
+  // 0.45 * 60 + 0.45 * 75 + 0.1 * 70 = 67.75 -> 68
+  assert.deepEqual(results.map((r) => r.score), [68]);
 });
 
 test("findCandidateMatches drops outfits whose colour score is below the minimum, however good their pairs", () => {
@@ -429,17 +430,17 @@ test("scoreItemSet gives a onepiece on its own the single-item score, whatever i
   assert.equal(scoreItemSet([dress], scoringContext(openBaseline(["Dress"]), "bold")), SINGLE_ITEM_SCORE);
 });
 
-test("scoreItemSet is null when the pair blend or colour score is below MIN_AUTO_SCORE", () => {
+test("scoreItemSet is null when the pair blend is below MIN_TYPE_SCORE or the colour score below MIN_AUTO_SCORE", () => {
   const top = clothes({ subtype: "Short t-shirt", type: "top" });
   const jeans = clothes({ subtype: "Jeans", type: "bottom", colors: ["Camel"] });
 
   // 2 colours, bold, at level 1: colour (70 + 25) / 2 = 47.5
   const minBold = { ...testColourRules("bold"), level: 1 };
   assert.equal(scoreItemSet([top, jeans], context(openBaseline(["Short t-shirt", "Jeans"], 90), { colorRules: minBold })), null);
-  // 2 colours, common: colour (65 + 85) / 2 = 75; pair 64
-  assert.equal(scoreItemSet([top, jeans], scoringContext(openBaseline(["Short t-shirt", "Jeans"], 64))), null);
-  // pair 65, colour 75, texture 70: 0.45 * 65 + 0.45 * 75 + 0.1 * 70 = 70
-  assert.equal(scoreItemSet([top, jeans], scoringContext(openBaseline(["Short t-shirt", "Jeans"], 65))), 70);
+  // 2 colours, common: colour (65 + 85) / 2 = 75; pair 59
+  assert.equal(scoreItemSet([top, jeans], scoringContext(openBaseline(["Short t-shirt", "Jeans"], 59))), null);
+  // pair 60, colour 75, texture 70: 0.45 * 60 + 0.45 * 75 + 0.1 * 70 = 67.75 -> 68
+  assert.equal(scoreItemSet([top, jeans], scoringContext(openBaseline(["Short t-shirt", "Jeans"], 60))), 68);
 });
 
 test("scoreItemSet caps an outfit at 70 when blue jeans don't fit its colours", () => {

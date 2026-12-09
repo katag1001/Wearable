@@ -44,8 +44,8 @@ In short:
   its subtypes. Every candidate gets a **pair score** and a **colour score**
   (number of colours, how classic or bold its palette is, the user's
   bright colours, whether plain pieces echo the
-  pattern's colours). If either is below 65, or any one
-  pair is below 50, it's dropped. The rest get a **score (0-100)** from both,
+  pattern's colours). If the pair score is below 60, the colour score or
+  the final score below 65, or any one pair is below 50, it's dropped. The rest get a **score (0-100)** from both,
   and only the **best** new ones are saved.
 - **Compatibility is fixed.** Role rules plus the gender's matrix decide
   whether two items can ever be in the same outfit. User behaviour never
@@ -942,7 +942,7 @@ unfavouriting one of its items, 3.11):
 
 | Match | Score |
 |---|---|
-| Automatic, 2+ items | **45% × pair blend + 45% × colour score + 10% × texture score**, rounded, capped at **90** (`MAX_AUTO_SCORE`) so automatic outfits always rank below user-made ones. Only saved if the pair blend, the colour score **and the final score** are all at least 65 (`MIN_AUTO_SCORE`, 4.5) |
+| Automatic, 2+ items | **45% × pair blend + 45% × colour score + 10% × texture score**, rounded, capped at **90** (`MAX_AUTO_SCORE`) so automatic outfits always rank below user-made ones. Only saved if the pair blend is at least 60 (`MIN_TYPE_SCORE`) and the colour score **and the final score** are at least 65 (`MIN_AUTO_SCORE`, 4.5) |
 | Automatic with blue jeans that don't fit its colours (3.6, 3.7) | as above, but **capped at 70** (`JEANS_MISFIT_SCORE_CAP`, `jeansScoreCap`). Still dropped under 65. Favouriting, stars or claiming it set the score as usual, and Today's favourite-item / colour points can lift it above 70 |
 | Automatic, single item (a onepiece alone) | **85** (no colour score, never dropped) |
 | User-built, or a claimed automatic match (5.3) | **95** |
@@ -1138,7 +1138,12 @@ search, 4.4, and again in `validateOutfit`):
   exemption for short jackets;
 - a knee or calf length coat with an ankle-length skirt or dress;
 - velvet with a knit top;
-- one colour and one fabric throughout (whole outfit, checked at the end).
+- one colour and one fabric throughout (whole outfit, checked at the end)
+  - only at colour levels 4-5 (`ONE_COLOUR_FABRIC_BLOCK_FROM_LEVEL`). At
+  levels 1-3 tonal outfits in one fabric are allowed; the texture score
+  still ranks them lower.
+
+An outer outer is never checked against a top it can't see (3.15).
 
 **Pair score changes** (`PROPORTION_ADJUSTMENTS`): cropped top + high rise
 +5, + low rise -5; long top + low/mid rise trousers +5; cropped top +
@@ -1179,6 +1184,63 @@ are never blocked or warned about.
 
 A new `formalityMixing` rebuilds every outfit (2.7).
 
+### 3.15 Outer outers (coats and jackets over an outfit)
+
+Agreed 2026-12-07. Lists in `server/constants/outerLayers.js`; rules in
+`server/services/outerMatchService.js`, `layerVisibility.js` and
+`outerLayerService.js`.
+
+**Outer outers** are the outermost layer, worn over a finished outfit:
+Wool coat, Puffer coat, Parka, Duffle coat, Rain coat, Classic trench,
+Fur coat, Long leather coat, Spring coat, Lightweight down jacket, Knit
+coat, Denim jacket, Leather jacket. Every other outer (blazers, gilet,
+bomber, cropped jacket, shacket, fleece, poncho, bolero) is an **inner
+outer**, an ordinary piece of the outfit. This list is **separate** from
+the tags lists in `outerTags.js` (3.8) - a different question.
+
+- **Never part of the search.** The search (4.4) runs without outer
+  outers; every outer outer is then tried over each outfit it found.
+- **Never rescues an outfit.** The pieces under an outer outer must be an
+  outfit on their own. (The one exception is a piece that must be worn
+  with an outer, `REQUIRES_OUTER` - ski pants: that outfit is found
+  without one and only kept with an outer over it.)
+- **Never two outer outers** in one outfit.
+- **A new outer outer** runs no search: it's tried over the user's
+  **saved** outfits without one - so an outfit they deleted doesn't come
+  back wearing it. In a preference rebuild it goes over the outfits that
+  are staying; the new ones get it from their own items' matching.
+- **Outfits the user makes** (5.2), or turns into their own with the
+  pencil, get the user's outer outers tried over them too
+  (`addOutersToOutfit`, run after the response). Their pieces are
+  trusted: only the outer outer is judged - against the pieces it can
+  see, its pairs averaging at least `MIN_TYPE_SCORE`, and the whole-outfit
+  rules only where the user's outfit passes them on its own (where its
+  colours already fail, only a neutral outer outer goes; where its
+  pattern fails, only a plain one). The result is an ordinary automatic
+  outfit with its real score and **`basedOn`** = the user's outfit's id -
+  never user-made, so it's only protected once the user favourites,
+  wears, plans or edits it.
+- **Hidden layers.** An outer outer is judged only against what's directly
+  under it: the outermost top (or an inner outer) and the bottom or
+  onepiece. A top under another top (`layerOrder`), or under an inner
+  outer, is hidden from it: that pair doesn't count towards the pair
+  blend, the lowest-pair check or the proportion blocks. So a wool coat
+  goes over a vest under a jumper, though wool coat + vest alone is 5.
+- **Neutral outer outers.** Plain and only Black, White, Cream or Tan.
+  When one is the only reason an outfit fails the colour rules (3.6), it
+  still goes: colour score of the pieces under it, whole score capped at
+  **`NEUTRAL_OUTER_SCORE_CAP` = 70** (with the jeans cap on top, 3.10).
+
+**Pair scores.** Every jumper or cardigan scores at least 65 with every
+outer outer (Hoodie × Duffle coat 61 is deliberate); the full table for
+knitwear and bottoms × outer outers was set by hand on 2026-12-07 (woman
+and unisex; the men's matrix got the same numbers wherever it has the
+same pair). Pairs the user's high-low level decides (3.14) score 70 and
+are unlocked by a combination in `constants/highLow.js`: hoodie under a
+wool coat or trench (M6, level 2), hoodie under a fur coat (M13, 3), fur
+coat with jeans (M14, 3), wool coat or trench with joggers (M15, 4),
+puffer with a mini or winter mini skirt (M16, 3).
+
 ## Part 4 - Automatic matching (`processMatches`)
 
 File: `server/services/matchService.js`, with `outfitEvaluator.js`,
@@ -1203,8 +1265,8 @@ for each outfit shape that has a slot for newItem's role:
       fits the shape (layering rules) → compatible with every item so far
       → no pair below 50 → pattern → tag → colour
   ▼
-score every item-set found                   (scoreItemSet; pair blend or
-                                              colour score below 65 dropped)
+score every item-set found                   (scoreItemSet; pair blend below
+                                              60, colour or final below 65 dropped)
   ▼
 best score first, until 2,000 are kept:
   skip if already saved
@@ -1232,7 +1294,8 @@ Match.insertMany in chunks of 5,000, best first   (stops near the Vercel deadlin
 ### 4.3 Role pools
 
 `buildRolePools` sorts every **other** wardrobe item into `top`, `bottom`,
-`onepiece` and `outer` pools. Each pool keeps at most
+`onepiece` and `outer` pools - except outer outers, which are put over the
+finished outfits afterwards (3.15). Each pool keeps at most
 **`MAX_POOL_SIZE_PER_ROLE` = 250** items: the first 250 the database returns.
 Items past that are never considered as partners.
 
@@ -1289,11 +1352,12 @@ deadline.
 
 1. **Score** every item-set the moment it's complete (`scoreItemSet`,
    3.10). It's **dropped there and then** if its **pair blend** is below
-   **`MIN_AUTO_SCORE` = 65**, or its **colour score** is below 65 - good
-   colours can't rescue poor pairs, and good pairs can't rescue poor
-   colours. A single item has no pairs or colour score and is never dropped.
-   Every outfit left scores at least 65, so there's no separate check on the
-   final score. Outfits the user builds have no minimum.
+   **`MIN_TYPE_SCORE` = 60**, or its **colour score** or **final score** is
+   below **`MIN_AUTO_SCORE` = 65**. The type bar is a little lower so good
+   colours and texture can carry pieces that go together "fine but not
+   great" - but not poor pairs, and good pairs can't rescue poor colours. A
+   single item has no pairs or colour score and is never dropped. Outfits
+   the user builds have no minimum.
 2. Go through them **best score first** (equal scores keep the order they
    were found in), until **`MAX_NEW_MATCHES_PER_ITEM` = 2,000** are kept.
    1. Skip it if the same set of clothes is already saved, or already
@@ -1369,6 +1433,7 @@ Files: `src/components/matches/createMatch.jsx`, `createMatch` in
 3. Saved with `userMade: true` and **`score: 95`**.
 4. **Learning:** `recordOutfitCreated` adds **+1** to every compatible pair
    in the outfit (Part 6).
+5. After the response, the user's outer outers are tried over it (3.15).
 
 ### 5.3 Rebuilding an existing outfit
 
@@ -1972,6 +2037,8 @@ the backfill script, then be deleted.
 | Plain/Patterned rule | the `styles` effect in `addUpdateClothes.jsx` |
 | Style quiz questions (the colour and pattern grid, smart and casual...) | `core/constants/styleQuizOptions.js`, steps in `core/styleQuiz/quizSteps.js` |
 | Role rules (never / always / decided) | `server/constants/compatibilityRules.js` |
+| Which outers are outer outers, neutral coat colours, their score cap | `server/constants/outerLayers.js` |
+| Colour level the one colour + one fabric block starts at | `ONE_COLOUR_FABRIC_BLOCK_FROM_LEVEL` in `server/constants/proportions.js` |
 | Pair compatibility and baseline scores | `server/constants/matrices/<gender>.js` |
 | Tops that need layering / onepieces that need a top | `server/constants/requiresLayering.js` |
 | Outfit score blend, lowest pair score, colour-count (per palette mark) / palette tier / bright-piece / Black-and-White / pattern echo scores, single-item / user-made scores, learning steps | `server/constants/scoring.js` |
@@ -1984,7 +2051,7 @@ the backfill script, then be deleted.
 | Colour families for the pattern rules | `patternColourFamilies` in `shared/colorPalettes.json` |
 | Style grid messages | `STYLE_GRID_MESSAGES` in `core/constants/styleQuizOptions.js` |
 | Search limits and best-N | `MAX_POOL_SIZE_PER_ROLE`, `MAX_COMBINATIONS_EXPLORED`, `SEARCH_TIME_LIMIT_MS`, `MAX_NEW_MATCHES_PER_ITEM` in `matchService.js` |
-| Lowest pair blend / colour score an automatic outfit is saved at, lowest single pair | `MIN_AUTO_SCORE` / `MIN_PAIR_SCORE` in `server/constants/scoring.js` |
+| Lowest pair blend / colour and final score an automatic outfit is saved at, lowest single pair | `MIN_TYPE_SCORE` / `MIN_AUTO_SCORE` / `MIN_PAIR_SCORE` in `server/constants/scoring.js` |
 | Time kept for saving / save chunk size | `SAVE_RESERVE_MS`, `INSERT_CHUNK_SIZE`, `INSERT_STOP_MARGIN_MS` in `matchService.js` |
 | Default gender when missing | `DEFAULT_GENDER` in `matchScoreService.js` |
 | Top layering rules (2.6) | woman / unisex matrices; `UNDER_DRESS_TOPS`, `DRESSES`, `SLEEVELESS_TYPES` in `server/constants/proportions.js` |

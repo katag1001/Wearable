@@ -177,9 +177,12 @@ async function continueOutfitRebuild(userId) {
 
       // An item deleted since the rebuild started has nothing to match.
       if (item) {
+        // An outer outer goes over the outfits that are staying; the new
+        // ones get it from their own items' matching.
         await processMatches(item, wardrobe, {
           into: PendingMatch,
           skipKeys: await keysToSkip(userId, rebuild),
+          outerBaseFilter: { $nor: [replacedOutfitsFilter(userId, rebuild)] },
         });
       }
 

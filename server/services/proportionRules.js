@@ -7,7 +7,8 @@
 //  - pairBlock: why two pieces can never be in the same automatic outfit,
 //    or null. Pairwise, so matchService prunes on it during the search.
 //  - outfitBlock: the same for a finished outfit (one colour + one
-//    fabric) - adding a piece can fix it, so it's only checked at the end.
+//    fabric, colour levels 4-5 only) - adding a piece can fix it, so it's
+//    only checked at the end.
 //  - pairAdjustments: changes to a pair's score (cropped top + high rise
 //    ...), added to the matrix score in outfitScoreService.
 //
@@ -30,6 +31,7 @@ const {
   KNIT_FABRICS,
   SKIRTS,
   WIDE_TROUSERS,
+  ONE_COLOUR_FABRIC_BLOCK_FROM_LEVEL,
   PROPORTION_ADJUSTMENTS: ADJ,
 } = require("../constants/proportions.js");
 
@@ -139,8 +141,11 @@ function pairBlock(a, b) {
 }
 
 // Why a finished outfit can't be an automatic one, or null: one colour and
-// one fabric all over (2+ pieces, every fabric known).
-function outfitBlock(items) {
+// one fabric all over (2+ pieces, every fabric known) - only for users at
+// colour level ONE_COLOUR_FABRIC_BLOCK_FROM_LEVEL or above. With no level
+// given, it applies.
+function outfitBlock(items, colourLevel = null) {
+  if (colourLevel != null && colourLevel < ONE_COLOUR_FABRIC_BLOCK_FROM_LEVEL) return null;
   if (items.length < 2) return null;
 
   const colours = new Set(items.flatMap((item) => item.colors || []));

@@ -4,7 +4,7 @@ const validator = require("validator");
 const jwt_secret = process.env.JWT_SECRET;
 
 const { User, Match, PendingMatch, Today, Clothes, Preferences, Footwear } = require("../models/AllModels.js");
-const { processMatches } = require("../services/matchService");
+const { processMatches, addOutersToOutfit } = require("../services/matchService");
 const { waitUntil } = require("@vercel/functions");
 const { deleteAllFootwearForUser } = require("./footwearControllers.js");
 const {
@@ -109,6 +109,15 @@ function matchInBackground(item, allItems) {
     processMatches(item, allItems)
       .then(() => console.log("Match processing completed."))
       .catch((err) => console.error("Match processing failed:", err.message))
+  );
+}
+
+// The user's outer outers put over an outfit they've just made or edited
+// (matchService.addOutersToOutfit), after the response, like matching.
+function outersInBackground(userId, matchId) {
+  waitUntil(
+    addOutersToOutfit(userId, matchId)
+      .catch((err) => console.error("Adding outer layers failed:", err.message))
   );
 }
 
@@ -677,6 +686,7 @@ exports.createMatch = async (req, res) => {
       );
 
       await recordOutfitClaimed(userId, clothes, baselineMatrix);
+      outersInBackground(userId, claimed._id);
 
       return res.json(await withPickedShoes(userId, claimed, req.body?.footwear));
     }
@@ -705,6 +715,7 @@ exports.createMatch = async (req, res) => {
     await match.save();
 
     await recordOutfitCreated(userId, clothes, baselineMatrix);
+    outersInBackground(userId, match._id);
 
     return res.json(await withPickedShoes(userId, match, req.body?.footwear));
 
@@ -967,6 +978,10 @@ exports.editMatch = async (req, res) => {
     }
 
     const match = await Match.findById(result.matchId).populate("clothes");
+
+    if (result.clothesChanged) {
+      outersInBackground(userId, result.matchId);
+    }
 
     return res.json({ match, deletedId: result.deletedId, today: result.today });
   } catch (error) {

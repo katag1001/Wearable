@@ -121,6 +121,10 @@ plannedFor: {
 },
 
 userMade: { type: Boolean, default: false },
+// An automatic outfit made by putting an outer outer over an outfit the
+// user made (services/outerMatchService.js): that outfit's id. Null
+// otherwise.
+basedOn: { type: mongoose.Schema.Types.ObjectId, ref: "Match", default: null },
 favourite: { type: Boolean, default: false },
 // True once the user has changed anything on the outfit by hand (edit page,
 // too hot / too cold, not with tights). Like favourites, user-made and worn
