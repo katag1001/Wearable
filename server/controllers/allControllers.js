@@ -86,11 +86,8 @@ const {
   undoRejection,
   keepRejectedOutOfTop,
 } = require("../services/matchRejectionService.js");
-const {
-  isValidRating,
-  applyRating,
-  applyFavouriteScore,
-} = require("../services/matchRatingService.js");
+const { applyFavouriteScore } = require("../services/matchFavouriteService.js");
+const { dislikeMatch } = require("../services/dislikeService.js");
 const { countWear, wearClothes } = require("../services/wearService.js");
 const { setMatchShoes, withShoeFirst } = require("../services/matchFootwearService.js");
 const { applyDuePlans, isPlanDate } = require("../services/planService.js");
@@ -847,9 +844,9 @@ exports.updateMatch = async (req, res) => {
     }
 
     // Only the fields in MATCH_FIELDS (plus the wear values when undoing
-    // "worn today") come from the request. Score, rating, rejection fields,
+    // "worn today") come from the request. Score, rejection fields,
     // clothes and owner are only ever changed by the server (favouriting
-    // sets the score - matchRatingService.js).
+    // sets the score - matchFavouriteService.js).
     const {
       restoreSnapshot,
       clothesSnapshots,
@@ -1031,45 +1028,22 @@ exports.rejectMatch = async (req, res) => {
   }
 };
 
-// Rating an outfit 1-5 stars, from the Today page or the outfit edit page
-// (matchRatingService.js). Body: { rating, wearing } - `wearing` when it's
-// rated as it's worn on Today. Returns { deleted: true } if the rating
-// deleted it (with its Today entries), else { deleted: false, rating,
-// score }.
-exports.rateMatch = async (req, res) => {
+// "Dislike this outfit" under the broken heart (Today or the outfit
+// screen): the outfit is deleted with its Today entries, whatever it is
+// (services/dislikeService.js). Returns { deleted: true }.
+exports.dislikeMatch = async (req, res) => {
   const userId = req.user?.userId;
 
   if (!isValidId(req.params.id)) {
     return res.status(404).json({ message: "Match not found" });
   }
 
-  const rating = req.body?.rating;
-
-  if (!isValidRating(rating)) {
-    return res.status(400).json({ message: "Rating must be 1 to 5 stars." });
-  }
-
   try {
-    const match = await Match.findOne({ _id: req.params.id, userId });
-
-    if (!match) {
+    if (!(await dislikeMatch(userId, req.params.id))) {
       return res.status(404).json({ message: "Match not found" });
     }
 
-    if (!applyRating(match, rating, { wearing: req.body?.wearing === true })) {
-      await deleteMatches({ _id: match._id, userId });
-      await Today.deleteMany({ userId, matchId: match._id });
-
-      return res.json({ deleted: true });
-    }
-
-    await match.save();
-
-    return res.json({
-      deleted: false,
-      rating: match.rating,
-      score: match.score,
-    });
+    return res.json({ deleted: true });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }

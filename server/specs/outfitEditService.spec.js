@@ -52,7 +52,7 @@ test("mergedShoes combines both lists with the picked pair first", () => {
 });
 
 test("an outfit edited in place scores as user-made, or as a favourite", () => {
-  assert.equal(editedInPlaceScore({ score: 40, rating: 5 }), USER_MADE_SCORE);
+  assert.equal(editedInPlaceScore({ score: 40 }), USER_MADE_SCORE);
   assert.equal(editedInPlaceScore({ score: 40, favourite: true }), FAVOURITE_OUTFIT_SCORE);
 });
 

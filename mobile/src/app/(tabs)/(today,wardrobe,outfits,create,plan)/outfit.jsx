@@ -1,16 +1,14 @@
 // One outfit, full screen: its photos (with a heart to favourite it and a
-// broken heart to mark two of its items as a mismatch) filling the page,
-// and its star rating, temperature range and tags to edit on a pull-up
-// panel (as on Build outfit): it opens part way up, drags down to see the
-// outfit on its own, or up to see every field. The outfit shrinks and
-// moves up as the panel rises to part way (useOutfitFollowsPanel).
-// Changes save themselves as they're made (useAutoSaveOutfit) - asking
-// first when a 1-2 star rating would delete the outfit. "Wear today" sits
-// on the stars' line. Saving 1-2 stars
-// can delete it (server/services/matchRatingService.js). Opened from the Outfits
-// list, or by tapping the outfit on Today (?from=today). ?mismatch=1 opens
-// straight on the broken heart's item picker (an outfit card's broken
-// heart), and closing it goes back rather than to the outfit.
+// broken heart - "Dislike this outfit" or mark two of its items as a
+// mismatch, OutfitMismatch) filling the page, and its temperature range
+// and tags to edit on a pull-up panel (as on Build outfit): it opens part
+// way up, drags down to see the outfit on its own, or up to see every
+// field. The outfit shrinks and moves up as the panel rises to part way
+// (useOutfitFollowsPanel). Changes save themselves as they're made
+// (useAutoSaveOutfit). "Wear today" sits at the top of the panel. Opened
+// from the Outfits list, or by tapping the outfit on Today (?from=today).
+// ?mismatch=1 opens straight on the broken heart, and closing it goes back
+// rather than to the outfit.
 //
 // The outfit is handed over by the opener (outfitHandoff); every change is
 // handed back (markOutfitEdited) so Today can show it, and the Outfits
@@ -32,7 +30,6 @@ import { Animated, StyleSheet, Text, View } from "react-native";
 import { deleteMatches } from "@core/api/matches.js";
 import { getErrorMessage } from "@core/api/errors.js";
 import { useMatchCard } from "@core/hooks/useMatchCard.js";
-import { ratingDeletesOutfit } from "@core/matches/rating.js";
 
 import { colors } from "../../../theme/tokens";
 import { space, type } from "../../../theme/soft";
@@ -90,7 +87,7 @@ const MarkWorn = ({ worn, loading, onPress }) => (
 
 export default function OutfitScreen() {
   const { from, mismatch } = useLocalSearchParams();
-  // The outfit on show ({ match, footwear, rating }), and how many saved
+  // The outfit on show ({ match, footwear }), and how many saved
   // edits have switched it - each starts the screen afresh.
   const [shown, setShown] = useState(() => ({ handedOver: takeOutfit(), edits: 0 }));
 
@@ -100,7 +97,7 @@ export default function OutfitScreen() {
 
       if (result) {
         setShown((prev) => ({
-          handedOver: { match: result.match, footwear: result.shoe, rating: null },
+          handedOver: { match: result.match, footwear: result.shoe },
           edits: prev.edits + 1,
         }));
       }
@@ -122,7 +119,7 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
   const [match, setMatch] = useState(handedOver?.match ?? null);
   const [error, setError] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  // The broken heart's item picker, in place of the screen while open.
+  // The broken heart, in place of the screen while open.
   const [mismatching, setMismatching] = useState(openedForMismatch);
 
   // The page below the header, the details panel's position and height,
@@ -156,15 +153,7 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
     onError: setError,
   });
 
-  useAutoSaveOutfit({
-    card,
-    onSaved: changeMatch,
-    onDeleted: ({ leaving }) => {
-      markOutfitsRemoved([match._id]);
-      markOutfitsChanged();
-      if (!leaving) router.back();
-    },
-  });
+  useAutoSaveOutfit({ card, onSaved: changeMatch });
 
   // Opened without an outfit (e.g. after a reload) - nothing to show.
   useEffect(() => {
@@ -173,36 +162,12 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
       return;
     }
 
-    // From Today, with any stars picked there.
-    card.startEditing(
-      handedOver.rating != null ? { rating: handedOver.rating } : undefined
-    );
+    card.startEditing();
     // Once, for the outfit this screen opened with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!match) return null;
-
-  // 1-2 stars deletes most outfits: ask before that's saved.
-  const rate = (rating) => {
-    if (!ratingDeletesOutfit(match, rating)) {
-      card.setRating(rating);
-      return;
-    }
-
-    showDialog(
-      "Remove this outfit?",
-      "Rating it 1 or 2 stars removes it from your outfits.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Remove",
-          style: "destructive",
-          onPress: () => card.setRating(rating),
-        },
-      ]
-    );
-  };
 
   const handleMarkWorn = async () => {
     if (await card.markWorn()) {
@@ -223,9 +188,10 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
     }
   };
 
-  // Saved: the outfits with the pair are gone (this one too, unless it's a
+  // A dislike or mismatch saved: the outfits deleted (a dislike, this one;
+  // a mismatch, those with the pair - this one too, unless it's a
   // favourite or user-built) - Today and the Outfits list are told.
-  const handleMismatched = (deletedMatchIds) => {
+  const handleRemoved = (deletedMatchIds) => {
     markOutfitsRemoved(deletedMatchIds);
     markOutfitsChanged();
     router.back();
@@ -253,7 +219,7 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
           onClose={() =>
             openedForMismatch ? router.back() : setMismatching(false)
           }
-          onMismatched={handleMismatched}
+          onRemoved={handleRemoved}
         />
       </>
     );
@@ -303,8 +269,8 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
               contentContainerStyle={styles.details}
             >
               <OutfitDetails
-                card={{ ...card, setRating: rate }}
-                ratingAside={
+                card={card}
+                top={
                   // From Today, wearing stays on Today's own heart.
                   fromToday ? null : (
                     <MarkWorn

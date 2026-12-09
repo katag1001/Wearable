@@ -1,6 +1,6 @@
 // server/services/matchProtection.js
 //
-// Outfits the user has interacted with: favourited, rated, built
+// Outfits the user has interacted with: favourited, built
 // themselves, worn, changed by hand (userEdited - which includes arranging
 // it in the outfit builder, outfitLayoutService.js) or planned for a day on
 // the Plan tab (plannedFor). The app's automatic clean-ups and
@@ -21,7 +21,6 @@ function isProtectedMatch(match) {
     !!match.favourite ||
     !!match.userMade ||
     !!match.userEdited ||
-    match.rating != null ||
     match.lastWornDate != null ||
     (match.timesWorn || 0) > 0 ||
     (match.plannedFor || []).length > 0
@@ -33,7 +32,6 @@ const UNPROTECTED_MATCH_FILTER = {
   favourite: { $ne: true },
   userMade: { $ne: true },
   userEdited: { $ne: true },
-  rating: null,
   lastWornDate: null,
   timesWorn: { $not: { $gt: 0 } },
   "plannedFor.0": { $exists: false },

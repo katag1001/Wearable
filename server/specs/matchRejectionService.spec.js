@@ -121,20 +121,18 @@ test("keepRejectedOutOfTop puts rejected outfits straight after the rest when th
   assert.deepEqual(idsOf(keepRejectedOutOfTop(ranked, TODAY_START)), ["a", "r1", "r2"]);
 });
 
-test("applyRejection rejects rated and favourite outfits too, leaving their score alone", () => {
-  for (const extra of [{ rating: 4 }, { favourite: true }]) {
-    const match = { score: 85, rejectedCount: 0, lastRejectedDate: null, ...extra };
+test("applyRejection rejects favourite outfits too, leaving their score alone", () => {
+  const match = { score: 85, rejectedCount: 0, lastRejectedDate: null, favourite: true };
 
-    assert.equal(applyRejection(match, TODAY_START, NOW), true);
-    assert.equal(match.score, 85);
-    assert.equal(match.rejectedCount, 1);
-    assert.equal(match.lastRejectedDate, NOW);
-  }
+  assert.equal(applyRejection(match, TODAY_START, NOW), true);
+  assert.equal(match.score, 85);
+  assert.equal(match.rejectedCount, 1);
+  assert.equal(match.lastRejectedDate, NOW);
 });
 
 test("undoRejection leaves the score alone", () => {
-  const match = { score: 70, rating: 3, rejectedCount: 1, lastRejectedDate: NOW };
+  const match = { score: 70, rejectedCount: 1, lastRejectedDate: NOW };
 
   assert.equal(undoRejection(match), true);
-  assert.deepEqual(match, { score: 70, rating: 3, rejectedCount: 0, lastRejectedDate: null });
+  assert.deepEqual(match, { score: 70, rejectedCount: 0, lastRejectedDate: null });
 });

@@ -5,9 +5,7 @@
 // saved - only changes to it.
 //
 // `card` is useMatchCard, editing. onSaved(fields) after each save (the
-// fields that changed, plus the new rating and score if it was rated);
-// onDeleted({ leaving }) if the rating deleted the outfit - `leaving` when
-// the screen has already gone.
+// fields that changed).
 
 import { useEffect, useRef } from "react";
 
@@ -15,35 +13,24 @@ import { buildMatchUpdate } from "@core/matches/matchFields.js";
 
 const DELAY_MS = 600;
 
-export const useAutoSaveOutfit = ({ card, onSaved, onDeleted }) => {
+export const useAutoSaveOutfit = ({ card, onSaved }) => {
   const timer = useRef(null);
   const pending = useRef(false);
   const opened = useRef(false);
 
   // Saving reads the latest card and callbacks, whenever it runs.
   const latest = useRef({});
-  latest.current = { card, onSaved, onDeleted };
+  latest.current = { card, onSaved };
 
-  const saveNow = async ({ leaving = false } = {}) => {
+  const saveNow = async () => {
     pending.current = false;
 
-    const { card: current, onSaved: saved, onDeleted: deleted } = latest.current;
+    const { card: current, onSaved: saved } = latest.current;
     if (!current.draft) return;
 
     const fields = buildMatchUpdate(current.draft);
-    const result = await current.save({ keepEditing: true });
 
-    if (!result) return;
-
-    if (result.deleted) {
-      deleted({ leaving });
-    } else {
-      saved(
-        result.rating != null
-          ? { ...fields, rating: result.rating, score: result.score }
-          : fields
-      );
-    }
+    if (await current.save({ keepEditing: true })) saved(fields);
   };
 
   useEffect(() => {
@@ -65,7 +52,7 @@ export const useAutoSaveOutfit = ({ card, onSaved, onDeleted }) => {
   useEffect(
     () => () => {
       clearTimeout(timer.current);
-      if (pending.current) saveNow({ leaving: true });
+      if (pending.current) saveNow();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []

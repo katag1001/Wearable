@@ -22,7 +22,6 @@ export { SectionTitle } from "./SectionTitle";
 export { SegmentedControl } from "./SegmentedControl";
 export { SelectedTick } from "./SelectedTick";
 export { Sheet } from "./Sheet";
-export { StarRating } from "./StarRating";
 export { TextAction } from "./TextAction";
 export { TextField } from "./TextField";
 export { TickBox } from "./TickBox";

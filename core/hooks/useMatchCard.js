@@ -1,17 +1,15 @@
 import { useRef, useState } from "react";
 
 import { getErrorMessage } from "../api/errors.js";
-import { rateMatch, updateMatch } from "../api/matches.js";
+import { updateMatch } from "../api/matches.js";
 import { markMatchWorn, setMatchFavourite } from "../matches/matchActions.js";
 import { buildMatchUpdate, getMatchDraft } from "../matches/matchFields.js";
 import { isDateToday } from "../utils/dates.js";
 
 /*
- * One outfit card: favourite, mark worn today, and editing its star
- * rating, temperature range, tags and - when its items allow
- * tights - whether it can be worn with tights (a draft, saved with
- * `save`). A rating of 1-2 stars can delete the outfit
- * (server/services/matchRatingService.js).
+ * One outfit card: favourite, mark worn today, and editing its
+ * temperature range, tags and - when its items allow tights - whether it
+ * can be worn with tights (a draft, saved with `save`).
  *
  * - onChanged: after a save or mark-worn (refresh the list).
  * - onFavouriteToggle(id, fields): shows { favourite } straight away (and
@@ -34,10 +32,7 @@ export const useMatchCard = ({ match, onChanged, onFavouriteToggle, onError }) =
 
   /* -------------------- Editing -------------------- */
 
-  // `overrides`: draft values to start from instead of the outfit's own
-  // (e.g. stars picked on Today but not saved yet).
-  const startEditing = (overrides) =>
-    setDraft({ ...getMatchDraft(match), ...overrides });
+  const startEditing = () => setDraft(getMatchDraft(match));
   const stopEditing = () => setDraft(null);
 
   const toggleTag = (tagName) => {
@@ -60,30 +55,18 @@ export const useMatchCard = ({ match, onChanged, onFavouriteToggle, onError }) =
     setDraft((prev) => ({ ...prev, wearWithTights: !prev.wearWithTights }));
   };
 
-  const setRating = (rating) => {
-    setDraft((prev) => ({ ...prev, rating }));
-  };
-
-  // Resolves to false if it failed, else (the editor can close)
-  // { deleted } - plus the new { rating, score } if the rating changed.
-  // The rating goes last, as it can delete the outfit. `keepEditing`:
-  // the draft stays open afterwards (saving as you go).
+  // Resolves to true once saved (the editor can close), false if it
+  // failed. `keepEditing`: the draft stays open afterwards (saving as
+  // you go).
   const save = async ({ keepEditing = false } = {}) => {
     setSaving(true);
 
     try {
       await updateMatch(match._id, buildMatchUpdate(draft));
 
-      const ratingChanged =
-        draft.rating != null && draft.rating !== (match.rating ?? null);
-
-      const result = ratingChanged
-        ? await rateMatch(match._id, draft.rating)
-        : { deleted: false };
-
       if (!keepEditing) setDraft(null);
       onChanged?.();
-      return result;
+      return true;
     } catch (err) {
       console.error("Update error:", err);
       onError?.(getErrorMessage(err, "Failed to update match"));
@@ -125,7 +108,7 @@ export const useMatchCard = ({ match, onChanged, onFavouriteToggle, onError }) =
     togglingFavouriteRef.current = true;
 
     try {
-      // Favouriting sets the score (server/services/matchRatingService.js).
+      // Favouriting sets the score (server/services/matchFavouriteService.js).
       const { score } = await setMatchFavourite(match._id, newValue);
 
       if (onFavouriteToggle) {
@@ -158,7 +141,6 @@ export const useMatchCard = ({ match, onChanged, onFavouriteToggle, onError }) =
     setTemperature,
     offersTights,
     toggleWearWithTights,
-    setRating,
     save,
     saving,
 

@@ -943,7 +943,7 @@ unfavouriting one of its items, 3.11):
 | Match | Score |
 |---|---|
 | Automatic, 2+ items | **45% × pair blend + 45% × colour score + 10% × texture score**, rounded, capped at **90** (`MAX_AUTO_SCORE`) so automatic outfits always rank below user-made ones. Only saved if the pair blend is at least 60 (`MIN_TYPE_SCORE`) and the colour score **and the final score** are at least 65 (`MIN_AUTO_SCORE`, 4.5) |
-| Automatic with blue jeans that don't fit its colours (3.6, 3.7) | as above, but **capped at 70** (`JEANS_MISFIT_SCORE_CAP`, `jeansScoreCap`). Still dropped under 65. Favouriting, stars or claiming it set the score as usual, and Today's favourite-item / colour points can lift it above 70 |
+| Automatic with blue jeans that don't fit its colours (3.6, 3.7) | as above, but **capped at 70** (`JEANS_MISFIT_SCORE_CAP`, `jeansScoreCap`). Still dropped under 65. Favouriting or claiming it set the score as usual, and Today's favourite-item / colour points can lift it above 70 |
 | Automatic, single item (a onepiece alone) | **85** (no colour score, never dropped) |
 | User-built, or a claimed automatic match (5.3) | **95** |
 
@@ -1057,8 +1057,9 @@ gave 109 / 147 / 192 / 192 / 104 and 44 / 81 / 97 / 97 / 60 outfits.
 
 **Favouriting an outfit sets its stored score to 100; unfavouriting sets
 it to 85.** There's no favourite boost anywhere else - favourites are
-ranked and sorted by their stored score like every other outfit. See
-3.12 for star ratings, which also set the score.
+ranked and sorted by their stored score like every other outfit
+(`server/services/matchFavouriteService.js`). Star ratings were removed
+on 2026-12-09 - see 3.12.
 
 ### 3.11 Favourite clothing items
 
@@ -1079,37 +1080,26 @@ still stored on an old Preferences document is ignored.
 
 ---
 
-### 3.12 Star ratings
+### 3.12 Dislike (star ratings removed)
 
-`server/services/matchRatingService.js`, numbers in
-`server/constants/scoring.js` (`RATING_SCORES`, `LOW_RATING_MAX`,
-`LOW_RATED_FAVOURITE_SCORE`, `LOW_RATED_KEPT_SCORE`,
-`FAVOURITE_OUTFIT_SCORE`, `UNFAVOURITED_OUTFIT_SCORE`). Route:
-`PUT /match/:id/rating` with `{ rating, wearing }`. Stored in
-`Match.rating` (1-5, or null).
+Star ratings were removed on 2026-12-09: the stars, `Match.rating`,
+`PUT /match/:id/rating`, `matchRatingService.js` and the
+`RATING_SCORES` / `LOW_RATING_*` numbers are gone, and the stored
+ratings were cleared from every outfit (scores they had set were left as
+they were). In their place:
 
-| Stars | Outcome |
-|---|---|
-| 5 / 4 / 3 | score 100 / 85 / 70 |
-| 1-2, ordinary outfit (worn or hand-edited too) | deleted, with its Today entries |
-| 1-2, favourite (user-made or not) | kept at 70 |
-| 1-2, user-made only | kept at 60 |
-| 1-2, rated as it's worn on Today | kept at 60 |
-
-- Whichever of rating and favouriting the user did last decides the
-  score (favourite -> 100, rate 4 -> 85, rate 5 -> 100). Favouriting never
-  changes the stars.
-- Rated and favourite outfits are **never rejected** on Today (no swipe
-  penalty), and a rated outfit is **protected** from automatic rematching
+- **Dislike this outfit** - the first option under the broken heart on
+  Today (7.3) and on the mobile outfit screen.
+  `POST /match/:id/dislike` (`server/services/dislikeService.js`)
+  **always deletes the outfit**, with its Today entries - favourites,
+  user-made, worn, planned and today's worn outfit included. No
+  "are you sure?" - picking it from the list is the deliberate step.
+- A dislike changes **no pair scores** for now. Whether it should teach
+  the matching is part of reassessing learning as a whole (to-do).
+- Favouriting still sets the score outright (100 / 85 on unfavouriting),
+  now in `server/services/matchFavouriteService.js`.
+- A rating no longer protects an outfit from automatic rematching
   (`matchProtection.js`).
-- **Today**: the stars sit under the outfit, above the buttons. Stars
-  picked are saved once the user leaves the outfit (next, previous,
-  another tag on web, or wearing it) - `useToday`. Opening the outfit
-  screen on mobile hands the picked stars over; Save there saves them.
-- **Edit page** (web card editor, mobile outfit screen): the stars are
-  part of the draft and saved on Save, after the other fields.
-- Existing favourites were moved to 100 once with a one-off script
-  (since deleted).
 
 ### 3.13 Proportion and fabric rules
 
@@ -1639,7 +1629,7 @@ Files: `server/services/matchRejectionService.js`,
 in `allControllers.js`. Numbers in `server/constants/scoring.js`.
 
 - Pressing **›** rejects the outfit being left (`PUT /match/:id/reject`),
-  including favourites and rated outfits, the last outfit when it wraps round, and while a tag
+  including favourites, the last outfit when it wraps round, and while a tag
   filter is on. ‹ never rejects.
 - A rejection counts **at most once per outfit per day**: `rejectedCount`
   +1 and `lastRejectedDate` = now. It **never changes a score** (the
@@ -1663,23 +1653,28 @@ in `allControllers.js`. Numbers in `server/constants/scoring.js`.
 - "Today" is the user's local day: the client sends its local midnight
   (`todayStart` / `today_start`); the server falls back to its own.
 
-### 7.3 The broken heart (too hot, too cold, mismatch, tights)
+### 7.3 The broken heart (dislike, too hot, too cold, mismatch, tights)
 
-Files: `server/services/temperatureFeedbackService.js`,
+Files: `server/services/dislikeService.js`,
+`server/services/temperatureFeedbackService.js`,
 `server/services/mismatchService.js`, `server/services/mismatchRules.js`,
 `server/services/tightsFeedbackService.js`,
 `core/hooks/useOutfitFeedback.js` (the screen's logic, web and mobile),
 `core/hooks/useMismatchPicker.js` (picking the two items),
-`core/hooks/useOutfitMismatch.js` (the outfit card's broken heart),
+`core/hooks/useOutfitMismatch.js` (the mobile outfit screen's broken
+heart: Dislike this outfit or Mismatch),
 `core/today/outfitFeedback.js`. Numbers in `server/constants/scoring.js`.
 
 There is no delete button on the Today page. The broken heart (left of the
 shoe and heart buttons, on web and mobile) opens a screen for the
-outfit on show with three options - four when the card says "Wear with
-tights" - and Cancel. Mismatch and tights come first, the two weather
-options underneath. Each one, once saved,
+outfit on show with four options - five when the card says "Wear with
+tights" (and one more for "not appropriate for [tag]") - and Cancel.
+Dislike, Mismatch and tights come first, the two weather options
+underneath. Each one, once saved,
 closes the screen and shows the next outfit.
 
+- **Dislike this outfit** (`POST /match/:id/dislike`): the outfit is
+  deleted, whatever it is (3.12), and leaves today's list.
 - **Today's weather too cold for this** / **too hot for this**
   (`PUT /match/:id/temperature-feedback`, `{ feel: "too_hot" | "too_cold" }`
   respectively - the `feel` names are the old labels): the outfit's `min_temp` and
@@ -1953,7 +1948,7 @@ run once and then deleted.
 
 | Script | What it does | Safe to run again? |
 |---|---|---|
-| `rematchAll.js` | Deletes every match the user hasn't interacted with (and the Today entries pointing at them), then runs `processMatches` for every clothing item under the current rules. Every outfit the app protects is kept (`matchProtection.js`: favourites, user-made, rated, worn, edited by hand), and so are personal score adjustments. `--subtype "<name>"` limits it to outfits with that subtype. Only shows counts unless run with `--confirm`. Rebuilt outfits get new scores and temperature ranges, so run it after changing palettes, scoring, matching rules or `temperatureGroups.js` | Yes |
+| `rematchAll.js` | Deletes every match the user hasn't interacted with (and the Today entries pointing at them), then runs `processMatches` for every clothing item under the current rules. Every outfit the app protects is kept (`matchProtection.js`: favourites, user-made, worn, edited by hand), and so are personal score adjustments. `--subtype "<name>"` limits it to outfits with that subtype. Only shows counts unless run with `--confirm`. Rebuilt outfits get new scores and temperature ranges, so run it after changing palettes, scoring, matching rules or `temperatureGroups.js` | Yes |
 | `resetToday.js` | Clears every user's Today list so the app builds it again on the next load. Matches, wear history and scores are untouched. Only shows counts unless run with `--confirm` | Yes |
 
 The one-off migrations for the changes in Part 10 (subtype renames, the

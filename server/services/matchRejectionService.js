@@ -7,8 +7,8 @@
 // rejected in the last REJECTION_COOLDOWN_DAYS days is kept out of the top
 // REJECTED_OUTFIT_TOP_GAP places of the Today list (it can still appear
 // further down). Marking a rejected
-// outfit as worn undoes the rejection. Rated and favourite outfits are
-// rejected like any other.
+// outfit as worn undoes the rejection. Favourite outfits are rejected
+// like any other.
 //
 // "Today" is the user's local day: the client sends the ISO time of its
 // local midnight (`todayStart`). Without one, the server's own midnight is

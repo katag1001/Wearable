@@ -1,5 +1,5 @@
 // The broken heart: the whole Today page while open, for the outfit on
-// screen. "Too hot" / "too cold" move its range a degree and hide it for
+// screen. "Dislike this outfit" deletes it, whatever it is; "Too hot" / "too cold" move its range a degree and hide it for
 // today; "Mismatch" goes on to picking the two items that don't go
 // together; "Can't wear this with tights" (only for an outfit there thanks
 // to tights) goes on to choosing this outfit or its skirt, dress or
@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useOutfitFeedback } from "@core/hooks/useOutfitFeedback.js";
 import {
+  DISLIKE,
   NO_TIGHTS_ITEM,
   NO_TIGHTS_OUTFIT,
   NOT_FOR_TAG,
@@ -107,6 +108,12 @@ export const OutfitFeedback = ({ today, onClose }) => {
         </View>
       ) : (
         <View style={styles.options}>
+          <Button
+            label="Dislike this outfit"
+            variant="secondary"
+            onPress={feedback.dislike}
+            loading={feedback.saving === DISLIKE}
+          />
           <Button label="Mismatch" variant="secondary" onPress={feedback.startMismatch} />
           {feedback.offersTights ? (
             <Button

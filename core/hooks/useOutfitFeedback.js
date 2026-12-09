@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { tightsItemOf } from "../matches/tights.js";
 import {
+  DISLIKE,
   NO_TIGHTS_ITEM,
   NO_TIGHTS_OUTFIT,
   NOT_FOR_TAG,
@@ -12,7 +13,8 @@ import { useMismatchPicker } from "./useMismatchPicker.js";
 
 /*
  * The broken heart's screen on the Today page, for the outfit on screen
- * when it opened: "too hot", "too cold", "mismatch" - which goes on to
+ * when it opened: "dislike" - which deletes it, whatever it is - "too
+ * hot", "too cold", "mismatch" - which goes on to
  * picking the two clothing items that don't go together (shoes aren't
  * part of an outfit, so they're never offered) - and, for an outfit on
  * today's list thanks to tights, "can't wear this with tights" - which
@@ -46,7 +48,7 @@ export const useOutfitFeedback = ({ today, onClose }) => {
   // "tights" (this outfit, or its skirt / dress / shorts).
   const [step, setStep] = useState("choose");
 
-  // Which action is saving (TOO_HOT, TOO_COLD, "mismatch",
+  // Which action is saving (DISLIKE, TOO_HOT, TOO_COLD, "mismatch",
   // NO_TIGHTS_OUTFIT, NO_TIGHTS_ITEM or NOT_FOR_TAG), or null.
   const [saving, setSaving] = useState(null);
 
@@ -67,6 +69,8 @@ export const useOutfitFeedback = ({ today, onClose }) => {
     clothes,
     step,
     saving,
+
+    dislike: () => run(DISLIKE, () => today.dislike(matchId)),
 
     tooHot: () => run(TOO_HOT, () => today.giveTemperatureFeedback(matchId, TOO_HOT)),
     tooCold: () => run(TOO_COLD, () => today.giveTemperatureFeedback(matchId, TOO_COLD)),

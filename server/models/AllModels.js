@@ -168,14 +168,10 @@ background: { type: String, default: undefined },
 rejectedCount: { type: Number, default: 0 },
 lastRejectedDate: { type: Date, default: null },
 
-// The user's 1-5 star rating, or null if not rated
-// (server/services/matchRatingService.js).
-rating: { type: Number, min: 1, max: 5, default: null },
-
 // Set when the match is created (server/services/outfitScoreService.js
 // and server/constants/scoring.js) and lowered each time it's rejected.
-// Rating or favouriting the outfit sets it outright
-// (server/services/matchRatingService.js). Favourite items and palettes
+// Favouriting the outfit sets it outright
+// (server/services/matchFavouriteService.js). Favourite items and palettes
 // never change it - they only add points on Today
 // (services/todayScoreService.js).
 score: {

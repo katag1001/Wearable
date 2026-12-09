@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
-  rateMatch,
+  dislikeMatch,
   restoreMatchSnapshot,
   sendMismatch,
   sendTagFeedback,
@@ -37,11 +37,6 @@ const MAX_RETRIES = 10;
  * The Today outfits: today's list - chosen, ordered and capped once a day
  * on the server, so every device shows the same - filtered by a tag, one
  * at a time. Next rejects the outfit being left (at most once a day).
- *
- * Stars picked for an outfit are saved once the user leaves it - next,
- * previous, another tag, or wearing it - so they can change their mind
- * until then. 1-2 stars can delete it (server/services/matchRatingService.js);
- * worn at the same time, it's kept.
  *
  * "Mark as worn" picks today's outfit. Picking a different one later
  * undoes the first if this device picked it (wornSnapshot.js); one picked
@@ -111,9 +106,6 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   // "marked worn" one also has kind: "worn", so an app with its own
   // celebration can skip it.
   const [notice, setNotice] = useState(null);
-
-  // { matchId, rating }: stars picked for an outfit, not saved yet.
-  const [pendingRating, setPendingRating] = useState(null);
 
   // Reject requests in flight, so fast taps can't send one twice.
   const pendingRejections = useRef(new Set());
@@ -291,7 +283,6 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   currentIndexRef.current = currentIndex;
 
   const selectTag = (tagName) => {
-    saveRating();
     setSelectedTag(selectedTag === tagName ? null : tagName);
     setCurrentIndex(0);
   };
@@ -304,7 +295,6 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   const pickTag = async (tagName, weather) => {
     if (!weather || changingTag) return;
 
-    saveRating();
     setChangingTag(true);
 
     try {
@@ -330,13 +320,8 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
 
   /* -------------------- List updates -------------------- */
 
-  // Merges new values into one match, keeping the order. A new rating
-  // (e.g. saved on the outfit screen) replaces stars picked here.
+  // Merges new values into one match, keeping the order.
   const updateMatch = (matchId, fields) => {
-    if ("rating" in fields) {
-      setPendingRating((prev) => (prev?.matchId === matchId ? null : prev));
-    }
-
     setOutfits((prev) =>
       prev.map((outfit) =>
         outfit.matchId?._id === matchId
@@ -346,61 +331,11 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     );
   };
 
-  /* -------------------- Rating -------------------- */
-
-  // The selected outfit's stars: picked here, else saved, else null.
-  const selectedRating =
-    pendingRating && pendingRating.matchId === selectedOutfit?.matchId?._id
-      ? pendingRating.rating
-      : selectedOutfit?.matchId?.rating ?? null;
-
-  const rateSelected = (rating) => {
-    const matchId = selectedOutfit?.matchId?._id;
-
-    if (matchId) setPendingRating({ matchId, rating });
-  };
-
-  // Saves the stars picked, if they changed - when the outfit is left, or
-  // as it's worn (`wearing`: a low rating then keeps it). A deleted outfit
-  // leaves the list without moving the user's place.
-  const saveRating = async ({ wearing = false } = {}) => {
-    const pending = pendingRating;
-
-    if (!pending) return;
-
-    setPendingRating(null);
-
-    const { matchId, rating } = pending;
-    const match = outfitsRef.current.find(
-      (outfit) => outfit.matchId?._id === matchId
-    )?.matchId;
-
-    if (!match || rating === (match.rating ?? null)) return;
-
-    try {
-      const result = await rateMatch(matchId, rating, { wearing });
-
-      if (unmounted.current) return;
-
-      if (result.deleted) {
-        removeFromToday([matchId], [matchId]);
-      } else {
-        updateMatch(matchId, {
-          rating: result.rating,
-          score: result.score,
-        });
-      }
-    } catch (err) {
-      console.error("Failed to rate outfit:", err);
-      feedbackError(err);
-    }
-  };
-
   /* -------------------- Next / previous -------------------- */
 
   // Moving on from an outfit rejects it - at most once per outfit per day -
   // which only hides it from Today for the next few days, never touching
-  // its score. Rated and favourite outfits included.
+  // its score. Favourite outfits included.
   const rejectCurrentOutfit = () => {
     const match = selectedOutfit?.matchId;
     const matchId = match?._id;
@@ -433,7 +368,6 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     if (!canMove || atTagEnd) return;
 
     rejectCurrentOutfit();
-    saveRating();
     setCurrentIndex((prev) =>
       pickedTag ? prev + 1 : (prev + 1) % filteredOutfits.length
     );
@@ -441,8 +375,6 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
 
   const goPrev = () => {
     if (!canMove) return;
-
-    saveRating();
 
     if (pickedTag) {
       setCurrentIndex((prev) => Math.max(0, Math.min(prev, filteredOutfits.length) - 1));
@@ -483,8 +415,6 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     const matchId = outfit?.matchId?._id;
 
     if (!matchId) return false;
-
-    await saveRating({ wearing: true });
 
     // Already today's outfit - just show it.
     if (wornToday?.matchId === matchId) {
@@ -534,22 +464,17 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
 
   /* -------------------- Broken heart -------------------- */
 
-  // Takes outfits off today's list, keeping the place (outfitFeedback.js),
-  // and drops any stars picked for them.
+  // Takes outfits off today's list, keeping the place (outfitFeedback.js).
   // `deletedIds`: those of `matchIds` that were deleted, not just hidden -
   // they're gone for good, so a deleted worn outfit has nothing left to
   // undo.
   const removeFromToday = (matchIds, deletedIds = []) => {
     const worn = wornTodayRef.current;
-    const removed = matchIds.map(String);
 
     if (worn && deletedIds.map(String).includes(String(worn.matchId))) {
       setWornToday(null);
     }
 
-    setPendingRating((prev) =>
-      prev && removed.includes(String(prev.matchId)) ? null : prev
-    );
     setOutfits((prev) => withoutOutfits(prev, matchIds));
     setCurrentIndex(
       indexAfterRemoving(filteredOutfitsRef.current, currentIndexRef.current, matchIds)
@@ -653,6 +578,20 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     }
   };
 
+  // "Dislike this outfit": it's deleted, whatever it is - even the one
+  // worn today (server/services/dislikeService.js) - and leaves the list.
+  // Resolves true once saved.
+  const dislike = async (matchId) => {
+    try {
+      await dislikeMatch(matchId);
+      removeFromToday([matchId], [matchId]);
+      return true;
+    } catch (err) {
+      feedbackError(err);
+      return false;
+    }
+  };
+
   // A small wardrobe with no outfits for today: the empty card asks for
   // more pieces, in place of the notice.
   const needsMorePieces = smallWardrobe && outfits.length === 0;
@@ -677,9 +616,6 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     atTagEnd,
     updateMatch,
 
-    selectedRating,
-    rateSelected,
-
     todayTag,
     pickedTag,
     selectedTag,
@@ -697,15 +633,13 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     giveTightsFeedback,
     giveTagFeedback,
     markMismatch,
+    dislike,
     // Outfits deleted elsewhere (the mobile outfit screen's mismatch).
     dropOutfits: (matchIds) => removeFromToday(matchIds, matchIds),
     replaceOutfit,
     // Fetches today's list again from the first outfit - after it's been
     // built again on the server (core/outfitRebuild/runOutfitRebuild.js).
-    reload: () => {
-      saveRating();
-      return loadOutfits(false);
-    },
+    reload: () => loadOutfits(false),
 
     notice,
     clearNotice: () => setNotice(null),

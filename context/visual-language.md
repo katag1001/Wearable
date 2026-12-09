@@ -159,7 +159,7 @@ Deeper siblings for icon-sized accents: blush `#C27C97`, lavender
   the filter) has the sky → mint → peach track (`temperatureRun`). The
   other 1-5 scales (formality mixing, trends) are flat lavender (`scaleRun`).
 - The full five-hue iridescent run appears only in the
-  bubble celebration, the bubbles and the rating stars.
+  bubble celebration and the bubbles.
 
 ### Semantic
 
@@ -338,7 +338,7 @@ plain icons · squircle corners · iridescence only for moments that matter.
   `theme/tokens.js` holds only `colors` (job names on the soft palette).
 - `components/soft/`: `Atmosphere`, `BackButton`, `Bubble`,
   `BubbleCelebration`, `BubbleLoader`, `Dialog`, `IconButton`,
-  `IridescentStars`, `LoopingRow`, `NoteRow`, `PageHeader`, `Panels`,
+  `LoopingRow`, `NoteRow`, `PageHeader`, `Panels`,
   `PressableScale`, `PullUpPanel`, `PullUpScrollView`, `SelectionHalo`,
   `SheetHeader`, `SoftNote`, `SoftRefreshControl`, `SoftScreen`,
   `TabButton`, `TabIcon`, `WeatherIcon`, `softHeader` (transparent stack

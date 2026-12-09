@@ -138,13 +138,11 @@ export const rejectMatch = async (matchId) => {
   return response.data;
 };
 
-// Rating an outfit 1-5 stars. `wearing`: rated as it's worn on the Today
-// page (a low rating then keeps it). Returns { deleted: true } if the
-// rating deleted it, else { deleted: false, rating, score }. Rules and
-// numbers:
-// server/services/matchRatingService.js.
-export const rateMatch = async (matchId, rating, { wearing = false } = {}) => {
-  const response = await api.put(`/match/${matchId}/rating`, { rating, wearing });
+// "Dislike this outfit" (the broken heart): the outfit is deleted,
+// whatever it is. Returns { deleted: true }. Rules:
+// server/services/dislikeService.js.
+export const dislikeMatch = async (matchId) => {
+  const response = await api.post(`/match/${matchId}/dislike`);
 
   return response.data;
 };

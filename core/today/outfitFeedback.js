@@ -1,11 +1,14 @@
 // core/today/outfitFeedback.js
 //
-// The broken heart on the Today page: "too hot", "too cold", "mismatch",
+// The broken heart on the Today page: "dislike", "too hot", "too cold", "mismatch",
 // (for an outfit there thanks to tights) "can't wear this with tights" or
 // (for an outfit with today's tag) "not appropriate for [tag]" for the
 // outfit on screen. Each takes outfits off today's list and moves on to
-// the next. Server rules: temperatureFeedbackService.js,
+// the next. Server rules: dislikeService.js, temperatureFeedbackService.js,
 // mismatchService.js, tightsFeedbackService.js and tagFeedbackService.js.
+
+// "Dislike this outfit": it's deleted, whatever it is.
+export const DISLIKE = "dislike";
 
 export const TOO_HOT = "too_hot";
 export const TOO_COLD = "too_cold";

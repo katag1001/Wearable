@@ -6,7 +6,7 @@ import { alwaysMismatchLabel, MISMATCH_ITEM_COUNT } from "../today/outfitFeedbac
  * Picking the two clothing items of an outfit that don't go together (shoes
  * aren't part of an outfit, so they're never offered). A two-item outfit
  * starts with both picked; a third pick replaces the oldest. Used by the
- * Today broken heart (useOutfitFeedback) and the outfit card's
+ * Today broken heart (useOutfitFeedback) and the outfit screen's
  * (useOutfitMismatch).
  *
  * Once two items of different subtypes are picked, `alwaysLabel` is the

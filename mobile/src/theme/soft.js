@@ -152,19 +152,8 @@ export const selection = {
   ring: accent.mid,
 };
 
-// The full iridescent run - bubbles, stars.
+// The full iridescent run - bubbles.
 export const iridescent = [mid.blush, mid.lavender, mid.sky, mid.mint, mid.peach];
-
-// The rating stars' colours: each star runs from one to the next, with
-// mint between the others so every star carries some green.
-export const ratingRun = [
-  mid.blush,
-  mid.mint,
-  mid.lavender,
-  mid.mint,
-  mid.sky,
-  mid.mint,
-];
 
 // The Atmosphere's colours: the bubble colours as they are.
 export const atmosphereColours = mid;

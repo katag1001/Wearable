@@ -8,7 +8,6 @@ export { BubbleCelebration } from "./BubbleCelebration";
 export { BubbleLoader } from "./BubbleLoader";
 export { DialogHost, showDialog } from "./Dialog";
 export { IconButton } from "./IconButton";
-export { IridescentStars } from "./IridescentStars";
 export { softHeader } from "./headerOptions";
 export { useHeaderSpace } from "./useHeaderSpace";
 export { LoopingRow } from "./LoopingRow";

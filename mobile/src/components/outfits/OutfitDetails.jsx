@@ -1,7 +1,7 @@
-// An outfit's editable details: star rating, temperature range, tights
-// (when its items allow them) and tags. Its seasons come from its items.
-// `card` is useMatchCard, already editing (its draft). `ratingAside`
-// sits on the stars' line, on the right (the outfit screen's Wear today).
+// An outfit's editable details: temperature range, tights (when its items
+// allow them) and tags. Its seasons come from its items. `card` is
+// useMatchCard, already editing (its draft). `top` sits above them, on
+// the right (the outfit screen's Wear today).
 
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -9,10 +9,9 @@ import { StyleSheet, View } from "react-native";
 import { visibleTagGroups } from "@core/utils/tagOptions.js";
 import { TEMPERATURE_RANGE } from "@core/matches/matchFields.js";
 
-import { space } from "../../theme/soft";
-import { Chip, ChipRow, RangeSlider, SectionTitle, StarRating, TextAction } from "../ui";
+import { Chip, ChipRow, RangeSlider, SectionTitle, TextAction } from "../ui";
 
-export const OutfitDetails = ({ card, ratingAside }) => {
+export const OutfitDetails = ({ card, top }) => {
   const { draft } = card;
   // Only the outfit's own tags until "Show all" is pressed.
   const [showAllTags, setShowAllTags] = useState(false);
@@ -21,11 +20,7 @@ export const OutfitDetails = ({ card, ratingAside }) => {
 
   return (
     <>
-      <SectionTitle title="Rating" field />
-      <View style={styles.ratingRow}>
-        <StarRating rating={draft.rating} onChange={card.setRating} style={styles.stars} />
-        {ratingAside}
-      </View>
+      {top ? <View style={styles.top}>{top}</View> : null}
 
       <SectionTitle title="Temperature range" field />
       <RangeSlider
@@ -79,13 +74,8 @@ export const OutfitDetails = ({ card, ratingAside }) => {
 };
 
 const styles = StyleSheet.create({
-  ratingRow: {
+  top: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.sm,
-  },
-  stars: {
-    justifyContent: "flex-start",
+    justifyContent: "flex-end",
   },
 });

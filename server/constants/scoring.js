@@ -6,8 +6,8 @@
 // adjustment for that pair. A match's `score` is set once, when the match
 // is created (see services/outfitScoreService.js). After that it only
 // changes when the user claims an automatic match by building the same
-// outfit themselves, or rates or favourites the outfit itself
-// (services/matchRatingService.js). Favourite items and palettes only add
+// outfit themselves, or favourites the outfit itself
+// (services/matchFavouriteService.js). Favourite items and palettes only add
 // points on Today (constants/todayOutfits.js).
 
 const MIN_SCORE = 0;
@@ -168,20 +168,9 @@ const MISMATCHED_SUBTYPE_PAIR_SCORE = 49;
 const REJECTION_COOLDOWN_DAYS = 3;
 const REJECTED_OUTFIT_TOP_GAP = 10;
 
-// Rating an outfit (1-5 stars, services/matchRatingService.js) sets its
-// score outright: 3-5 stars to these scores.
-const RATING_SCORES = { 3: 70, 4: 85, 5: 100 };
-
-// This many stars or fewer deletes the outfit - unless it's a favourite
-// (kept at LOW_RATED_FAVOURITE_SCORE), user-made, or being worn on the
-// Today page (both kept at LOW_RATED_KEPT_SCORE).
-const LOW_RATING_MAX = 2;
-const LOW_RATED_FAVOURITE_SCORE = 70;
-const LOW_RATED_KEPT_SCORE = 60;
-
 // Favouriting an outfit sets its score to FAVOURITE_OUTFIT_SCORE;
-// unfavouriting it, to UNFAVOURITED_OUTFIT_SCORE. Whichever of rating and
-// favouriting the user did last decides the score.
+// unfavouriting it, to UNFAVOURITED_OUTFIT_SCORE
+// (services/matchFavouriteService.js).
 const FAVOURITE_OUTFIT_SCORE = 100;
 const UNFAVOURITED_OUTFIT_SCORE = 85;
 
@@ -216,10 +205,6 @@ module.exports = {
   REJECTION_COOLDOWN_DAYS,
   REJECTED_OUTFIT_TOP_GAP,
   TEMPERATURE_FEEDBACK_SHIFT,
-  RATING_SCORES,
-  LOW_RATING_MAX,
-  LOW_RATED_FAVOURITE_SCORE,
-  LOW_RATED_KEPT_SCORE,
   FAVOURITE_OUTFIT_SCORE,
   UNFAVOURITED_OUTFIT_SCORE,
 };

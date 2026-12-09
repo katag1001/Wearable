@@ -1,10 +1,9 @@
 // Today's outfit: the sorted outfits one at a time, each with its shoes,
 // swiped like cards (next rejects the one being left). Tapping the outfit
-// opens it full screen to change its details (and rate it - no stars on
-// this page for now). The heart wears the outfit and its shoes today
+// opens it full screen to change its details. The heart wears the outfit and its shoes today
 // (playing onCelebrate), the shoe opens Change shoes (onChangeShoes), the
-// broken heart opens "not this outfit" (onNotThisOutfit - too hot, too
-// cold or a mismatch).
+// broken heart opens "not this outfit" (onNotThisOutfit - dislike, too
+// hot, too cold or a mismatch).
 //
 // `worn`: the outfit worn today is on show, exactly where it was - the
 // page doesn't change - with swiping off (no arrows) and Change outfit in
@@ -53,7 +52,7 @@ export const OutfitPicker = ({
 
   const openOutfit = () => {
     // With the stars picked here, which the outfit screen saves.
-    handOverOutfit(outfit.matchId, shoe, worn ? null : today.selectedRating);
+    handOverOutfit(outfit.matchId, shoe);
     router.push({ pathname: "/outfit", params: { from: "today" } });
   };
 

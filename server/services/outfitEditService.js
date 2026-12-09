@@ -10,12 +10,12 @@
 //    (hasWearHistory):
 //     - that set of clothes isn't an outfit yet: this outfit changes in
 //       place - described again from its new items (temperature, tags,
-//       seasons, tights), its rating cleared, user-made, scored
+//       seasons, tights), user-made, scored
 //       USER_MADE_SCORE (FAVOURITE_OUTFIT_SCORE if it's a favourite). It
 //       keeps its favourite, plans and place on Today.
 //     - it is: that outfit is used instead and this one is deleted. It
-//       becomes user-made (its score never drops), keeps its own rating
-//       and wear history, and takes this one's favourite, plans, place on
+//       becomes user-made (its score never drops), keeps its own wear
+//       history, and takes this one's favourite, plans, place on
 //       Today and shoes (the picked pair first).
 //  - The clothes changed, and the outfit has been worn: it's kept exactly
 //    as it was. The edit is a new user-made outfit - or the outfit those
@@ -91,8 +91,8 @@ const shoesAfter = (footwear = [], change, startedWith = null) => {
 const mergedShoes = ({ target = [], edited = [], change, startedWith = null }) =>
   shoesAfter(uniqueIds([...target, ...edited]), change, startedWith);
 
-// The score of an outfit edited in place - its old rating is cleared, so
-// only its favourite counts besides being user-made.
+// The score of an outfit edited in place - only its favourite counts
+// besides being user-made.
 const editedInPlaceScore = (match) =>
   Math.max(USER_MADE_SCORE, match.favourite ? FAVOURITE_OUTFIT_SCORE : 0);
 
@@ -244,7 +244,6 @@ const editOutfit = async ({ userId, matchId, clothesIds, footwear, today = null 
     // In place - it has no wear history to reset.
     Object.assign(original, describe());
     original.footwear = shoesAfter(original.footwear, change, startedWith);
-    original.rating = null;
     original.userMade = true;
     original.score = editedInPlaceScore(original);
     target = original;

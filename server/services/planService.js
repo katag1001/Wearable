@@ -22,7 +22,7 @@ const { Match, Clothes, Footwear } = require("../models/AllModels.js");
 const { isValidId } = require("./queryHelpers.js");
 const { countWear, wearClothes, wornValuesOf } = require("./wearService.js");
 const { rememberShoe } = require("./matchFootwearService.js");
-const { applyFavouriteScore } = require("./matchRatingService.js");
+const { applyFavouriteScore } = require("./matchFavouriteService.js");
 const {
   getBaselineMatrixForUser,
   recordOutfitFavourited,
