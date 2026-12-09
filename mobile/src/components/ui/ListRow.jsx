@@ -1,7 +1,7 @@
 // A menu item as the house box (context/visual-language.md, like Today's
 // note banner): translucent white, a light top rim, no border. A small dot
 // in `tint`, then a light name over a small-caps line (`text`), and
-// a muted arrow. Squeezes when pressed.
+// a muted arrow (`arrow={false}` hides it). Squeezes when pressed.
 
 import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, Text, View } from "react-native";
@@ -11,7 +11,7 @@ import { PressableScale } from "../soft/PressableScale";
 
 const DOT = 7;
 
-export const ListRow = ({ label, text, tint, onPress }) => (
+export const ListRow = ({ label, text, tint, onPress, arrow = true }) => (
   <PressableScale
     onPress={onPress}
     accessibilityRole="button"
@@ -26,7 +26,7 @@ export const ListRow = ({ label, text, tint, onPress }) => (
       {text ? <Text style={styles.text}>{text}</Text> : null}
     </View>
 
-    <Feather name="arrow-right" size={iconSizes.small} color={ink.muted} />
+    {arrow ? <Feather name="arrow-right" size={iconSizes.small} color={ink.muted} /> : null}
   </PressableScale>
 );
 

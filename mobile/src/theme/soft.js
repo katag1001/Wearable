@@ -469,6 +469,10 @@ export const tourBubble = {
   shadow: `${BUBBLE_EDGE}, 0px 12px 32px rgba(255, 255, 255, 0.12)`,
 };
 
+// The + tab's pop-up menu (soft/AddMenu): the same speech bubble as the
+// tour's. Give it its own values here to style it apart.
+export const addMenuBubble = tourBubble;
+
 export const motion = {
   press: 200,
   panel: 320,

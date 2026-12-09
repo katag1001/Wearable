@@ -240,9 +240,10 @@ Code is not loaded. Instrument Serif Italic is loaded but not used.
   preferences = blush, Settings = lavender, Take the tour = mint. Log out and Delete account sit
   at the foot as two text actions in a pair: Log out left, Delete account
   right in rose-clay. Both confirm first. No email shown.
-- **Add (the + tab)**: built like Profile with a tab page's full-size
-  title; two choice cards: Add item ("From a photo", lavender) and Build
-  outfit ("From your wardrobe", blush).
+- **Add (the + tab)**: no page - a pop-up menu (soft/AddMenu): the
+  tour's speech bubble floating just above the + button, its arrow pointing
+  at it, with two plain menu rows (name only - no dot, subtitle or arrow):
+  Add item and Build outfit. A tap outside closes it.
 - **Full-screen pages** (an outfit, an existing item, Build outfit) keep a
   transparent stack header: the plain back arrow and a `menuTitle` title,
   with the photos over the atmosphere and the details on a pull-up panel.

@@ -1,6 +1,7 @@
 // The bottom tabs: Today / Wardrobe / Outfits (the web header's Home /
 // Clothes / Matches), Plan (a calendar to plan outfits for days ahead -
-// mobile only) and + (add an item or build an outfit). Profile is
+// mobile only) and + (add an item or build an outfit - a pop-up menu over
+// the bar, soft/AddMenu, not a page). Profile is
 // the person button on Today. Each tab is its own stack
 // ((today,wardrobe,outfits,create,plan)/_layout.jsx), so the bar stays on every
 // page. Outfit rebuilds after a preference change run in the background
@@ -9,10 +10,11 @@
 // bubble. The app tour (src/tour) runs over all of it, tab bar included.
 
 import { Tabs } from "expo-router";
+import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { TabButton, tabIcon } from "../../components/soft";
+import { AddMenu, TabButton, tabIcon } from "../../components/soft";
 import { OutfitRebuildProvider } from "../../outfitRebuild/OutfitRebuildProvider";
 import { ink, shadows, surface, type } from "../../theme/soft";
 import { TourOverlay } from "../../tour/TourOverlay";
@@ -27,6 +29,9 @@ const tourButton = (tourName) => (props) => <TabButton {...props} tourName={tour
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  // The + tab opens its pop-up menu instead of its page.
+  const [addOpen, setAddOpen] = useState(false);
+  const closeAdd = useCallback(() => setAddOpen(false), []);
 
   return (
     <OutfitRebuildProvider>
@@ -89,8 +94,15 @@ export default function TabsLayout() {
                 tabBarIcon: tabIcon("plus"),
                 tabBarButton: tourButton("tab-create"),
               }}
+              listeners={{
+                tabPress: (event) => {
+                  event.preventDefault();
+                  setAddOpen(true);
+                },
+              }}
             />
           </Tabs>
+          <AddMenu open={addOpen} onClose={closeAdd} bottom={BAR_HEIGHT + insets.bottom} />
           <TourOverlay />
         </View>
       </TourProvider>

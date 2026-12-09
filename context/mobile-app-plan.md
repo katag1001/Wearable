@@ -193,7 +193,7 @@ mobile/
 │       ├── _layout.jsx           the stack; `anchor` = each tab's first page
 │       ├── index.jsx             Today ("Hey <name>" + the person button to Profile)
 │       ├── wardrobe.jsx, outfits.jsx
-│       ├── create.jsx            + tab: Add item / Build outfit
+│       ├── create.jsx            + tab (never shown: + opens soft/AddMenu)
 │       ├── profile.jsx           Profile (from Today's person button)
 │       ├── build-outfit.jsx, outfit.jsx
 │       ├── item/add.jsx, item/edit.jsx   add/edit clothing or footwear

@@ -1,3 +1,7 @@
+// NOT SHOWN: tapping the + tab opens a pop-up menu (soft/AddMenu) instead
+// of this page (app/(tabs)/_layout.jsx stops the tab from switching). It
+// stays because every tab needs a screen behind it.
+//
 // The + tab: a choice between adding an item (item/add.jsx, from a photo)
 // and building an outfit (build-outfit.jsx). Both screens open on top, the
 // same ones Wardrobe's + and Outfits' "Build an outfit" open. Built like

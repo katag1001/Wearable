@@ -1,6 +1,7 @@
 // The soft design kit (context/visual-language.md): the atmosphere,
 // panels, bubbles and the plain pieces every screen shares.
 
+export { AddMenu } from "./AddMenu";
 export { Atmosphere } from "./Atmosphere";
 export { BackButton } from "./BackButton";
 export { Bubble } from "./Bubble";
