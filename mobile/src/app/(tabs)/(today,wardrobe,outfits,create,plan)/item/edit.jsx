@@ -2,9 +2,12 @@
 // The item being edited is handed over by the wardrobe (itemHandoff); with
 // none, it's a new item added by hand (adding from a photo is
 // item/add.jsx). An existing item shows its photo filling the page with
-// the form on a pull-up panel (ItemPullUpView, like an outfit), and saves
-// its changes on going back (useSaveItemOnLeave); a new one is a plain
-// scrolling form with Save. The form logic is useWardrobeItemForm, shared
+// its buttons and details on a pull-up panel (ItemPullUpView + ItemPanel,
+// like an outfit): View outfits (clothing only - item/outfits.jsx), Create
+// outfit (Build outfit with it picked), Details, Delete. Its name is the
+// page title - tap it to rename the item. Its changes save on going back,
+// or before View outfits / Create outfit open (useSaveItemOnLeave); a new
+// item is a plain scrolling form with Save. The form logic is useWardrobeItemForm, shared
 // with the web.
 
 import { useEffect, useState } from "react";
@@ -17,12 +20,13 @@ import {
   deleteWardrobeItem,
 } from "@core/wardrobe/itemKinds.js";
 
-import { Button, Screen } from "../../../../components/ui";
+import { Screen } from "../../../../components/ui";
 import {
   markWardrobeChanged,
   takeItem,
 } from "../../../../components/wardrobe/itemHandoff";
 import { ItemForm } from "../../../../components/wardrobe/ItemForm";
+import { ItemPanel } from "../../../../components/wardrobe/ItemPanel";
 import { ItemPullUpView } from "../../../../components/wardrobe/ItemPullUpView";
 import { ItemSaved } from "../../../../components/wardrobe/ItemSaved";
 import { useSaveItemOnLeave } from "../../../../components/wardrobe/useSaveItemOnLeave";
@@ -34,6 +38,8 @@ export default function EditItemScreen() {
 
   const [item] = useState(() => takeItem());
   const [deleting, setDeleting] = useState(false);
+  // The panel's Details view (else its buttons, which don't scroll).
+  const [showDetails, setShowDetails] = useState(false);
 
   const form = useWardrobeItemForm({
     kind,
@@ -44,7 +50,7 @@ export default function EditItemScreen() {
   });
 
   // An existing item saves on going back - not once it's being deleted.
-  useSaveItemOnLeave({ form, enabled: form.isUpdate && !deleting });
+  const { saveThenGo } = useSaveItemOnLeave({ form, enabled: form.isUpdate && !deleting });
 
   // An edit opened without its item (e.g. after a reload) can't work.
   useEffect(() => {
@@ -65,6 +71,41 @@ export default function EditItemScreen() {
       showDialog("Delete", getErrorMessage(err, "Failed to delete item"));
     }
   };
+
+  // Tapping the title: a new name (saved with the rest on leaving). An
+  // empty one keeps the old.
+  const rename = () =>
+    showDialog(
+      "Rename item",
+      null,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "OK",
+          onPress: (text) => {
+            if (text.trim()) form.updateField("name", text.trim());
+          },
+        },
+      ],
+      { input: { value: form.formData.name, placeholder: "e.g. Navy linen shirt" } }
+    );
+
+  // Opened on top of this page, once any changes are saved.
+  const viewOutfits = () =>
+    saveThenGo(() =>
+      router.push({
+        pathname: "/item/outfits",
+        params: { id: item._id, name: form.formData.name },
+      })
+    );
+
+  const createOutfit = () =>
+    saveThenGo(() =>
+      router.push({
+        pathname: "/build-outfit",
+        params: { start: item._id, startKind: kind },
+      })
+    );
 
   const confirmDelete = () =>
     showDialog("Delete", "Are you sure you want to delete this item?", [
@@ -94,22 +135,31 @@ export default function EditItemScreen() {
 
   /* -------------------- Existing item -------------------- */
 
-  // Its photo filling the page, the form on a pull-up panel (like an outfit).
+  // Its photo filling the page, its buttons on a pull-up panel (like an
+  // outfit), its name as the title.
   if (form.isUpdate) {
     return (
       <>
-        <Stack.Screen options={{ headerShown: true, title: form.title }} />
-        <ItemPullUpView
-          form={form}
-          footer={
-            <Button
-              label="Delete item"
-              variant="text"
-              onPress={confirmDelete}
-              loading={deleting}
-            />
-          }
+        <Stack.Screen
+          options={{
+            headerShown: true,
+            title: form.formData.name.trim() || form.title,
+            onTitlePress: rename,
+            titleLabel: "Rename item",
+          }}
         />
+        <ItemPullUpView form={form} scroll={showDetails}>
+          <ItemPanel
+            form={form}
+            showDetails={showDetails}
+            onShowDetails={setShowDetails}
+            // Outfits are found by their clothes, not their shoes.
+            onViewOutfits={kind === "clothing" ? viewOutfits : null}
+            onCreateOutfit={createOutfit}
+            onDelete={confirmDelete}
+            deleting={deleting}
+          />
+        </ItemPullUpView>
       </>
     );
   }

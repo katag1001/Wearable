@@ -5,7 +5,8 @@
 // the plain text action (type.textAction, as ui/TextAction) centred on its
 // row. Squeezes slightly when pressed; shows the breathing bubble while
 // `loading`. `icon`: a Feather icon beside the label (`iconPosition`
-// "end" or "start").
+// "end" or "start"). `compact`: a shorter pill, for a stack of them in a
+// small space (the item page's panel).
 
 import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, Text, View } from "react-native";
@@ -23,6 +24,7 @@ export const Button = ({
   loading = false,
   icon,
   iconPosition = "end",
+  compact = false,
   style,
 }) => {
   const inactive = disabled || loading;
@@ -38,7 +40,7 @@ export const Button = ({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: inactive, busy: loading }}
-      style={[styles.base, styles[variant], inactive && styles.dimmed, style]}
+      style={[styles.base, compact && styles.compact, styles[variant], inactive && styles.dimmed, style]}
     >
       {loading ? (
         <BubbleLoader size={loaderSizes.small} fill={false} />
@@ -60,6 +62,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     alignItems: "center",
     justifyContent: "center",
+  },
+  compact: {
+    minHeight: 42,
   },
   soft: {
     backgroundColor: colors.selected,

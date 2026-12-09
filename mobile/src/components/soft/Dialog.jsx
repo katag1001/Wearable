@@ -11,15 +11,27 @@
 // (Leave, Delete) included - is the main lavender pill, like Next, and any
 // more are white pills. Without buttons it has an OK. `options.cancelable` lets a
 // tap outside close it with no cancel button, calling `options.onDismiss`.
+// `options.input` ({ value, placeholder }) adds a text box under the
+// message (renaming an item): each button's onPress gets what's typed.
 // One shows at a time; more wait their turn. <DialogHost /> draws them -
 // it sits once at the app's root (app/_layout.jsx).
 
 import { useEffect, useRef, useState } from "react";
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { colors } from "../../theme/tokens";
 import { boxEdge, motion, radii, space, type } from "../../theme/soft";
 import { Button } from "../ui/Button";
+import { TextField } from "../ui/TextField";
 
 let queue = [];
 const listeners = new Set();
@@ -40,6 +52,8 @@ const variantOf = (index) => (index === 0 ? "soft" : "secondary");
 export const DialogHost = () => {
   const [dialog, setDialog] = useState(queue[0] ?? null);
   const shown = useRef(new Animated.Value(0)).current;
+  // What's typed in the text box (options.input), if it has one.
+  const [text, setText] = useState("");
 
   useEffect(() => {
     listeners.add(setDialog);
@@ -48,6 +62,7 @@ export const DialogHost = () => {
 
   useEffect(() => {
     if (!dialog) return;
+    setText(dialog.options.input?.value ?? "");
     shown.setValue(0);
     Animated.timing(shown, {
       toValue: 1,
@@ -66,7 +81,9 @@ export const DialogHost = () => {
 
   const press = (button) => {
     closeCurrent();
-    button?.onPress?.();
+    // Only a dialog with a text box hands its buttons what's typed.
+    if (options.input) button?.onPress?.(text);
+    else button?.onPress?.();
   };
 
   // A tap outside, or Android's back button.
@@ -84,34 +101,48 @@ export const DialogHost = () => {
       <Animated.View style={[styles.backdrop, { opacity: shown }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityLabel="Close" />
 
-        <Animated.View
-          accessibilityViewIsModal
-          style={[
-            styles.card,
-            {
-              transform: [
-                { scale: shown.interpolate({ inputRange: [0, 1], outputRange: [motion.pressedScale, 1] }) },
-              ],
-            },
-          ]}
-        >
-          {title ? <Text style={styles.title}>{title}</Text> : null}
-          {message ? <Text style={styles.message}>{message}</Text> : null}
+        {/* Moves the card above the keyboard when it has a text box. */}
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+          <Animated.View
+            accessibilityViewIsModal
+            style={[
+              styles.card,
+              {
+                transform: [
+                  { scale: shown.interpolate({ inputRange: [0, 1], outputRange: [motion.pressedScale, 1] }) },
+                ],
+              },
+            ]}
+          >
+            {title ? <Text style={styles.title}>{title}</Text> : null}
+            {message ? <Text style={styles.message}>{message}</Text> : null}
 
-          <View style={styles.buttons}>
-            {actions.map((button, index) => (
-              <Button
-                key={button.text}
-                label={button.text}
-                variant={variantOf(index)}
-                onPress={() => press(button)}
+            {options.input ? (
+              <TextField
+                value={text}
+                onChangeText={setText}
+                placeholder={options.input.placeholder}
+                autoFocus
+                selectTextOnFocus
+                style={styles.input}
               />
-            ))}
-            {cancel ? (
-              <Button label={cancel.text} variant="text" onPress={() => press(cancel)} />
             ) : null}
-          </View>
-        </Animated.View>
+
+            <View style={styles.buttons}>
+              {actions.map((button, index) => (
+                <Button
+                  key={button.text}
+                  label={button.text}
+                  variant={variantOf(index)}
+                  onPress={() => press(button)}
+                />
+              ))}
+              {cancel ? (
+                <Button label={cancel.text} variant="text" onPress={() => press(cancel)} />
+              ) : null}
+            </View>
+          </Animated.View>
+        </KeyboardAvoidingView>
       </Animated.View>
     </Modal>
   );
@@ -134,6 +165,9 @@ const styles = StyleSheet.create({
   },
   title: type.menuTitle,
   message: type.body,
+  input: {
+    marginTop: space.sm,
+  },
   buttons: {
     marginTop: space.md,
     gap: space.xs,

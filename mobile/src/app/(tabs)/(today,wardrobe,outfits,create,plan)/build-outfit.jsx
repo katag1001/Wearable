@@ -12,6 +12,8 @@
 // something's changed (the arrangement included). Saving goes back to the
 // outfit screen, which switches to what the edit became, and tells Today
 // and the Outfits list; leaving with a change asks first.
+// ?start=<id>&startKind=clothing|footwear (an item page's Create outfit):
+// a new outfit with that item (or pair of shoes) already picked.
 // Logic: useCreateMatch (shared with the web's Build Outfits page).
 
 import { useEffect, useState } from "react";
@@ -65,10 +67,16 @@ const handBackEdit = (editingId, { edited, shoe }) => {
 };
 
 export default function BuildOutfitScreen() {
-  const { edit } = useLocalSearchParams();
+  const { edit, start, startKind } = useLocalSearchParams();
   // Editing: the outfit handed over (once - opened with none, it builds).
   const [editing] = useState(() => (edit === "1" ? takeOutfitToEdit() : null));
-  const builder = useCreateMatch({ editing });
+  // An item page's Create outfit: the item to start with.
+  const [startWith] = useState(() =>
+    typeof start === "string" && start
+      ? { id: start, kind: startKind === "footwear" ? "footwear" : "clothing" }
+      : null
+  );
+  const builder = useCreateMatch({ editing, startWith });
   // Set once a saved edit may leave without asking.
   const [editSaved, setEditSaved] = useState(false);
   // The header is transparent: start below it.

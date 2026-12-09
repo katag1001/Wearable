@@ -2,7 +2,8 @@
 // dresses and shorts only), colours, pattern (clothing only), tags
 // (pre-filled for a new item from its name and type) and, collapsed under
 // "Shape", the questions the proportion rules use (length, rise, off the
-// shoulder, sleeves - only the ones that apply to the type).
+// shoulder, sleeves - only the ones that apply to the type). `shapeOpen`
+// shows them with the rest, not behind "Show" (the item page's edit).
 //
 // Each field is also exported on its own, for the review after a photo
 // is analysed (AnalysedItemReview), which opens one at a time under its
@@ -82,16 +83,22 @@ export const SleevesField = ({ form, titled = true }) => (
   </>
 );
 
-// The shape questions, hidden until "Show" is pressed.
-const ShapeFields = ({ form }) => {
-  const [open, setOpen] = useState(false);
+// The shape questions, hidden until "Show" is pressed - unless
+// `alwaysOpen`.
+const ShapeFields = ({ form, alwaysOpen = false }) => {
+  const [shown, setShown] = useState(false);
+  const open = alwaysOpen || shown;
 
   return (
     <>
       <SectionTitle
         title="Shape"
         field
-        right={<TextAction label={open ? "Hide" : "Show"} onPress={() => setOpen(!open)} />}
+        right={
+          alwaysOpen ? null : (
+            <TextAction label={open ? "Hide" : "Show"} onPress={() => setShown(!shown)} />
+          )
+        }
       />
       {open ? (
         <>
@@ -202,13 +209,13 @@ export const TagsField = ({ form, titled = true }) => {
   );
 };
 
-export const ItemDetailsPage = ({ form }) => (
+export const ItemDetailsPage = ({ form, shapeOpen = false }) => (
   <>
     {form.asksFabric ? <FabricField form={form} /> : null}
     {form.asksTights ? <TightsField form={form} /> : null}
     <ColoursField form={form} />
     {form.asksPattern ? <PatternField form={form} /> : null}
     <TagsField form={form} />
-    {form.asksShape ? <ShapeFields form={form} /> : null}
+    {form.asksShape ? <ShapeFields form={form} alwaysOpen={shapeOpen} /> : null}
   </>
 );

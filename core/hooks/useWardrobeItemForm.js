@@ -219,6 +219,11 @@ export const useWardrobeItemForm = ({
           : config.savedMessages.added,
       });
       setSelectedImage(null);
+      // A new photo: the form now holds its key, so a later save (the
+      // phone's item page can save more than once) keeps it.
+      if (saved?.imageKey && saved.imageKey !== formData.imageKey) {
+        updateField("imageKey", saved.imageKey);
+      }
 
       onSaved?.(saved);
       return true;

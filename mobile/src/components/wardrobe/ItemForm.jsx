@@ -4,6 +4,8 @@
 // `showPhoto={false}` leaves the photo out (the edit screen shows it
 // full size behind the form's pull-up panel). `showActions={false}` leaves
 // out Cancel and Save (it saves itself on leaving - useSaveItemOnLeave).
+// `showName={false}` leaves out the name (the item page renames it from
+// its header), and `shapeOpen` shows the shape questions with the rest.
 
 import { StyleSheet, View } from "react-native";
 
@@ -19,15 +21,19 @@ export const ItemForm = ({
   footer = null,
   showPhoto = true,
   showActions = true,
+  showName = true,
+  shapeOpen = false,
 }) => (
   <>
-    <TextField
-      label="Name"
-      value={form.formData.name}
-      onChangeText={(text) => form.updateField("name", text)}
-      onEndEditing={form.fillDetailsFromName}
-      placeholder="e.g. Navy linen shirt"
-    />
+    {showName && (
+      <TextField
+        label="Name"
+        value={form.formData.name}
+        onChangeText={(text) => form.updateField("name", text)}
+        onEndEditing={form.fillDetailsFromName}
+        placeholder="e.g. Navy linen shirt"
+      />
+    )}
 
     {showPhoto && (
       <PhotoPicker
@@ -39,7 +45,7 @@ export const ItemForm = ({
 
     <TypeChooser form={form} />
 
-    <ItemDetailsPage form={form} />
+    <ItemDetailsPage form={form} shapeOpen={shapeOpen} />
 
     <Message text={form.validationMessage} />
     <Message text={form.error} />

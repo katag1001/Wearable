@@ -3,6 +3,7 @@
 // "Change"). `children` show under the row when it's open - e.g. the
 // field's picker. `swatches` (colour hexes) show as small circles with a
 // soft shadow before the value. Rows are separated by space, not lines.
+// Without `actionLabel` it's just the label and value (read-only).
 
 import { StyleSheet, Text, View } from "react-native";
 
@@ -29,12 +30,14 @@ export const FieldRow = ({
           <Text style={styles.value}>{value}</Text>
         </View>
       </View>
-      <TextAction
-        label={actionLabel}
-        onPress={onAction}
-        accessibilityLabel={`${actionLabel} ${label.toLowerCase()}`}
-        accessibilityState={{ expanded: open }}
-      />
+      {actionLabel ? (
+        <TextAction
+          label={actionLabel}
+          onPress={onAction}
+          accessibilityLabel={`${actionLabel} ${label.toLowerCase()}`}
+          accessibilityState={{ expanded: open }}
+        />
+      ) : null}
     </View>
     {open ? <View style={styles.content}>{children}</View> : null}
   </View>

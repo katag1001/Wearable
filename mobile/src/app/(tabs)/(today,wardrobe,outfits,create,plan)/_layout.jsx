@@ -39,6 +39,8 @@ export default function TabStack() {
       <Stack.Screen name="account/settings" />
       <Stack.Screen name="account/delete" />
       <Stack.Screen name="item/add" />
+      {/* An item's View outfits: the Outfits list draws its own back arrow. */}
+      <Stack.Screen name="item/outfits" />
       {/* Dragging pieces about (ArrangeCanvas) mustn't swipe the page back. */}
       <Stack.Screen name="build-outfit" options={withHeader({ gestureEnabled: false })} />
       {/* Dragging pieces about mustn't swipe the page back. */}

@@ -1,13 +1,14 @@
 // An existing item laid out like an outfit (outfit.jsx): its photo filling
-// the page, and its details (ItemForm, without the photo) on a pull-up
-// panel - it opens part way up, drags down to see the photo on its own, or
+// the page, and `children` (ItemPanel - its buttons and details) on a
+// pull-up panel - it opens part way up, drags down to see the photo on its own, or
 // up to see every field. The photo shrinks and moves up as the panel rises
 // to part way (usePhotoFollowsPanel). Tap the photo, or the camera in the
 // corner, to change it: the new photo is cut out on the phone first
 // (PhotoPicker's choosePhoto), with "Use original photo" in the other
-// corner to swap. `footer` goes under the form (e.g. Delete item).
+// corner to swap.
 // There's no Save or Cancel: the screen saves on leaving
-// (useSaveItemOnLeave), behind a "Saving…" cover.
+// (useSaveItemOnLeave), behind a "Saving…" cover. `scroll={false}` keeps
+// the panel's content still (the item's buttons, which fit).
 
 import { useRef, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
@@ -24,7 +25,6 @@ import {
   useHeaderSpace,
 } from "../soft";
 import { Button } from "../ui";
-import { ItemForm } from "./ItemForm";
 import { DEFAULT_PHOTO_ASPECT, ItemPhoto } from "./ItemPhoto";
 import { askForPhoto, shownPhotoSource, swapPhoto, swapPhotoLabel } from "./PhotoPicker";
 import { usePhotoFollowsPanel } from "./usePhotoFollowsPanel";
@@ -33,7 +33,7 @@ import { usePhotoFollowsPanel } from "./usePhotoFollowsPanel";
 // outfit screen). Fully open, it reaches the header.
 const PART_WAY = 0.42;
 
-export const ItemPullUpView = ({ form, footer }) => {
+export const ItemPullUpView = ({ form, scroll = true, children }) => {
   const headerSpace = useHeaderSpace();
   const [pageHeight, setPageHeight] = useState(0);
   const panelOffset = useRef(new Animated.Value(0)).current;
@@ -109,14 +109,10 @@ export const ItemPullUpView = ({ form, footer }) => {
           <PullUpScrollView
             style={styles.fill}
             contentContainerStyle={styles.details}
+            scrollEnabled={scroll}
             keyboardShouldPersistTaps="handled"
           >
-            <ItemForm
-              form={form}
-              footer={footer}
-              showPhoto={false}
-              showActions={false}
-            />
+            {children}
           </PullUpScrollView>
         </PullUpPanel>
       )}

@@ -5,6 +5,8 @@
 //
 // `itemFilter` shows only outfits with one item ("View new matches"
 // after adding clothes), waiting for them to be made if `waitForNew`.
+// `itemName` names the item on its filter chip (an item's View outfits -
+// item/outfits.jsx); without `onClearItemFilter` the chip can't be cleared.
 //
 // `onPick(match)`: the Plan tab's Search (plan-search.jsx) - a tap picks
 // the outfit instead of opening it, and there's no selecting or building.
@@ -44,6 +46,7 @@ export const OutfitsList = ({
   itemFilter,
   waitForNew,
   onClearItemFilter,
+  itemName,
   onPick,
   title = "Outfits",
   onBack,
@@ -183,8 +186,8 @@ export const OutfitsList = ({
         {itemFilter ? (
           <ChipRow>
             <Chip
-              label="Outfits with your new item"
-              icon="x"
+              label={itemName ? `Outfits with ${itemName}` : "Outfits with your new item"}
+              icon={onClearItemFilter ? "x" : undefined}
               selected
               onPress={onClearItemFilter}
             />

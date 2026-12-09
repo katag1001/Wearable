@@ -53,6 +53,10 @@ export const SHOES_CATEGORY = "footwear";
  * automatic rows. `background` (an id, or null) / `chooseBackground(id)`:
  * the picture behind it, saved with the arrangement.
  *
+ * `startWith` ({ id, kind: "clothing" | "footwear" }): a new outfit that
+ * starts with that item (or pair of shoes) picked - the phone's item page's
+ * Create outfit. Not an edit: nothing to compare against.
+ *
  * `result` ({ title, message, ok }) is the outcome to show after a
  * submit, until `clearResult`. An edit's has `edited` (editMatchItems'
  * answer) and `shoe` (the pair picked, or null) instead of a message.
@@ -62,7 +66,7 @@ export const SHOES_CATEGORY = "footwear";
 const clothesKeyOf = (items) =>
   items.map(({ item }) => String(item._id)).sort().join(",");
 
-export const useCreateMatch = ({ planDate = null, editing = null } = {}) => {
+export const useCreateMatch = ({ planDate = null, editing = null, startWith = null } = {}) => {
   const [clothesByCategory, setClothesByCategory] = useState(emptyByCategory);
   const [footwear, setFootwear] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -116,6 +120,29 @@ export const useCreateMatch = ({ planDate = null, editing = null } = {}) => {
     });
   };
 
+  // The item a new outfit starts with, picked from the loaded items.
+  const pickStartItem = (clothesGroups, shoes) => {
+    const id = String(startWith.id);
+
+    if (startWith.kind === "footwear") {
+      const shoe = shoes.find((entry) => String(entry._id) === id);
+
+      if (shoe) setSelectedShoes([shoe]);
+      return;
+    }
+
+    const type = ITEM_CATEGORIES.find((entry) =>
+      clothesGroups[entry].some((item) => String(item._id) === id)
+    );
+
+    if (type) {
+      setSelected((prev) => ({
+        ...prev,
+        [type]: clothesGroups[type].filter((item) => String(item._id) === id),
+      }));
+    }
+  };
+
   useEffect(() => {
     const fetchItems = async () => {
       try {
@@ -134,6 +161,7 @@ export const useCreateMatch = ({ planDate = null, editing = null } = {}) => {
         setFootwear(shoes?.items || []);
 
         if (editing) pickEditedOutfit(clothesGroups, shoes?.items || []);
+        else if (startWith?.id) pickStartItem(clothesGroups, shoes?.items || []);
       } catch (err) {
         console.error("Error fetching clothing data:", err);
       } finally {
@@ -142,7 +170,8 @@ export const useCreateMatch = ({ planDate = null, editing = null } = {}) => {
     };
 
     fetchItems();
-    // Once, on opening - with the outfit being edited, if any.
+    // Once, on opening - with the outfit being edited (or the item to
+    // start with), if any.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -4,7 +4,8 @@
 // native header. The native header drops its back arrow a moment before
 // the page leaves, so its title jumped left on every back press; this one
 // stays put. A page's `headerRight` option (Build outfit's Save) still
-// shows on the right. Transparent, so the page's background runs up
+// shows on the right, and its `onTitlePress` makes the title tappable
+// (an item's name, to rename it). Transparent, so the page's background runs up
 // behind it.
 // Pass as a screen's `header` option
 // (app/(tabs)/(today,wardrobe,outfits,create,plan)/_layout.jsx).
@@ -25,7 +26,13 @@ export const StackHeader = ({ options }) => {
   return (
     <View style={[styles.bar, { paddingTop: insets.top, height: BAR_HEIGHT + insets.top }]}>
       <View style={styles.title}>
-        <PageHeader title={options.title ?? ""} onBack={() => router.back()} small />
+        <PageHeader
+          title={options.title ?? ""}
+          onBack={() => router.back()}
+          onTitlePress={options.onTitlePress}
+          titleLabel={options.titleLabel}
+          small
+        />
       </View>
       {options.headerRight ? options.headerRight({}) : null}
     </View>
