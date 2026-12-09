@@ -242,8 +242,14 @@ Code is not loaded. Instrument Serif Italic is loaded but not used.
   right in rose-clay. Both confirm first. No email shown.
 - **Add (the + tab)**: no page - a pop-up menu (soft/AddMenu): the
   tour's speech bubble floating just above the + button, its arrow pointing
-  at it, with two plain menu rows (name only - no dot, subtitle or arrow):
-  Add item and Build outfit. A tap outside closes it.
+  at it, with three plain menu rows (name only - no dot, subtitle or arrow):
+  Add item, Add multiple and Build outfit. A tap outside closes it.
+- **Add multiple** (item/add-multiple.jsx): a panel page like Add item.
+  Up to 30 library photos; a loading bubble with "This might take a
+  while" while they're analysed; then one house-box row per photo
+  (wardrobe/MultiAddRow): the photo, name, type (small caps), colours as
+  swatch dots then names (ui/Swatch, as the item page), a compact Edit /
+  Fill in manually pill and a muted × to remove it. Save all under the list.
 - **Full-screen pages** (an outfit, an existing item, Build outfit) keep a
   transparent stack header: the plain back arrow and a `menuTitle` title,
   with the photos over the atmosphere and the details on a pull-up panel.

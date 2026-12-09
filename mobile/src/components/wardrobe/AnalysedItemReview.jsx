@@ -10,7 +10,9 @@
 // `image` ({ imageKey }) is the photo the item is saved
 // with; "Use original photo" (`photoChoice`, PhotoChoice) can swap it, and
 // the form follows. "Choose another photo" asks first if the user has
-// changed anything, since the new photo's analysis replaces it.
+// changed anything, since the new photo's analysis replaces it. Without
+// `onChooseAnotherPhoto` (an item from "Add multiple") there's no such
+// button.
 
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -163,12 +165,14 @@ export const AnalysedItemReview = ({
           loading={form.saving}
           disabled={photoChoice?.swapping}
         />
-        <Button
-          label="Choose another photo"
-          variant="text"
-          onPress={chooseAnotherPhoto}
-          disabled={form.saving}
-        />
+        {onChooseAnotherPhoto ? (
+          <Button
+            label="Choose another photo"
+            variant="text"
+            onPress={chooseAnotherPhoto}
+            disabled={form.saving}
+          />
+        ) : null}
       </View>
     </>
   );

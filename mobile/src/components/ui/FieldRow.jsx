@@ -7,7 +7,8 @@
 
 import { StyleSheet, Text, View } from "react-native";
 
-import { radii, shadows, space, type } from "../../theme/soft";
+import { space, type } from "../../theme/soft";
+import { Swatch } from "./Swatch";
 import { TextAction } from "./TextAction";
 
 export const FieldRow = ({
@@ -25,7 +26,7 @@ export const FieldRow = ({
         <Text style={styles.label}>{label}</Text>
         <View style={styles.valueRow}>
           {swatches.map((swatch, index) => (
-            <View key={`${swatch}-${index}`} style={[styles.swatch, { backgroundColor: swatch }]} />
+            <Swatch key={`${swatch}-${index}`} colour={swatch} />
           ))}
           <Text style={styles.value}>{value}</Text>
         </View>
@@ -61,12 +62,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.xs,
-  },
-  swatch: {
-    width: 16,
-    height: 16,
-    borderRadius: radii.pill,
-    boxShadow: shadows.soft,
   },
   value: {
     ...type.menuLabel,

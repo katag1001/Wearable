@@ -22,6 +22,7 @@ export { SectionTitle } from "./SectionTitle";
 export { SegmentedControl } from "./SegmentedControl";
 export { SelectedTick } from "./SelectedTick";
 export { Sheet } from "./Sheet";
+export { Swatch } from "./Swatch";
 export { TextAction } from "./TextAction";
 export { TextField } from "./TextField";
 export { TickBox } from "./TickBox";

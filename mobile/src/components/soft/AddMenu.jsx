@@ -1,9 +1,9 @@
 // The + tab's pop-up menu: tapping "Add" in the tab bar opens no page -
 // this speech bubble floats just above the + button instead, its little
-// arrow pointing down at it, with the two choices (plain menu rows - just
+// arrow pointing down at it, with the three choices (plain menu rows - just
 // a name, no dot, subtitle or arrow):
-// add an item (item/add.jsx, from a photo) or build an outfit
-// (build-outfit.jsx). Either one opens on top of the tab you were on, so
+// add an item (item/add.jsx, from a photo), add several at once
+// (item/add-multiple.jsx) or build an outfit (build-outfit.jsx). Either one opens on top of the tab you were on, so
 // Back returns there. A tap anywhere else, or Android's back button,
 // closes it. Drawn over the whole of the tabs (tab bar included) by
 // app/(tabs)/_layout.jsx, which opens it from the + tab's press.
@@ -34,6 +34,7 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 const CHOICES = [
   { label: "Add item", path: "/item/add" },
+  { label: "Add multiple", path: "/item/add-multiple" },
   { label: "Build outfit", path: "/build-outfit" },
 ];
 

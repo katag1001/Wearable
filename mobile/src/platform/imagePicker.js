@@ -78,3 +78,40 @@ export const pickImage = async (source, { aspect } = {}) => {
     type: "image/jpeg",
   };
 };
+
+// Several photos from the library at once ("Add multiple"): at most
+// `limit`, in the order chosen, with no crop step (the picker can't crop
+// when choosing more than one). Returns [{ uri, name, type }] - empty if
+// cancelled - and `tooMany` when the phone let more be chosen than
+// `limit` (older Android ignores it): only the first `limit` are kept.
+export const pickImages = async ({ limit }) => {
+  const { requestPermission, deniedMessage } = SOURCES.library;
+
+  const permission = await requestPermission();
+
+  if (!permission.granted) {
+    throw new PermissionDeniedError(deniedMessage);
+  }
+
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["images"],
+    allowsMultipleSelection: true,
+    selectionLimit: limit,
+    orderedSelection: true,
+    quality: 1,
+  });
+
+  if (result.canceled) {
+    return { photos: [], tooMany: false };
+  }
+
+  const assets = result.assets.slice(0, limit);
+  const photos = [];
+
+  // One at a time, so 30 big photos aren't all in memory at once.
+  for (const asset of assets) {
+    photos.push({ uri: await shrink(asset), name: "photo.jpg", type: "image/jpeg" });
+  }
+
+  return { photos, tooMany: result.assets.length > limit };
+};

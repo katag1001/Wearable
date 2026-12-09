@@ -197,6 +197,7 @@ mobile/
 │       ├── profile.jsx           Profile (from Today's person button)
 │       ├── build-outfit.jsx, outfit.jsx
 │       ├── item/add.jsx, item/edit.jsx   add/edit clothing or footwear
+│       ├── item/add-multiple.jsx   up to 30 photos at once (useMultiPhotoAnalysis)
 │       └── account/weekly.jsx, style.jsx, stats.jsx   (opened from Profile)
 │   A page opens inside the tab it's opened from. To switch tab, name it:
 │   "View new matches" goes to /(tabs)/(outfits)/outfits.

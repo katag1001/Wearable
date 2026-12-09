@@ -30,7 +30,7 @@ const withHeader = (options = {}) => ({
 export default function TabStack() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      {/* No stack header: Profile, its preference pages and Add item draw
+      {/* No stack header: Profile, its preference pages, Add item and Add multiple draw
           their own back arrow and title in a top panel, like Today
           (ui/Screen's pageTitle). */}
       <Stack.Screen name="profile" />
@@ -39,6 +39,7 @@ export default function TabStack() {
       <Stack.Screen name="account/settings" />
       <Stack.Screen name="account/delete" />
       <Stack.Screen name="item/add" />
+      <Stack.Screen name="item/add-multiple" />
       {/* An item's View outfits: the Outfits list draws its own back arrow. */}
       <Stack.Screen name="item/outfits" />
       {/* Dragging pieces about (ArrangeCanvas) mustn't swipe the page back. */}

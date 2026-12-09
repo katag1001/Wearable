@@ -14,7 +14,8 @@ export const NOT_SET = "N/A";
 const orNotSet = (value) => value || NOT_SET;
 const listOf = (values = []) => (values.length ? values.join(", ") : NOT_SET);
 const yesNo = (value) => (value ? "Yes" : "No");
-const swatchOf = (name) => colorOptions.find((color) => color.name === name)?.value;
+// A colour name's hex (also wardrobe/MultiAddRow).
+export const swatchOf = (name) => colorOptions.find((color) => color.name === name)?.value;
 
 export const itemSummaryRows = (form) => {
   const { formData } = form;

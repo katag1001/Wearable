@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 
-import { analyseItemPhoto } from "../api/analysis.js";
-import { getErrorMessage } from "../api/errors.js";
 import { discardPhotos, processPhoto, uploadPhoto } from "../api/images.js";
 import { reportCutout } from "../images/cutoutNotice.js";
 import { WARDROBE_KINDS } from "../wardrobe/itemKinds.js";
+import { processItemPhoto } from "../wardrobe/processItemPhoto.js";
 
 /*
- * Adding an item from its photo alone (the phone app).
+ * Adding an item from its photo alone (the phone app). The work on the
+ * photo is core/wardrobe/processItemPhoto.js (shared with adding several
+ * at once, useMultiPhotoAnalysis); this hook holds the steps around it.
  * The phone cuts the garment out first (`cutOut`:
  * mobile/src/platform/garmentCutout.js), uploads the cut-out (or, if it
  * couldn't, the photo as taken - then Cloudflare removes the background on
@@ -49,17 +50,6 @@ export const NOTICES = {
   multiple:
     "We spotted more than one item in this photo. Please choose a photo of just one item.",
   none: "We couldn't see any clothing or footwear in this photo. Please try another one.",
-};
-
-const failureMessage = (err, useAi) => {
-  const code = err.response?.data?.code;
-
-  if (code === "daily_limit") return getErrorMessage(err, "");
-  if (code === "ai_opted_out") return "AI analysis is turned off in Settings. You can fill in the details yourself.";
-
-  return useAi
-    ? "We couldn't analyse this photo. You can fill in the details yourself."
-    : "We couldn't process this photo. You can fill in the details yourself.";
 };
 
 const NO_IMAGES = { original: null, cutout: null };
@@ -135,86 +125,46 @@ export const usePhotoAnalysis = ({ useAi = true, cutOut = null } = {}) => {
     reset();
 
     const run = runRef.current;
-    const isCurrent = () => run === runRef.current;
 
     setPhoto(picked);
     setStep("analysing");
 
-    let uploaded = false;
+    const outcome = await processItemPhoto(picked, { useAi, cutOut });
 
-    try {
-      // The phone's cut-out, if it can.
-      let phoneCutout = null;
-      let failure = null;
-
-      if (cutOut) {
-        const attempt = await cutOut(picked);
-
-        if (!isCurrent()) return;
-
-        phoneCutout = attempt.image;
-        failure = attempt.image ? null : attempt.failure || { reason: "unknown" };
-      }
-
-      const uploadKey = await uploadPhoto(phoneCutout || picked);
-      uploaded = true;
-
-      if (!isCurrent()) return;
-
-      // What the server does about the background: keep the phone's
-      // cut-out, or Cloudflare removes it (with why the phone couldn't).
-      const options = phoneCutout ? { background: "phone" } : { ...(failure && { cutoutFailure: failure }) };
-
-      if (!useAi) {
-        const made = await processPhoto(uploadKey, options);
-
-        if (!isCurrent()) {
-          discardPhotos([made?.imageKey]);
-          return;
-        }
-
-        takeImage(made);
-        setStep("manual");
-        return;
-      }
-
-      const analysis = await analyseItemPhoto(uploadKey, options);
-
-      if (!isCurrent()) {
-        discardPhotos([analysis.image?.imageKey]);
-        return;
-      }
-
-      takeImage(analysis.image);
-
-      if (analysis.status !== "ok") {
-        reset(analysis.status === "none" ? "none" : "multiple");
-        return;
-      }
-
-      setResult({ kind: analysis.kind, fields: analysis.fields });
-      setStep("ready");
-    } catch (err) {
-      if (!isCurrent()) return;
-
-      console.error("Photo analysis error:", err, err.response?.data);
-
-      // The photo may have been made before the analysis failed.
-      takeImage(err.response?.data?.image);
-
-      // No photo made: nothing to fill in by hand yet.
-      if (!unsavedImagesRef.current.length) {
-        setPhoto(null);
-        setStep("pick");
-        setError(
-          getErrorMessage(err, uploaded ? "Couldn't process the photo. Please try again." : "Couldn't upload the photo. Please try again.")
-        );
-        return;
-      }
-
-      setError(failureMessage(err, useAi));
-      setStep("failed");
+    // The user moved on meanwhile.
+    if (run !== runRef.current) {
+      discardPhotos([outcome.image?.imageKey]);
+      return;
     }
+
+    takeImage(outcome.image);
+
+    if (outcome.status === "ok") {
+      setResult({ kind: outcome.kind, fields: outcome.fields });
+      setStep("ready");
+      return;
+    }
+
+    if (outcome.status === "manual") {
+      setStep("manual");
+      return;
+    }
+
+    if (outcome.status === "none" || outcome.status === "multiple") {
+      reset(outcome.status);
+      return;
+    }
+
+    // Failed. No photo made: nothing to fill in by hand yet.
+    setError(outcome.error);
+
+    if (!outcome.image) {
+      setPhoto(null);
+      setStep("pick");
+      return;
+    }
+
+    setStep("failed");
   };
 
   // "Use original photo": the photo as taken instead of the cut-out - made
