@@ -32,13 +32,19 @@ const CHANNEL_ID = "daily-outfit";
 const ID_PREFIX = "daily-outfit-";
 
 // Android 13+ only shows the permission question once a channel exists.
+// A failure here is logged but never stops the permission question or the
+// scheduling after it - without a channel Android falls back to its default.
 const ensureChannel = async () => {
   if (Platform.OS !== "android") return;
 
-  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-    name: "Daily outfit",
-    importance: Notifications.AndroidImportance.HIGH,
-  });
+  try {
+    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+      name: "Daily outfit",
+      importance: Notifications.AndroidImportance.HIGH,
+    });
+  } catch (err) {
+    console.error("Creating the notification channel failed:", err);
+  }
 };
 
 // The messages in a random order, so the days in a row never repeat one.
