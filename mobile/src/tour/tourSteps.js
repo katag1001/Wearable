@@ -32,12 +32,11 @@ export const TOUR_STEPS = [
   {
     target: "tab-wardrobe",
     title: "Your wardrobe",
-    text: "Sort, add and favourite all your lovely clothes here.",
-  },
-  {
-    target: "tab-outfits",
-    title: "Your outfits",
-    text: "Take a look through here to find the perfect styles for you. Build your own outfits or favourite what you love.",
+    // WARDROBE-MERGE #13: was "Sort, add and favourite all your lovely
+    // clothes here.", then a "tab-outfits" step ("Your outfits": "Take a
+    // look through here to find the perfect styles for you. Build your own
+    // outfits or favourite what you love.") - that tab is gone.
+    text: "All your lovely clothes and outfits live here - switch between them at the top. Add pieces, build your own outfits and favourite what you love.",
   },
   {
     target: "tab-plan",

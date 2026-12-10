@@ -5,7 +5,7 @@
 
 import { StyleSheet, Text, View } from "react-native";
 
-import { radii, space, type } from "../../theme/soft";
+import { gridCard, space, type } from "../../theme/soft";
 import { Bubble, PressableScale } from "../soft";
 import { OutfitImages } from "../today/OutfitImages";
 import { cardBox } from "../ui/cardBox";
@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
   card: {
     ...cardBox,
     paddingTop: space.md,
-    borderRadius: radii.card,
+    borderRadius: gridCard.radius, // WARDROBE-MERGE #2: was radii.card (28)
     gap: space.xxs,
   },
   cover: {

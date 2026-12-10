@@ -8,9 +8,11 @@ import { outfitCardHeight } from "./OutfitCard";
 
 export const COLUMN_COUNT = 2;
 
-export const splitIntoColumns = (matches, columnWidth, gap) => {
+// WARDROBE-MERGE #9: `startHeights` (new) - space already taken at the top
+// of each column (the + card in the left one). Was always 0.
+export const splitIntoColumns = (matches, columnWidth, gap, startHeights = []) => {
   const columns = Array.from({ length: COLUMN_COUNT }, () => []);
-  const heights = Array(COLUMN_COUNT).fill(0);
+  const heights = Array.from({ length: COLUMN_COUNT }, (_, i) => startHeights[i] ?? 0);
 
   matches.forEach((match) => {
     const shortest = heights.indexOf(Math.min(...heights));

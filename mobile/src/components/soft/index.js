@@ -14,6 +14,7 @@ export { useHeaderSpace } from "./useHeaderSpace";
 export { LoopingRow } from "./LoopingRow";
 export { NoteRow } from "./NoteRow";
 export { PageHeader } from "./PageHeader";
+export { PageTabs, SmallTabs } from "./PageTabs"; // WARDROBE-MERGE #4
 export { BottomPanel, panelPage, TopPanel } from "./Panels";
 export { PressableScale } from "./PressableScale";
 export {

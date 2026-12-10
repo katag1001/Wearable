@@ -13,12 +13,14 @@ export const ItemSaved = ({ message, itemId, hasMatches, onAddAnother }) => (
         label="View new matches"
         variant="secondary"
         onPress={() =>
-          // Over to the Outfits tab, waiting for the outfits being made
-          // with this item. The group names the tab: plain /outfits would
-          // open them inside this tab's stack.
+          // Over to the Wardrobe tab's Outfits, waiting for the outfits
+          // being made with this item. The group names the tab: plain
+          // /wardrobe would open it inside this tab's stack.
+          // WARDROBE-MERGE #13: was pathname "/(tabs)/(outfits)/outfits"
+          // with params { item, processing }.
           router.navigate({
-            pathname: "/(tabs)/(outfits)/outfits",
-            params: { item: itemId, processing: "1" },
+            pathname: "/(tabs)/(wardrobe)/wardrobe",
+            params: { view: "outfits", item: itemId, processing: "1" },
           })
         }
       />

@@ -73,13 +73,14 @@ export default function TabsLayout() {
                 tabBarButton: tourButton("tab-wardrobe"),
               }}
             />
+            {/* WARDROBE-MERGE #13: Outfits is now inside the Wardrobe tab, so
+                its own tab is hidden (href: null). Was:
+                options={{ title: "Outfits",
+                  tabBarIcon: tabIcon("tshirt-crew-outline", "mci"),
+                  tabBarButton: tourButton("tab-outfits") }} */}
             <Tabs.Screen
               name="(outfits)"
-              options={{
-                title: "Outfits",
-                tabBarIcon: tabIcon("tshirt-crew-outline", "mci"),
-                tabBarButton: tourButton("tab-outfits"),
-              }}
+              options={{ title: "Outfits", href: null }}
             />
             <Tabs.Screen
               name="(plan)"

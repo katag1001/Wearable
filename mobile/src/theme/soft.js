@@ -373,6 +373,13 @@ export const type = {
     color: ink.main,
   },
   todaySubline: SMALL_CAPS,
+  // WARDROBE-MERGE #4 (new): the Clothes | Outfits tabs (soft/PageTabs) -
+  // Today's headline size; their colour comes from pageTabs.
+  pageTab: {
+    fontFamily: fonts.light,
+    fontSize: textSizes.h6,
+    lineHeight: 24,
+  },
   // Chip and segment labels: Today's season line, a size smaller.
   chipLabel: {
     ...SMALL_CAPS,
@@ -516,6 +523,40 @@ export const outfitStack = {
   peek: 7,
   shadow: shadows.outfitCard,
   behindShadow: shadows.stackCard,
+};
+
+// WARDROBE-MERGE #2 (new): the cards in every grid (clothes, outfits,
+// collections, the + card) - Today's outfit card: white, a hairline edge,
+// squarer corners. ui/cardBox used surface.veil, radii.card (28) and
+// shadows.raised.
+export const gridCard = {
+  fill: surface.white,
+  edge: lines.hairline,
+  radius: radii.topPanel,
+  shadow: shadows.outfitCard,
+};
+
+// WARDROBE-MERGE #3 (new): chips (ui/Chip) - small rectangles with a
+// hairline edge; selected, filled ink. They were white pills (radii.pill)
+// turning lilac (colors.selected) when selected.
+export const chipLook = {
+  radius: radii.button,
+  fill: surface.white,
+  edge: lines.hairline,
+  selectedFill: ink.main,
+  selectedLabel: surface.white,
+};
+
+// WARDROBE-MERGE #4 (new): the Clothes | Outfits tabs across the top of
+// the Wardrobe page (soft/PageTabs) and the small All outfits |
+// Collections switch under them.
+export const pageTabs = {
+  active: ink.main,
+  inactive: ink.muted,
+  underline: ink.main,
+  underlineWidth: 2,
+  smallUnderlineWidth: 1,
+  edge: lines.hairline,
 };
 
 // The edge of the panels (Today's tabs, pull-up panels, sheets, dialogs)

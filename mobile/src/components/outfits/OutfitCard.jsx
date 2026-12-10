@@ -13,7 +13,8 @@ import { StyleSheet } from "react-native";
 
 import { useMatchCard } from "@core/hooks/useMatchCard.js";
 
-import { radii } from "../../theme/soft";
+// WARDROBE-MERGE #2: the halo used radii.card (28).
+import { gridCard } from "../../theme/soft";
 import { PressableScale, SelectionHalo } from "../soft";
 import { OutfitImages, outfitImagesHeight } from "../today/OutfitImages";
 import { SelectedTick } from "../ui";
@@ -73,7 +74,7 @@ export const OutfitCard = ({
         style={cardHeart}
       />
 
-      {selected ? <SelectionHalo radius={radii.card} /> : null}
+      {selected ? <SelectionHalo radius={gridCard.radius} /> : null}
 
       {selectMode && <SelectedTick checked={selected} />}
     </PressableScale>

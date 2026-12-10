@@ -1,184 +1,81 @@
-// Wardrobe tab: clothes and footwear, with type / subtype chips, search
-// and the filter sheet. The list logic is useWardrobePage (shared with the
-// web); pages load as you scroll (useAccumulatedPages) instead of the
-// web's page numbers. Pull down to refresh.
+// WARDROBE-MERGE #12: the Wardrobe tab is now Clothes and Outfits on one
+// page, switched by the two equal tabs at the top of its milk panel
+// (soft/PageTabs). The old Wardrobe tab is backed up in
+// context/wardrobe-merge-backup/wardrobe.jsx; the Outfits tab is hidden
+// (app/(tabs)/_layout.jsx) but its page (outfits.jsx) still exists.
+//
+// - Clothes: components/wardrobe/ClothesList (the old Wardrobe tab).
+// - Outfits: components/outfits/OutfitsList, with All outfits |
+//   Collections as before.
+// Each view stays loaded once opened, so switching back keeps its place.
+//
+// ?view=outfits&item=<id>&processing=1 opens Outfits showing only the
+// outfits with that item ("View new matches" after adding clothes -
+// wardrobe/ItemSaved), as the Outfits tab's ?item= did.
 
-import { useCallback, useState } from "react";
-import { router, useFocusEffect } from "expo-router";
-import { FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-
-import { useAccumulatedPages } from "@core/hooks/useAccumulatedPages.js";
-import { useWardrobePage } from "@core/hooks/useWardrobePage.js";
+import { useEffect, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { StyleSheet, View } from "react-native";
 
 import { colors } from "../../../theme/tokens";
-import { loaderSizes, space } from "../../../theme/soft";
-import { FilterSheet } from "../../../components/filters/FilterSheet";
-import {
-  Button,
-  EmptyState,
-  Message,
-  SearchRow,
-} from "../../../components/ui";
-import { CARD_GAP, twoColumnWidth } from "../../../components/ui/cardBox";
-import {
-  handOverItem,
-  takeWardrobeChanged,
-} from "../../../components/wardrobe/itemHandoff";
-import {
-  Atmosphere,
-  BubbleLoader,
-  PageHeader,
-  SoftRefreshControl,
-} from "../../../components/soft";
-import { OutfitRebuildNote } from "../../../components/outfits/OutfitRebuildNote";
-import { ItemTile } from "../../../components/wardrobe/ItemTile";
-import { TypeFilter } from "../../../components/wardrobe/TypeFilter";
+import { OutfitsList } from "../../../components/outfits/OutfitsList";
+import { Atmosphere, PageTabs } from "../../../components/soft";
+import { ClothesList } from "../../../components/wardrobe/ClothesList";
 
-const openItemForm = (kind, item = null) => {
-  handOverItem(item);
-  router.push({
-    pathname: "/item/edit",
-    params: item ? { kind, edit: "1" } : { kind },
-  });
-};
+const VIEWS = [
+  { key: "clothes", label: "Clothes" },
+  { key: "outfits", label: "Outfits" },
+];
 
-// A new item starts from its photo (item/add.jsx), which can still switch
-// to adding by hand.
-const addItem = () => router.push("/item/add");
+// The view last open, for coming back to the tab this session.
+let lastView = "clothes";
 
 export default function WardrobeScreen() {
-  const wardrobe = useWardrobePage();
-  // Two columns, sized like the outfit cards.
-  const columnWidth = twoColumnWidth(useWindowDimensions().width, space.gutter);
-  const [showFilters, setShowFilters] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
+  const { view: viewParam, item, processing } = useLocalSearchParams();
+  const itemFilter = typeof item === "string" && item ? item : null;
 
-  const list = useAccumulatedPages({
-    data: wardrobe.data,
-    dataQuery: wardrobe.dataQuery,
-    filterQuery: wardrobe.filterQuery,
-    listKey: "items",
-    page: wardrobe.page,
-    setPage: wardrobe.setPage,
-    loading: wardrobe.loading,
-  });
-
-  // Coming back from a save / delete on the edit screen.
-  useFocusEffect(
-    useCallback(() => {
-      if (takeWardrobeChanged()) {
-        list.restart();
-        wardrobe.refresh();
-      }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
+  const [view, setViewState] = useState(
+    viewParam === "outfits" || itemFilter ? "outfits" : lastView
   );
+  // Outfits loads the first time it's opened, then stays.
+  const [outfitsOpened, setOutfitsOpened] = useState(view === "outfits");
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    list.restart();
-    wardrobe.refresh();
-    setTimeout(() => setRefreshing(false), 600);
+  const setView = (next) => {
+    lastView = next;
+    setViewState(next);
+    if (next === "outfits") setOutfitsOpened(true);
   };
 
-  const emptyText = wardrobe.isFootwear
-    ? "No footwear found"
-    : "No clothes found";
+  // Sent here to see a new item's outfits.
+  useEffect(() => {
+    if (viewParam === "outfits" || itemFilter) setView("outfits");
+  }, [viewParam, itemFilter]);
+
+  const tabs = <PageTabs options={VIEWS} value={view} onChange={setView} />;
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
+    <View style={styles.screen}>
       <Atmosphere />
 
-      <View style={styles.header}>
-        <PageHeader
-          title="Wardrobe"
-          count={wardrobe.count}
-          icon="plus"
-          iconLabel="Add item"
-          onIconPress={addItem}
-        />
-
-        <TypeFilter wardrobe={wardrobe} />
-
-        <SearchRow
-          placeholder="Search wardrobe…"
-          value={wardrobe.searchTerm}
-          onChangeText={wardrobe.setSearchTerm}
-          onFilters={() => setShowFilters(true)}
-        />
-
-        <Message text={wardrobe.error} />
-        <OutfitRebuildNote />
+      <View style={[styles.view, view !== "clothes" && styles.hidden]}>
+        <ClothesList topTabs={tabs} />
       </View>
 
-      <FlatList
-        data={list.items}
-        keyExtractor={(item) => item._id}
-        numColumns={2}
-        columnWrapperStyle={styles.column}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => (
-          <ItemTile
-            item={item}
-            width={columnWidth}
-            onPress={() => openItemForm(wardrobe.kindOnShow, item)}
-            {...(!wardrobe.isFootwear && {
-              onFavouriteToggled: wardrobe.onItemFavouriteToggled,
-              onFavouriteError: wardrobe.setError,
-            })}
+      {outfitsOpened ? (
+        <View style={[styles.view, view !== "outfits" && styles.hidden]}>
+          <OutfitsList
+            key={itemFilter ?? "all"}
+            topTabs={tabs}
+            itemFilter={itemFilter}
+            waitForNew={processing === "1"}
+            showCollections={!itemFilter}
+            onClearItemFilter={() =>
+              router.setParams({ view: "outfits", item: undefined, processing: undefined })
+            }
           />
-        )}
-        onEndReached={list.loadMore}
-        onEndReachedThreshold={0.5}
-        refreshControl={
-          <SoftRefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
-        }
-        ListEmptyComponent={
-          list.isFirstLoad ? (
-            <BubbleLoader size={loaderSizes.medium} fill={false} style={styles.spinner} />
-          ) : wardrobe.data?.total === 0 ? (
-            // Nothing in this collection at all, not just nothing matching.
-            <EmptyState
-              bubble={false}
-              title={
-                wardrobe.isFootwear ? "No footwear yet" : "Your wardrobe is empty"
-              }
-              text="Add your first item - outfits are made from your clothes automatically."
-            >
-              <Button label="Add item" variant="secondary" onPress={addItem} />
-            </EmptyState>
-          ) : (
-            <EmptyState
-              bubble={false}
-              title={emptyText}
-              text="Try a different search or fewer filters."
-            />
-          )
-        }
-        ListFooterComponent={
-          // Not during the first load: the empty state already shows one.
-          list.hasMore && !list.isFirstLoad ? (
-            <BubbleLoader size={loaderSizes.medium} fill={false} style={styles.spinner} />
-          ) : null
-        }
-        keyboardShouldPersistTaps="handled"
-      />
-
-      <FilterSheet
-        visible={showFilters}
-        onClose={() => setShowFilters(false)}
-        filters={wardrobe.filters}
-        setFilters={wardrobe.setFilters}
-        availableColors={wardrobe.filterOptions?.colors}
-        availablePatterns={wardrobe.filterOptions?.patterns}
-        availableTags={wardrobe.filterOptions?.tags}
-        // Like the web: pattern for clothes only (footwear has none),
-        // subtypes from the type chips and no temperature (only outfits
-        // have one).
-        showPatterns={!wardrobe.isFootwear}
-      />
-    </SafeAreaView>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -187,24 +84,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.pageBackground,
   },
-  // The same gutter and top spacing as Today (SoftScreen).
-  header: {
-    paddingHorizontal: space.gutter,
-    paddingTop: space.pageTop,
-    paddingBottom: space.sm,
-    gap: space.sm,
+  view: {
+    flex: 1,
   },
-  // The same gutter and gaps as the outfit cards.
-  list: {
-    paddingHorizontal: space.gutter,
-    paddingBottom: space.lg,
-    flexGrow: 1,
-  },
-  column: {
-    gap: CARD_GAP,
-    marginBottom: CARD_GAP,
-  },
-  spinner: {
-    marginVertical: space.lg,
+  // The view not on show: kept, so it keeps its place and its list.
+  hidden: {
+    display: "none",
   },
 });

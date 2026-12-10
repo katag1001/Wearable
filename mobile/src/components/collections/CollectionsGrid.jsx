@@ -2,6 +2,9 @@
 // (CollectionTile) in two columns, alphabetical; tapping one opens it
 // (collection.jsx). Pull down to fetch them again. Fills the space it's
 // given. (context/collections.md)
+//
+// WARDROBE-MERGE #8: `onAdd` puts a + card (ui/AddCard, New collection)
+// first in the grid - it replaces the header's +.
 
 import { router } from "expo-router";
 import { useState } from "react";
@@ -11,11 +14,14 @@ import { useCollections } from "@core/hooks/useCollections.js";
 
 import { loaderSizes, space } from "../../theme/soft";
 import { BubbleLoader, SoftRefreshControl } from "../soft";
-import { EmptyState, Message } from "../ui";
+import { AddCard, EmptyState, Message } from "../ui";
 import { CARD_GAP, twoColumnWidth } from "../ui/cardBox";
 import { CollectionTile } from "./CollectionTile";
 
-export const CollectionsGrid = () => {
+// WARDROBE-MERGE #8: the + card's place in the list.
+const ADD_CARD = { _id: "__add" };
+
+export const CollectionsGrid = ({ onAdd = null }) => {
   const collections = useCollections();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -33,14 +39,21 @@ export const CollectionsGrid = () => {
 
   return (
     <FlatList
-      data={collections.collections}
+      // WARDROBE-MERGE #8: was data={collections.collections}.
+      data={
+        onAdd && collections.loaded ? [ADD_CARD, ...collections.collections] : collections.collections
+      }
       keyExtractor={(collection) => collection._id}
       numColumns={2}
       columnWrapperStyle={styles.row}
-      contentContainerStyle={styles.list}
-      renderItem={({ item }) => (
-        <CollectionTile collection={item} width={columnWidth} onPress={() => open(item)} />
-      )}
+      contentContainerStyle={[styles.list, onAdd && styles.underPanel]}
+      renderItem={({ item }) =>
+        item === ADD_CARD ? (
+          <AddCard label="New collection" width={columnWidth} onPress={onAdd} />
+        ) : (
+          <CollectionTile collection={item} width={columnWidth} onPress={() => open(item)} />
+        )
+      }
       refreshControl={<SoftRefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         collections.failed ? <Message text="Couldn't load your collections." /> : null
@@ -60,6 +73,16 @@ export const CollectionsGrid = () => {
           </View>
         )
       }
+      // WARDROBE-MERGE #8: with only the + card, the empty note under it.
+      ListFooterComponent={
+        onAdd && collections.loaded && !collections.collections.length ? (
+          <EmptyState
+            bubble={false}
+            title="No collections yet"
+            text="Group outfits for things like cycling to work - make one with + or from any outfit."
+          />
+        ) : null
+      }
     />
   );
 };
@@ -73,6 +96,10 @@ const styles = StyleSheet.create({
   },
   row: {
     gap: CARD_GAP,
+  },
+  // WARDROBE-MERGE #8: room under the Wardrobe page's top panel.
+  underPanel: {
+    paddingTop: space.md,
   },
   empty: {
     flex: 1,

@@ -10,7 +10,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../../theme/tokens";
-import { iconSizes, radii, shadows, space, surface, type } from "../../theme/soft";
+import { chipLook, iconSizes, radii, shadows, space, type } from "../../theme/soft";
 import { PressableScale } from "../soft/PressableScale";
 
 export const Chip = ({ label, selected = false, onPress, swatch, icon }) => (
@@ -31,7 +31,8 @@ export const Chip = ({ label, selected = false, onPress, swatch, icon }) => (
         <Feather
           name={icon}
           size={iconSizes.tiny}
-          color={selected ? colors.main : colors.secondary}
+          // WARDROBE-MERGE #3: selected was colors.main.
+          color={selected ? chipLook.selectedLabel : colors.secondary}
         />
       ) : null}
     </View>
@@ -40,12 +41,17 @@ export const Chip = ({ label, selected = false, onPress, swatch, icon }) => (
 
 const styles = StyleSheet.create({
   // Flat: no rim or shadow, so the only change when selected is the fill.
+  // WARDROBE-MERGE #3: was borderRadius radii.pill, no border, and
+  // selected backgroundColor colors.selected (lilac).
   chip: {
-    borderRadius: radii.pill,
-    backgroundColor: surface.white,
+    borderRadius: chipLook.radius,
+    backgroundColor: chipLook.fill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: chipLook.edge,
   },
   selected: {
-    backgroundColor: colors.selected,
+    backgroundColor: chipLook.selectedFill,
+    borderColor: chipLook.selectedFill,
   },
   content: {
     flexDirection: "row",
@@ -64,6 +70,6 @@ const styles = StyleSheet.create({
   // Same weight as unselected, so the chip keeps its size - only the
   // colour deepens.
   selectedLabel: {
-    color: colors.main,
+    color: chipLook.selectedLabel, // WARDROBE-MERGE #3: was colors.main
   },
 });

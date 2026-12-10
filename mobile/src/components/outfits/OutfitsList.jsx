@@ -20,6 +20,10 @@
 // only that collection's outfits (collection.jsx): its selection bar has
 // "Remove from collection", and `headerIcon` / `footer` are its rename
 // and Delete collection. The filter sheet has the user's collections.
+//
+// WARDROBE-MERGE #10: `topTabs` (the Wardrobe page's Clothes | Outfits)
+// puts the whole top in a milk panel under them, with no header or +; the
+// grids start with a + card instead (Build an outfit / New collection).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
@@ -33,12 +37,22 @@ import { seasonOptions } from "@core/constants/optionsBank.js";
 
 import { loaderSizes, space } from "../../theme/soft";
 import { FilterSheet } from "../filters/FilterSheet";
-import { BubbleLoader, PageHeader, SoftRefreshControl } from "../soft";
-import { Button, Chip, ChipRow, EmptyState, Message, SearchRow, SegmentedControl } from "../ui";
+import { BubbleLoader, PageHeader, SmallTabs, SoftRefreshControl, TopPanel } from "../soft";
+import {
+  AddCard,
+  Button,
+  Chip,
+  ChipRow,
+  EmptyState,
+  Message,
+  SearchRow,
+  SearchToggle,
+  SegmentedControl,
+} from "../ui";
 import { AddToCollectionSheet } from "../collections/AddToCollectionSheet";
 import { CollectionNameSheet } from "../collections/CollectionNameSheet";
 import { CollectionsGrid } from "../collections/CollectionsGrid";
-import { CARD_GAP, twoColumnWidth } from "../ui/cardBox";
+import { CARD_GAP, itemCardHeight, twoColumnWidth } from "../ui/cardBox";
 import { OutfitCard } from "./OutfitCard";
 import { splitIntoColumns } from "./outfitColumns";
 import { handOverOutfit } from "./outfitHandoff";
@@ -76,6 +90,7 @@ export const OutfitsList = ({
   collection = null,
   headerIcon = null,
   footer = null,
+  topTabs = null,
 }) => {
   const picking = Boolean(onPick);
 
@@ -92,6 +107,8 @@ export const OutfitsList = ({
     setViewState(next);
   };
   const showingCollections = showCollections && view === "collections";
+  // WARDROBE-MERGE #11: the outfit grid's + card (Build an outfit).
+  const showAddCard = Boolean(topTabs) && !picking && !collection;
   // The selection bar's "Add to collection" sheet, and the Collections
   // view's + (a new, empty one).
   const [addingToCollection, setAddingToCollection] = useState(false);
@@ -117,9 +134,16 @@ export const OutfitsList = ({
 
   const { width: screenWidth } = useWindowDimensions();
   const columnWidth = twoColumnWidth(screenWidth, space.gutter);
+  // WARDROBE-MERGE #11: the + card takes the top of the left column.
   const columns = useMemo(
-    () => splitIntoColumns(list.items, columnWidth, CARD_GAP),
-    [list.items, columnWidth]
+    () =>
+      splitIntoColumns(
+        list.items,
+        columnWidth,
+        CARD_GAP,
+        showAddCard ? [itemCardHeight(columnWidth) + CARD_GAP] : []
+      ),
+    [list.items, columnWidth, showAddCard]
   );
 
   const renderCard = (match) => (
@@ -226,56 +250,125 @@ export const OutfitsList = ({
       ]
     );
 
+  // WARDROBE-MERGE #10: the season and item chips and the notes, pulled
+  // out so the Wardrobe page can put them in its top panel (unchanged).
+  const filterRows = (
+    <>
+      <ChipRow scroll>
+        {seasonOptions.map((season) => (
+          <Chip
+            key={season}
+            label={capitalise(season)}
+            selected={outfits.selectedSeason === season}
+            onPress={() => outfits.toggleSeason(season)}
+          />
+        ))}
+      </ChipRow>
+
+      {itemFilter ? (
+        <ChipRow>
+          <Chip
+            label={itemName ? `Outfits with ${itemName}` : "Outfits with your new item"}
+            icon={onClearItemFilter ? "x" : undefined}
+            selected
+            onPress={onClearItemFilter}
+          />
+        </ChipRow>
+      ) : null}
+    </>
+  );
+
+  const notes = (
+    <>
+      <Message text={error ?? outfits.error} />
+      <OutfitRebuildNote />
+    </>
+  );
+
+  // WARDROBE-MERGE #10: the empty states, pulled out so the Wardrobe
+  // page can show them under its + card. Its "No outfits yet" has no
+  // Build button - the + card is that.
+  const emptyState =
+    collection && outfits.data?.filteredTotal === 0 && !outfits.searchTerm ? (
+      <EmptyState
+        bubble={false}
+        title={`No outfits in ${collection.name} yet`}
+        text="Add them from an outfit's page, or select some on the Outfits tab."
+      />
+    ) : outfits.data?.total === 0 ? (
+      <EmptyState
+        bubble={false}
+        title="No outfits yet"
+        text="Outfits are made for you when you add clothes to your Wardrobe - or build one yourself."
+      >
+        {picking || showAddCard ? null : (
+          <Button
+            label="Build an outfit"
+            variant="secondary"
+            onPress={() => router.push("/build-outfit")}
+          />
+        )}
+      </EmptyState>
+    ) : (
+      <EmptyState
+        bubble={false}
+        title="No outfits found"
+        text="Try a different search or fewer filters."
+      />
+    );
+
+  // WARDROBE-MERGE #11: with the + card the columns row shows as soon as
+  // the first page is in, even with no outfits (the empty state goes
+  // under the card). Was data={list.items.length ? COLUMNS_ROW : []}.
+  const hasColumnsRow = list.items.length > 0 || (showAddCard && !list.isFirstLoad);
+  const onlyAddCard = showAddCard && !list.isFirstLoad && list.items.length === 0;
+
   // The outfits themselves: the season, item and search rows, the list
   // and the selection bar (not on the Collections view).
   const outfitsBody = (
     <>
-      <View style={styles.filters}>
-        <ChipRow scroll>
-          {seasonOptions.map((season) => (
-            <Chip
-              key={season}
-              label={capitalise(season)}
-              selected={outfits.selectedSeason === season}
-              onPress={() => outfits.toggleSeason(season)}
-            />
-          ))}
-        </ChipRow>
+      {/* WARDROBE-MERGE #10: on the Wardrobe page these rows are in its
+          top panel instead. */}
+      {topTabs ? null : (
+        <View style={styles.filters}>
+          {filterRows}
 
-        {itemFilter ? (
-          <ChipRow>
-            <Chip
-              label={itemName ? `Outfits with ${itemName}` : "Outfits with your new item"}
-              icon={onClearItemFilter ? "x" : undefined}
-              selected
-              onPress={onClearItemFilter}
-            />
-          </ChipRow>
-        ) : null}
+          <SearchRow
+            placeholder="Search outfits…"
+            value={outfits.searchTerm}
+            onChangeText={outfits.setSearchTerm}
+            onFilters={() => setShowFilters(true)}
+          />
 
-        <SearchRow
-          placeholder="Search outfits…"
-          value={outfits.searchTerm}
-          onChangeText={outfits.setSearchTerm}
-          onFilters={() => setShowFilters(true)}
-        />
-
-        <Message text={error ?? outfits.error} />
-        <OutfitRebuildNote />
-      </View>
+          {notes}
+        </View>
+      )}
 
       {outfits.waitingForNewMatch ? (
         <BubbleLoader text="Finding your new matches…" />
       ) : (
         <FlatList
-          data={list.items.length ? COLUMNS_ROW : []}
+          data={hasColumnsRow ? COLUMNS_ROW : []}
           keyExtractor={(row) => row.key}
           extraData={[columns, selectedIds]}
-          contentContainerStyle={[styles.list, selectMode && styles.listUnderBar]}
+          contentContainerStyle={[
+            styles.list,
+            topTabs && styles.listUnderPanel,
+            selectMode && styles.listUnderBar,
+          ]}
           renderItem={() => (
             <View style={styles.columns}>
               {columns.map((column, index) => (
                 <View key={index} style={styles.column}>
+                  {/* WARDROBE-MERGE #11: the + card tops the left column. */}
+                  {showAddCard && index === 0 ? (
+                    <AddCard
+                      label="Build an outfit"
+                      width={columnWidth}
+                      height={itemCardHeight(columnWidth)}
+                      onPress={() => router.push("/build-outfit")}
+                    />
+                  ) : null}
                   {column.map(renderCard)}
                 </View>
               ))}
@@ -289,38 +382,17 @@ export const OutfitsList = ({
           ListEmptyComponent={
             list.isFirstLoad ? (
               <BubbleLoader size={loaderSizes.medium} fill={false} style={styles.spinner} />
-            ) : collection && outfits.data?.filteredTotal === 0 && !outfits.searchTerm ? (
-              <EmptyState
-                bubble={false}
-                title={`No outfits in ${collection.name} yet`}
-                text="Add them from an outfit's page, or select some on the Outfits tab."
-              />
-            ) : outfits.data?.total === 0 ? (
-              <EmptyState
-                bubble={false}
-                title="No outfits yet"
-                text="Outfits are made for you when you add clothes to your Wardrobe - or build one yourself."
-              >
-                {picking ? null : (
-                  <Button
-                    label="Build an outfit"
-                    variant="secondary"
-                    onPress={() => router.push("/build-outfit")}
-                  />
-                )}
-              </EmptyState>
             ) : (
-              <EmptyState
-                bubble={false}
-                title="No outfits found"
-                text="Try a different search or fewer filters."
-              />
+              emptyState
             )
           }
           ListFooterComponent={
             // Not during the first load: the empty state already shows one.
             list.hasMore && !list.isFirstLoad ? (
               <BubbleLoader size={loaderSizes.medium} fill={false} style={styles.spinner} />
+            ) : onlyAddCard ? (
+              // WARDROBE-MERGE #11: no outfits - the empty state under the + card.
+              emptyState
             ) : (
               footer
             )
@@ -369,6 +441,54 @@ export const OutfitsList = ({
     </>
   );
 
+  const nameSheet = (
+    <CollectionNameSheet
+      visible={makingCollection}
+      title="New collection"
+      saveLabel="Make"
+      onSave={collections.create}
+      onClose={() => setMakingCollection(false)}
+    />
+  );
+
+  // WARDROBE-MERGE #10: on the Wardrobe page - its Clothes | Outfits tabs
+  // (`topTabs`) top a milk panel, then All outfits | Collections with the
+  // magnifying glass and filters, then the season and item chips. No
+  // header or +: the grids start with a + card.
+  if (topTabs) {
+    return (
+      <>
+        <TopPanel style={styles.panel}>
+          {topTabs}
+
+          <SearchToggle
+            leading={
+              showCollections ? (
+                <SmallTabs options={VIEWS} value={view} onChange={setView} />
+              ) : null
+            }
+            placeholder="Search outfits…"
+            value={outfits.searchTerm}
+            onChangeText={outfits.setSearchTerm}
+            onFilters={() => setShowFilters(true)}
+            searchable={!showingCollections}
+          />
+
+          {showingCollections ? null : filterRows}
+          {notes}
+        </TopPanel>
+
+        {showingCollections ? (
+          <CollectionsGrid onAdd={() => setMakingCollection(true)} />
+        ) : (
+          outfitsBody
+        )}
+
+        {nameSheet}
+      </>
+    );
+  }
+
   return (
     <>
       <View style={styles.header}>
@@ -391,18 +511,17 @@ export const OutfitsList = ({
         outfitsBody
       )}
 
-      <CollectionNameSheet
-        visible={makingCollection}
-        title="New collection"
-        saveLabel="Make"
-        onSave={collections.create}
-        onClose={() => setMakingCollection(false)}
-      />
+      {nameSheet}
     </>
   );
 };
 
 const styles = StyleSheet.create({
+  // WARDROBE-MERGE #10: the Wardrobe page's top panel, a little more
+  // room between its rows than Today's, and the grid below it.
+  panel: {
+    gap: space.sm,
+  },
   // The same gutter and top spacing as Today (SoftScreen).
   header: {
     paddingHorizontal: space.gutter,
@@ -420,6 +539,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.gutter,
     paddingBottom: space.lg,
     flexGrow: 1,
+  },
+  // WARDROBE-MERGE #10: room between the top panel and the first cards.
+  listUnderPanel: {
+    paddingTop: space.md,
   },
   // Room to scroll the last cards out from under the selection bar.
   listUnderBar: {
