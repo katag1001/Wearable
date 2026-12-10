@@ -17,7 +17,8 @@ export const ChoiceCard = ({ label, selected = false, onPress, disabled }) => (
     accessibilityState={{ selected, disabled }}
     style={[styles.card, selected && styles.selected, disabled && styles.dimmed]}
   >
-    <Text style={styles.label}>{label}</Text>
+    {/* OVERHAUL #18: a selected answer's label is white on the ink fill. */}
+    <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
   </PressableScale>
 );
 
@@ -29,11 +30,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     ...houseBox,
   },
+  // OVERHAUL #18: colors.selected is now ink (was lilac).
   selected: {
     backgroundColor: colors.selected,
+    borderColor: colors.selected,
   },
   dimmed: {
     opacity: 0.6,
   },
   label: type.menuLabel,
+  selectedLabel: {
+    color: colors.selectedLabel,
+  },
 });

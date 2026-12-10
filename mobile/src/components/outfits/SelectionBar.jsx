@@ -8,7 +8,7 @@
 
 import { StyleSheet, Text, View } from "react-native";
 
-import { houseBox, space, type } from "../../theme/soft";
+import { gridCard, space, type } from "../../theme/soft";
 import { TextAction } from "../ui";
 
 export const SelectionBar = ({ count, onClear, onDelete, actions = [], style }) => {
@@ -40,7 +40,13 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingHorizontal: space.md,
     paddingVertical: space.md,
-    ...houseBox,
+    // OVERHAUL #7: a white card like the grid's (was ...houseBox - veil,
+    // radius 20).
+    borderRadius: gridCard.radius,
+    backgroundColor: gridCard.fill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: gridCard.edge,
+    boxShadow: gridCard.shadow,
   },
   row: {
     flexDirection: "row",

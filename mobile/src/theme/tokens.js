@@ -2,7 +2,7 @@
 // ./soft.js (context/visual-language.md). Spacing, radii, type, shadows
 // and icon sizes come from ./soft.js only - it has the one scale of each.
 
-import { accent, ink, onWhite, surface } from "./soft";
+import { accent, ink, lines, onWhite, surface } from "./soft";
 
 export const colors = {
   main: ink.main,
@@ -16,13 +16,16 @@ export const colors = {
   // Something chosen - chips, choice cards, segments - and the main
   // button: the lilac as a solid colour (as it looks on white), so one
   // flat fill whatever is behind it.
-  selected: onWhite(accent.mid, 128 / 255),
+  // OVERHAUL #18: selected is ink everywhere (was onWhite(accent.mid,
+  // 128 / 255), the flat lilac). Labels on it are white (selectedLabel).
+  selected: ink.main,
+  selectedLabel: surface.white,
   // Quiet fills: grab handles, slider rails, placeholders.
-  imageBackground: accent.wash,
+  imageBackground: lines.hairline, // OVERHAUL #19: neutral grey (was accent.wash, lavender)
   // Behind item photos: nothing - their backgrounds are removed, so the
   // clothes sit straight on the page.
   itemBackground: "transparent",
 
   // Plum-tinted, light.
-  overlayBackdrop: "rgba(46, 40, 56, 0.2)",
+  overlayBackdrop: "rgba(0, 0, 0, 0.2)", // OVERHAUL #23: neutral (was plum rgba(46, 40, 56, 0.2))
 };

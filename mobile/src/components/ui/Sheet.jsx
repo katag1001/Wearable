@@ -17,7 +17,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "../../theme/tokens";
-import { boxEdge, motion, radii, space } from "../../theme/soft";
+import { motion, radii, shadows, space } from "../../theme/soft";
 import { SheetHeader } from "../soft/SheetHeader";
 
 export const Sheet = ({ visible, title, onClose, footer, children }) => {
@@ -95,17 +95,19 @@ const styles = StyleSheet.create({
   panel: {
     maxHeight: "85%",
     backgroundColor: colors.pageBackground,
+    // OVERHAUL #24: radii.sheet is now 8 (root, #16); the shadow casts
+    // upwards like a pull-up panel (was ...boxEdge).
     borderTopLeftRadius: radii.sheet,
     borderTopRightRadius: radii.sheet,
     borderCurve: "continuous",
-    ...boxEdge,
+    boxShadow: shadows.pullUp,
   },
   handle: {
     alignSelf: "center",
     width: 40,
     height: 5,
     marginTop: space.sm,
-    borderRadius: radii.pill,
+    borderRadius: radii.button, // OVERHAUL #24: was radii.pill
     backgroundColor: colors.imageBackground,
   },
   header: {

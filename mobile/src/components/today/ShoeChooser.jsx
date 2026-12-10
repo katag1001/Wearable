@@ -23,6 +23,7 @@ import { Atmosphere, SheetHeader } from "../soft";
 import { Loading } from "../ui";
 import { ActionButton, ActionRow } from "./ActionButton";
 import { SwipeDeck } from "./SwipeDeck";
+import { OutfitDots } from "./OutfitDots"; // OVERHAUL #32
 
 const shoePhoto = (shoe) => photoSource(shoe?.imageKey, 800);
 
@@ -107,6 +108,8 @@ export const ShoeChooser = ({
           onPrev={goPrev}
           noun="shoes"
           fill
+          // OVERHAUL #32: dots under it instead of side arrows, like Today.
+          arrows={false}
         >
           {/* Not touchable, so drags land on the card and swipe it. */}
           <View style={styles.photo}>
@@ -125,6 +128,11 @@ export const ShoeChooser = ({
       ) : (
         <Loading text="Loading footwear…" />
       )}
+
+      {/* OVERHAUL #32 (new): Today's dots for the shoes. */}
+      {current ? (
+        <OutfitDots count={shoes.length} index={index} onNext={goNext} onPrev={goPrev} />
+      ) : null}
 
       {/* The same heart as choosing an outfit, whether it wears them now
           (the worn outfit) or picks them for the outfit on show. */}

@@ -253,7 +253,8 @@ export const OutfitPicker = ({
         {worn ? (
           <Button
             label="Change outfit"
-            variant="outline"
+            // OVERHAUL #1: white like Wear (was variant="outline").
+            variant="solid"
             onPress={today.showOutfitPicker}
             style={styles.wear}
           />

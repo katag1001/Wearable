@@ -6,7 +6,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { gridCard, space, type } from "../../theme/soft";
-import { Bubble, PressableScale } from "../soft";
+import { PressableScale } from "../soft";
 import { OutfitImages } from "../today/OutfitImages";
 import { cardBox } from "../ui/cardBox";
 
@@ -24,9 +24,9 @@ export const CollectionTile = ({ collection, width, onPress }) => (
       {collection.cover ? (
         <OutfitImages match={collection.cover} fit imageSize={300} imageStyle={styles.photo} />
       ) : (
-        <View style={styles.empty}>
-          <Bubble size={56} opacity={0.8} />
-        </View>
+        // OVERHAUL #8: blank while empty - bubbles are only for loading and
+        // celebrating. Was <Bubble size={56} opacity={0.8} /> in here.
+        <View style={styles.empty} />
       )}
     </View>
 

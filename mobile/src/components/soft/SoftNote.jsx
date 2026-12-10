@@ -19,9 +19,9 @@ export const SoftNote = ({ text, type: kind = "error" }) => {
 };
 
 const styles = StyleSheet.create({
+  // OVERHAUL #3: a plain line like Today's notes - no house box. Was
+  // paddingVertical space.sm, paddingHorizontal space.md, ...houseBox.
   note: {
-    paddingVertical: space.sm,
-    paddingHorizontal: space.md,
-    ...houseBox,
+    paddingVertical: space.xxs,
   },
 });

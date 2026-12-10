@@ -25,11 +25,14 @@ const Day = ({ day, selected, onPress }) => (
       accessibilityState={{ selected }}
       style={[styles.day, selected && styles.selected]}
     >
-      <Text style={styles.weekday} numberOfLines={1}>
+      {/* OVERHAUL #21: white words and dot on the picked (ink) day. */}
+      <Text style={[styles.weekday, selected && styles.selectedText]} numberOfLines={1}>
         {day.weekday}
       </Text>
-      <Text style={styles.number}>{day.day}</Text>
-      <View style={[styles.dot, day.planned && styles.plannedDot]} />
+      <Text style={[styles.number, selected && styles.selectedText]}>{day.day}</Text>
+      <View
+        style={[styles.dot, day.planned && styles.plannedDot, day.planned && selected && styles.selectedDot]}
+      />
     </PressableScale>
   </View>
 );
@@ -79,9 +82,19 @@ const styles = StyleSheet.create({
     paddingBottom: space.xxs + 2,
     borderRadius: radii.tile,
     backgroundColor: calendarTints.day,
+    borderWidth: StyleSheet.hairlineWidth, // OVERHAUL #21: new edge
+    borderColor: calendarTints.edge,
   },
   selected: {
     backgroundColor: calendarTints.selected,
+    borderColor: calendarTints.selected,
+  },
+  // OVERHAUL #21 (new).
+  selectedText: {
+    color: calendarTints.selectedText,
+  },
+  selectedDot: {
+    backgroundColor: calendarTints.selectedText,
   },
   weekday: type.chipLabel,
   number: type.calendarDay,

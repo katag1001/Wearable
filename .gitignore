@@ -45,3 +45,7 @@ context/look-refresh-backup/
 # Wardrobe + Outfits merge (2026-12-10): change log and original-file backups, kept local until removed
 context/wardrobe-merge-log.md
 context/wardrobe-merge-backup/
+
+# Look overhaul (2026-12-10): change log and per-step backups, kept local until removed
+context/overhaul-log.md
+context/overhaul-backup/

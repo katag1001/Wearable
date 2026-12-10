@@ -19,7 +19,8 @@ export const ListRow = ({ label, text, tint, onPress, arrow = true }) => (
     accessibilityHint={text}
     style={styles.box}
   >
-    {tint ? <View style={[styles.dot, { backgroundColor: tint }]} /> : null}
+    {/* OVERHAUL #29: no coloured dot for now (colour comes back later).
+        Was: {tint ? <View style={[styles.dot, { backgroundColor: tint }]} /> : null} */}
 
     <View style={styles.words}>
       <Text style={styles.label}>{label}</Text>

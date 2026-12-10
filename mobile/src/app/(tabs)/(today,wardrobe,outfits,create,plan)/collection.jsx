@@ -56,7 +56,7 @@ export default function CollectionScreen() {
     );
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
+    <SafeAreaView style={styles.screen} edges={[]}> {/* OVERHAUL #33: was edges={["top"]} - the list's top panel runs up under the status bar itself */}
       <Atmosphere />
 
       <OutfitsList

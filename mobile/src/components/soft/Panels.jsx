@@ -88,15 +88,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   // The mirror image: rounded along its top edge.
+  // OVERHAUL #31: no longer a panel - as on Today, the content sits
+  // straight on the atmosphere (white cards on it). Was backgroundColor
+  // surface.milk, radii.sheet top corners and ...boxEdge.
   bottom: {
     flex: 1,
     paddingHorizontal: space.gutter,
     paddingTop: space.md,
     paddingBottom: space.sm,
     gap: space.sm,
-    backgroundColor: surface.milk,
-    borderTopLeftRadius: radii.sheet,
-    borderTopRightRadius: radii.sheet,
-    ...boxEdge,
   },
 });

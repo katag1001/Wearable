@@ -18,7 +18,8 @@ export const FavouriteHeart = ({ favourite, onPress, size = "regular", style }) 
     accessibilityState={{ selected: !!favourite }}
     onPress={onPress}
     size={size}
-    tone="quiet"
+    // OVERHAUL #12: ink, like Today's broken heart (was tone="quiet").
+    tone="main"
     color={favourite ? hearts.favourite : undefined}
     hitSlop={10}
     style={style}

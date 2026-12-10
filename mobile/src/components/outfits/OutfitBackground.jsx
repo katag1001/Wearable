@@ -6,7 +6,7 @@
 import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 
-import { radii } from "../../theme/soft";
+import { gridCard } from "../../theme/soft";
 
 export const OutfitBackground = ({ background }) => {
   if (!background) return null;
@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    borderRadius: radii.tile,
+    borderRadius: gridCard.radius, // OVERHAUL #11: was radii.tile (20)
     borderCurve: "continuous",
     overflow: "hidden",
   },

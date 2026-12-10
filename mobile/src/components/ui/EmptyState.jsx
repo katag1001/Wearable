@@ -13,7 +13,9 @@ export const EmptyState = ({
   title,
   text,
   compact = false,
-  bubble = true,
+  // OVERHAUL #30: no bubble unless asked for - bubbles are only for
+  // loading and celebrating (was bubble = true).
+  bubble = false,
   style,
   children,
 }) => (

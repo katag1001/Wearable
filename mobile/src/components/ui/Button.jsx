@@ -67,9 +67,11 @@ export const Button = ({
 };
 
 const styles = StyleSheet.create({
+  // OVERHAUL #13: every button is a 4-corner block, 46 high (was minHeight
+  // 52, radii.pill).
   base: {
-    minHeight: 52,
-    borderRadius: radii.pill,
+    minHeight: 46,
+    borderRadius: radii.button,
     paddingHorizontal: space.lg,
     alignItems: "center",
     justifyContent: "center",
@@ -77,13 +79,17 @@ const styles = StyleSheet.create({
   compact: {
     minHeight: 42,
   },
+  // OVERHAUL #13: the main button ("soft", the default) is now white with
+  // the card shadow, like Today's Wear (was backgroundColor colors.selected
+  // - lavender - and shadows.raised); "secondary" is the ink outline (was
+  // surface.veil + shadows.raised).
   soft: {
-    backgroundColor: colors.selected,
-    boxShadow: shadows.raised,
+    backgroundColor: surface.white,
+    boxShadow: shadows.outfitCard,
   },
   secondary: {
-    backgroundColor: surface.veil,
-    boxShadow: shadows.raised,
+    borderWidth: 1,
+    borderColor: ink.main,
   },
   text: {
     minHeight: 40,
@@ -117,11 +123,21 @@ const styles = StyleSheet.create({
     ...type.label,
     textAlign: "center",
   },
+  // OVERHAUL #13: Today's button label - Medium 12, sentence case (was
+  // type.label: SemiBold 13 capitals, in colors.main).
   secondaryLabel: {
-    color: colors.main,
+    color: ink.main,
+    fontFamily: fonts.medium,
+    fontSize: textSizes.xs,
+    letterSpacing: 0,
+    textTransform: "none",
   },
   softLabel: {
-    color: colors.main,
+    color: ink.main,
+    fontFamily: fonts.medium,
+    fontSize: textSizes.xs,
+    letterSpacing: 0,
+    textTransform: "none",
   },
   textLabel: type.textAction,
   // LOOK-LOG #3 (new).
@@ -129,10 +145,14 @@ const styles = StyleSheet.create({
     color: ink.main, // LOOK-LOG #14: was surface.white
     fontFamily: fonts.medium,
     fontSize: textSizes.xs,
+    letterSpacing: 0, // OVERHAUL #13: type.label's caps spacing off
+    textTransform: "none",
   },
   outlineLabel: {
     color: ink.main,
     fontFamily: fonts.medium,
     fontSize: textSizes.xs,
+    letterSpacing: 0, // OVERHAUL #13
+    textTransform: "none",
   },
 });

@@ -15,7 +15,9 @@ export default function StyleQuizScreen() {
   const quiz = useStyleQuiz({ onComplete: completeStyleQuiz });
 
   return (
-    <StyleQuizSteps quiz={quiz} edges={["top", "bottom"]}>
+    // OVERHAUL #34: a top panel titled "Your style", like the retake on
+    // Style preferences (was no pageTitle - straight on the atmosphere).
+    <StyleQuizSteps quiz={quiz} edges={["top", "bottom"]} pageTitle="Your style">
       <Button label="Log out" variant="text" onPress={logout} />
     </StyleQuizSteps>
   );

@@ -51,7 +51,8 @@ export default function RegisterScreen() {
 
   return (
     <Screen
-      title="Create an account"
+      // OVERHAUL #34: in a top panel (was title="Create an account").
+      panelTitle="Create an account"
       subtitle="Start building your wardrobe"
       centered
       edges={["top", "bottom"]}

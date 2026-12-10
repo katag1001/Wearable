@@ -5,12 +5,13 @@
 
 import { RefreshControl } from "react-native";
 
-import { accent, surface } from "../../theme/soft";
+import { ink, surface } from "../../theme/soft";
 
 export const SoftRefreshControl = (props) => (
   <RefreshControl
-    colors={[accent.deep]}
-    tintColor={accent.deep}
+    // OVERHAUL #6: ink, was accent.deep (deep lavender).
+    colors={[ink.main]}
+    tintColor={ink.main}
     progressBackgroundColor={surface.milk}
     {...props}
   />

@@ -420,6 +420,7 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
 
             {decorating ? (
               <TextField
+                variant="search" // OVERHAUL #25
                 placeholder={SEARCH_PLACEHOLDERS[layer]}
                 value={decorationSearch}
                 onChangeText={setDecorationSearch}
@@ -427,6 +428,7 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
               />
             ) : (
               <TextField
+                variant="search" // OVERHAUL #25
                 placeholder={builder.category === SHOES_CATEGORY ? "Search shoes…" : "Search clothing…"}
                 value={builder.searchTerm}
                 onChangeText={builder.setSearchTerm}

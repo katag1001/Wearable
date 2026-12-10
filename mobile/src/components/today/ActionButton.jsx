@@ -10,7 +10,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, View } from "react-native";
 
 import { BubbleLoader, PressableScale } from "../soft";
-import { hearts, ink, loaderSizes, shadows, space, surface } from "../../theme/soft";
+import { gridCard, hearts, ink, loaderSizes, radii, space } from "../../theme/soft";
 
 const SIZE = 60;
 const SMALL_SIZE = 46;
@@ -26,7 +26,8 @@ export const ActionButton = ({
   iconSet: Icon = Feather,
 }) => {
   const size = small ? SMALL_SIZE : SIZE;
-  const iconColor = active ? hearts.wornIcon : ink.soft;
+  // OVERHAUL #10: the icon was ink.soft.
+  const iconColor = active ? hearts.wornIcon : ink.main;
 
   return (
     <PressableScale
@@ -37,7 +38,8 @@ export const ActionButton = ({
       accessibilityState={{ selected: Boolean(active) }}
       style={[
         styles.button,
-        { width: size, height: size, borderRadius: size / 2 },
+        // OVERHAUL #10: square-ish (was borderRadius size / 2, a circle).
+        { width: size, height: size },
         active && styles.active,
       ]}
     >
@@ -61,13 +63,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space.xxl,
   },
+  // OVERHAUL #10: a white square like the Wear button - 4 corners, a
+  // hairline, the card shadow (was a translucent circle, surface.veil +
+  // shadows.soft). Active is filled ink (hearts.worn) with a white icon.
   button: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: surface.veil,
-    boxShadow: shadows.soft,
+    borderRadius: radii.button,
+    backgroundColor: gridCard.fill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: gridCard.edge,
+    boxShadow: gridCard.shadow,
   },
   active: {
     backgroundColor: hearts.worn,
+    borderColor: hearts.worn,
   },
 });

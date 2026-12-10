@@ -10,6 +10,7 @@ import { TextField } from "./TextField";
 export const SearchRow = ({ placeholder, value, onChangeText, onFilters }) => (
   <View style={styles.row}>
     <TextField
+      variant="search" // OVERHAUL #25
       placeholder={placeholder}
       value={value}
       onChangeText={onChangeText}

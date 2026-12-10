@@ -31,6 +31,7 @@ const Arrow = ({ name, label, onPress, disabled }) => (
 export const ItemFilterView = ({ panel }) => (
   <>
     <TextField
+      variant="search" // OVERHAUL #25
       placeholder="Search clothing items…"
       value={panel.itemSearchTerm}
       onChangeText={panel.searchItems}

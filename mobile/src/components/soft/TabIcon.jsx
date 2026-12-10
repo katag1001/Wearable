@@ -23,7 +23,9 @@ export const TabIcon = ({ icon, iconSet = "feather", focused, color }) => {
   return (
     <View style={styles.slot}>
       <Icon name={icon} size={20} color={color} />
-      <View style={[styles.dot, focused && styles.dotOn]} />
+      {/* OVERHAUL #2: the lavender dot under the active icon is out (colour
+          comes back later, piece by piece). Was:
+          <View style={[styles.dot, focused && styles.dotOn]} /> */}
     </View>
   );
 };

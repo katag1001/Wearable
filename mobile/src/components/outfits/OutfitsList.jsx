@@ -329,20 +329,10 @@ export const OutfitsList = ({
     <>
       {/* WARDROBE-MERGE #10: on the Wardrobe page these rows are in its
           top panel instead. */}
-      {topTabs ? null : (
-        <View style={styles.filters}>
-          {filterRows}
-
-          <SearchRow
-            placeholder="Search outfits…"
-            value={outfits.searchTerm}
-            onChangeText={outfits.setSearchTerm}
-            onFilters={() => setShowFilters(true)}
-          />
-
-          {notes}
-        </View>
-      )}
+      {/* OVERHAUL #33: these rows are always in the top panel now (the
+          return below), so this old row is gone. Was, without topTabs:
+          <View style={styles.filters}>{filterRows}<SearchRow
+            placeholder="Search outfits…" ... />{notes}</View> */}
 
       {outfits.waitingForNewMatch ? (
         <BubbleLoader text="Finding your new matches…" />
@@ -353,7 +343,7 @@ export const OutfitsList = ({
           extraData={[columns, selectedIds]}
           contentContainerStyle={[
             styles.list,
-            topTabs && styles.listUnderPanel,
+            styles.listUnderPanel, // OVERHAUL #33: was topTabs && ...
             selectMode && styles.listUnderBar,
           ]}
           renderItem={() => (
@@ -491,7 +481,12 @@ export const OutfitsList = ({
 
   return (
     <>
-      <View style={styles.header}>
+      {/* OVERHAUL #33: a milk top panel like the Wardrobe page's - the
+          header, then the magnifying glass and filters, then the chips and
+          notes (a collection, an item's View outfits, Plan's Search). Was a
+          plain View (styles.header) with the header and the switch only;
+          the search box and chips sat under it. */}
+      <TopPanel style={styles.panel}>
         <PageHeader
           title={title}
           onBack={onBack}
@@ -503,7 +498,20 @@ export const OutfitsList = ({
         {showCollections ? (
           <SegmentedControl options={VIEWS} value={view} onChange={setView} />
         ) : null}
-      </View>
+
+        {showingCollections ? null : (
+          <>
+            <SearchToggle
+              placeholder="Search outfits…"
+              value={outfits.searchTerm}
+              onChangeText={outfits.setSearchTerm}
+              onFilters={() => setShowFilters(true)}
+            />
+            {filterRows}
+            {notes}
+          </>
+        )}
+      </TopPanel>
 
       {showingCollections ? (
         <CollectionsGrid />

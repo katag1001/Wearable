@@ -3,7 +3,7 @@
 // the app looks - every colour, font and text size starts here.
 // ./tokens.js maps the app's everyday token names onto it.
 
-import { Easing } from "react-native";
+import { Easing, StyleSheet } from "react-native";
 
 // Ink is a deep plum-grey, never black. Pearl sits behind clothes and
 // swatches only: a warm white with no hue, so garments read true.
@@ -122,8 +122,8 @@ export const loved = {
 // round wear button once the outfit is worn (today/ActionButton's
 // `active`) - filled in the blush mid with a white heart.
 export const hearts = {
-  favourite: mid.blush,
-  worn: mid.blush,
+  favourite: ink.main, // OVERHAUL #5: was mid.blush
+  worn: ink.main, // OVERHAUL #10: was mid.blush
   wornIcon: surface.white,
 };
 
@@ -133,7 +133,9 @@ export const temperatureRun = [mid.sky, mid.mint, mid.peach];
 
 // The other 1-5 scales' track (formality mixing, trends): the app's own colour,
 // flat - cold and warm mean nothing there.
-export const scaleRun = [accent.mid, accent.mid, accent.mid];
+// OVERHAUL #35: ink (was accent.mid x3, lavender). The temperature run
+// keeps its colours - it shows cold to warm.
+export const scaleRun = [ink.main, ink.main, ink.main];
 
 // The icon circles on the big choice cards (ui/ActionCard).
 export const choiceTints = {
@@ -150,10 +152,15 @@ export const choiceTints = {
 
 // The Plan tab's date strip (components/plan/DateStrip): the day cells,
 // the picked day's fill and the dot under a planned day.
+// OVERHAUL #21: the picked day is ink with white words, the planned dot
+// ink (white on the picked day), and days get a hairline edge (were
+// selected accent.wash, plannedDot accent.deep, no edge).
 export const calendarTints = {
   day: surface.white,
-  selected: accent.wash,
-  plannedDot: accent.deep,
+  edge: lines.hairline,
+  selected: ink.main,
+  selectedText: surface.white,
+  plannedDot: ink.main,
 };
 
 // The dots on the app's notes (soft/NoteRow): Today's tights note is for
@@ -178,8 +185,14 @@ export const menuTints = {
 };
 
 // The ring around a selected tile (soft/SelectionHalo): one plain colour.
+// OVERHAUL #4: ink, not lavender (ring was accent.mid). The tick is an
+// ink square with a white check (ui/SelectedTick).
 export const selection = {
-  ring: accent.mid,
+  ring: ink.main,
+  ringWidth: 2,
+  tickFill: ink.main,
+  tickIcon: surface.white,
+  tickEdge: lines.hairline,
 };
 
 // The full iridescent run - bubbles.
@@ -323,17 +336,20 @@ export const type = {
     color: ink.main,
   },
   // Sheets and Today's full-page choosers (shoes, feedback).
+  // OVERHAUL #15: titles below a page title are Today's headline size, 18
+  // (sheetTitle was h3 24 / 30, cardTitle h4 22 / 28, menuTitle and
+  // sectionTitle h5 20 / 26), so a page title (22) is always the largest.
   sheetTitle: {
     fontFamily: fonts.light,
-    fontSize: textSizes.h3,
-    lineHeight: 30,
+    fontSize: textSizes.h6,
+    lineHeight: 24,
     color: ink.main,
   },
   // Empty states.
   cardTitle: {
     fontFamily: fonts.light,
-    fontSize: textSizes.h4,
-    lineHeight: 28,
+    fontSize: textSizes.h6, // OVERHAUL #15
+    lineHeight: 24,
     color: ink.main,
   },
   // The title of a page opened from another (Profile, Settings, Add
@@ -341,8 +357,8 @@ export const type = {
   // page's. Then each box's name and the small-caps line under it.
   menuTitle: {
     fontFamily: fonts.light,
-    fontSize: textSizes.h5,
-    lineHeight: 26,
+    fontSize: textSizes.h6, // OVERHAUL #15
+    lineHeight: 24,
     color: ink.main,
   },
   menuLabel: {
@@ -361,8 +377,8 @@ export const type = {
   // like every large line.
   sectionTitle: {
     fontFamily: fonts.light,
-    fontSize: textSizes.h5,
-    lineHeight: 26,
+    fontSize: textSizes.h6, // OVERHAUL #15
+    lineHeight: 24,
     color: ink.main,
   },
   // Today: the weekday and temperature, and the tag and season under them.
@@ -421,11 +437,14 @@ export const space = {
   pageTop: 18,
 };
 
+// OVERHAUL #16: the old big corners squared off at the root, so every
+// field, tile, card, sheet and dialog follows (were input 14, tile 20,
+// card 28, sheet 36). pill stays for round things (dots, thumbs, swatches).
 export const radii = {
-  input: 14,
-  tile: 20,
-  card: 28,
-  sheet: 36,
+  input: 4,
+  tile: 8,
+  card: 8,
+  sheet: 8,
   pill: 999,
   // LOOK-LOG #3 (new): the top milk panel's bottom corners (was sheet, 36)
   // and the squarer buttons (ui/Button's solid and outline).
@@ -457,8 +476,12 @@ export const loaderSizes = {
 // Squircle corners on iOS (ignored on Android).
 export const continuous = { borderCurve: "continuous" };
 
-const SOFT = "0px 8px 24px rgba(46, 40, 56, 0.06)";
-const LIFTED = "0px 16px 40px rgba(46, 40, 56, 0.08)";
+// OVERHAUL #14: neutral black shadows, the strength of the card shadow
+// (were plum: SOFT "0px 8px 24px rgba(46, 40, 56, 0.06)", LIFTED
+// "0px 16px 40px rgba(46, 40, 56, 0.08)"). Every soft/raised/boxEdge
+// shadow follows.
+const SOFT = "0px 4px 16px rgba(0, 0, 0, 0.08)";
+const LIFTED = "0px 10px 28px rgba(0, 0, 0, 0.12)";
 const TAB_ICON = `0px 4px 14px ${fade(accent.mid, 0.35)}`;
 
 // Nothing is outlined - no borders, rims or inset lines anywhere, so every
@@ -487,6 +510,9 @@ export const shadows = {
   // under it (today/OutfitStack).
   outfitCard: "0px 4px 16px rgba(0, 0, 0, 0.08)",
   stackCard: "0px 2px 6px rgba(0, 0, 0, 0.05)",
+  // OVERHAUL #9 (new): a pull-up panel, cast upwards (it used boxEdge,
+  // the plum soft shadow).
+  pullUp: "0px -6px 22px rgba(0, 0, 0, 0.10)",
 };
 
 // LOOK-LOG #7 (new): a faint glow of bubble colour in the top milk panel's
@@ -570,17 +596,23 @@ export const boxEdge = {
 // boxes, the choice cards, the weekly day boxes and the selection bar. Translucent white,
 // rounded, the soft shadow, no border. Spread it
 // into a style; change it here to change them all.
+// OVERHAUL #17: the house box is now the white card (gridCard) - white, a
+// hairline edge, 8 corners, the card shadow. Was radii.tile (20),
+// surface.veil (translucent white) and shadows.raised, no edge.
 export const houseBox = {
-  borderRadius: radii.tile,
+  borderRadius: gridCard.radius,
   ...continuous,
-  backgroundColor: surface.veil,
-  boxShadow: shadows.raised,
+  backgroundColor: gridCard.fill,
+  borderWidth: StyleSheet.hairlineWidth,
+  borderColor: gridCard.edge,
+  boxShadow: gridCard.shadow,
 };
 
 // The app tour's speech bubble (src/tour/TourOverlay): nothing dims behind
 // it, so a deeper shadow than the boxes' - a close one to define its edge
 // and a wide soft one to lift it.
-const BUBBLE_EDGE = "0px 1px 4px rgba(46, 40, 56, 0.12)";
+// OVERHAUL #28: neutral (was plum rgba(46, 40, 56, 0.12)).
+const BUBBLE_EDGE = "0px 1px 4px rgba(0, 0, 0, 0.12)";
 
 export const tourBubble = {
   fill: surface.milk,

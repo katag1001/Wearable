@@ -24,9 +24,10 @@ export const NoteRow = ({
   <View style={styles.row} accessibilityRole="text">
     {caption ? (
       onDismiss ? <View style={styles.balance} /> : null
-    ) : (
-      <View style={[styles.dot, { backgroundColor: noteTints[kind] }]} />
-    )}
+    ) : null}
+    {/* OVERHAUL #3: no coloured dot (colour comes back later). Was, in
+        place of the null above:
+        <View style={[styles.dot, { backgroundColor: noteTints[kind] }]} /> */}
     <Text style={[styles.text, caption && styles.centred, kind === "error" && styles.error]}>
       {text}
     </Text>

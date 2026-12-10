@@ -23,7 +23,7 @@ import { weekDays } from "@core/constants/weekDays.js";
 import { useSameWeekdays } from "@core/hooks/useSameWeekdays.js";
 
 import { colors } from "../../theme/tokens";
-import { accent, houseBox, iconSizes, space, type } from "../../theme/soft";
+import { houseBox, iconSizes, ink, space, type } from "../../theme/soft";
 import { PressableScale } from "../soft/PressableScale";
 import { Button, Chip, ChipRow, SectionTitle, SegmentedControl, Sheet } from "../ui";
 
@@ -63,7 +63,8 @@ export const WeekTagList = ({ weeklyTags, onTagChange }) => {
         <Switch
           value={sameWeekdays}
           onValueChange={toggleSameWeekdays}
-          trackColor={{ false: colors.imageBackground, true: accent.mid }}
+          // OVERHAUL #27: on = ink (was accent.mid, lavender).
+          trackColor={{ false: colors.imageBackground, true: ink.main }}
           thumbColor={colors.inverse}
           ios_backgroundColor={colors.imageBackground}
           accessibilityLabel="Set Monday to Friday the same"

@@ -21,6 +21,7 @@ import { BubbleLoader, PULL_UP_PEEK, PullUpPanel, SoftNote } from "../soft";
 import { ActionButton } from "../today/ActionButton";
 import { OutfitImages } from "../today/OutfitImages";
 import { SwipeDeck } from "../today/SwipeDeck";
+import { OutfitDots } from "../today/OutfitDots"; // OVERHAUL #32
 import { useOutfitFollowsPanel } from "../today/useOutfitFollowsPanel";
 import { Chip, ChipRow, EmptyState, SegmentedControl } from "../ui";
 import { space } from "../../theme/soft";
@@ -89,20 +90,31 @@ export const PlanGenerator = ({ suggestions, dayWeather, onChangeShoes }) => {
       );
     }
 
+    // OVERHAUL #32: Today's dots under the deck instead of its side arrows
+    // (was the SwipeDeck alone, with arrows).
     return (
-      <SwipeDeck
-        enabled={suggestions.canMove}
-        cardKey={current.matchId._id}
-        onNext={suggestions.goNext}
-        onPrev={suggestions.goPrev}
-        noun="outfit"
-        fill
-      >
-        {/* Not touchable, so drags land on the card and swipe it. */}
-        <View style={styles.fill} pointerEvents="none">
-          <OutfitImages match={current.matchId} footwear={shoe} fit imageStyle={styles.photo} />
-        </View>
-      </SwipeDeck>
+      <View style={[styles.fill, styles.withDots]}>
+        <SwipeDeck
+          enabled={suggestions.canMove}
+          cardKey={current.matchId._id}
+          onNext={suggestions.goNext}
+          onPrev={suggestions.goPrev}
+          noun="outfit"
+          fill
+          arrows={false}
+        >
+          {/* Not touchable, so drags land on the card and swipe it. */}
+          <View style={styles.fill} pointerEvents="none">
+            <OutfitImages match={current.matchId} footwear={shoe} fit imageStyle={styles.photo} />
+          </View>
+        </SwipeDeck>
+        <OutfitDots
+          count={suggestions.outfits.length}
+          index={suggestions.outfits.indexOf(current)}
+          onNext={suggestions.goNext}
+          onPrev={suggestions.goPrev}
+        />
+      </View>
     );
   };
 
@@ -182,6 +194,10 @@ const styles = StyleSheet.create({
   },
   fill: {
     flex: 1,
+  },
+  // OVERHAUL #32 (new): room between the deck and its dots.
+  withDots: {
+    gap: space.sm,
   },
   // As Build your own's: laid out to the panel's tucked-away top.
   outfitArea: {

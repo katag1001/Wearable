@@ -6,13 +6,14 @@
 import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, View } from "react-native";
 
-import { iconSizes, ink, radii, shadows, space, surface } from "../../theme/soft";
+import { iconSizes, lines, radii, selection, space, surface } from "../../theme/soft";
 
 const SIZE = 24;
 
 export const SelectedTick = ({ checked = true }) => (
   <View style={[styles.tick, !checked && styles.empty]} pointerEvents="none">
-    {checked ? <Feather name="check" size={iconSizes.tiny} color={ink.main} /> : null}
+    {/* OVERHAUL #4: the check was ink.main on a white bubble. */}
+    {checked ? <Feather name="check" size={iconSizes.tiny} color={selection.tickIcon} /> : null}
   </View>
 );
 
@@ -23,14 +24,19 @@ const styles = StyleSheet.create({
     left: space.xs,
     width: SIZE,
     height: SIZE,
-    borderRadius: radii.pill,
-    backgroundColor: surface.white,
+    // OVERHAUL #4: an ink square (was radii.pill, surface.white).
+    borderRadius: radii.button,
+    backgroundColor: selection.tickFill,
     // No shadow when ticked: on a bubble this small the soft drop shadow
     // showed as a stray circle under it.
     alignItems: "center",
     justifyContent: "center",
   },
+  // OVERHAUL #4: an empty white square with a hairline (was a white
+  // bubble with shadows.tick).
   empty: {
-    boxShadow: shadows.tick,
+    backgroundColor: surface.white,
+    borderWidth: 1,
+    borderColor: lines.hairline,
   },
 });

@@ -5,7 +5,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, Text, View } from "react-native";
 
-import { accent, iconSizes, ink, shadows, space, surface, type } from "../../theme/soft";
+import { iconSizes, lines, radii, selection, space, surface, type } from "../../theme/soft";
 import { PressableScale } from "../soft/PressableScale";
 
 const SIZE = 22;
@@ -20,7 +20,8 @@ export const TickBox = ({ label, checked, onToggle, disabled = false }) => (
     style={styles.row}
   >
     <View style={[styles.box, checked && styles.checked]}>
-      {checked ? <Feather name="check" size={iconSizes.tiny} color={ink.main} /> : null}
+      {/* OVERHAUL #26: a white check on ink (was ink.main on accent.mid). */}
+      {checked ? <Feather name="check" size={iconSizes.tiny} color={selection.tickIcon} /> : null}
     </View>
     <Text style={styles.label}>{label}</Text>
   </PressableScale>
@@ -36,15 +37,18 @@ const styles = StyleSheet.create({
   box: {
     width: SIZE,
     height: SIZE,
-    borderRadius: SIZE / 3,
+    // OVERHAUL #26: a 4-corner box with a hairline (was SIZE / 3 corners
+    // and shadows.tick, no edge).
+    borderRadius: radii.button,
     backgroundColor: surface.white,
-    boxShadow: shadows.tick,
+    borderWidth: 1,
+    borderColor: lines.hairline,
     alignItems: "center",
     justifyContent: "center",
   },
   checked: {
-    backgroundColor: accent.mid,
-    boxShadow: "none",
+    backgroundColor: selection.tickFill, // OVERHAUL #26: was accent.mid
+    borderColor: selection.tickFill,
   },
   label: {
     ...type.caption,

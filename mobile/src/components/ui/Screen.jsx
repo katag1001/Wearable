@@ -30,8 +30,12 @@ import { BottomPanel, panelPage, TopPanel } from "../soft/Panels";
 import { SoftScreen } from "../soft/SoftScreen";
 import { useHeaderSpace } from "../soft/useHeaderSpace";
 
+// OVERHAUL #34: `panelTitle` (new) - a page that keeps the keyboard
+// handling (log in, register) but gets the milk top panel with this title,
+// like every other page.
 export const Screen = ({
   pageTitle,
+  panelTitle,
   onBack,
   title,
   subtitle,
@@ -82,7 +86,17 @@ export const Screen = ({
     <View style={[styles.screen, { paddingTop: headerSpace }]}>
       <Atmosphere />
 
-      <SafeAreaView style={styles.fill} edges={edges}>
+      {panelTitle ? (
+        <TopPanel>
+          <Text style={styles.panelTitle}>{panelTitle}</Text>
+        </TopPanel>
+      ) : null}
+
+      {/* OVERHAUL #34: under a top panel, the panel covers the top edge. */}
+      <SafeAreaView
+        style={styles.fill}
+        edges={panelTitle ? edges.filter((edge) => edge !== "top") : edges}
+      >
         <KeyboardAvoidingView
           style={styles.fill}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -127,6 +141,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   title: type.screenTitle,
+  panelTitle: type.pageTitle, // OVERHAUL #34 (new)
   subtitle: {
     ...type.body,
     marginBottom: space.xs,

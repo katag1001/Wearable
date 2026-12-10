@@ -31,7 +31,8 @@ export default function LoginScreen() {
 
   return (
     <Screen
-      title="LovedWornSeen"
+      // OVERHAUL #34: the name in a top panel (was title="LovedWornSeen").
+      panelTitle="LovedWornSeen"
       subtitle="Log in to your wardrobe"
       centered
       edges={["top", "bottom"]}

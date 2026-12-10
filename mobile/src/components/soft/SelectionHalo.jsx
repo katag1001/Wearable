@@ -6,7 +6,8 @@ import { StyleSheet, View } from "react-native";
 
 import { selection } from "../../theme/soft";
 
-const WIDTH = 3;
+// OVERHAUL #4: was a fixed 3.
+const WIDTH = selection.ringWidth;
 
 export const SelectionHalo = ({ radius }) => (
   <View

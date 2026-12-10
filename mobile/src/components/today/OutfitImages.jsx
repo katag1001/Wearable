@@ -38,7 +38,7 @@ import {
 } from "@core/outfits/outfitLayout.js";
 
 import { colors } from "../../theme/tokens";
-import { loaderSizes, radii, space } from "../../theme/soft";
+import { gridCard, loaderSizes, space } from "../../theme/soft";
 import { BubbleLoader } from "../soft/BubbleLoader";
 import { PressableScale } from "../soft/PressableScale";
 import { OutfitBackground } from "../outfits/OutfitBackground";
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   image: {
-    borderRadius: radii.tile,
+    borderRadius: gridCard.radius, // OVERHAUL #11: was radii.tile (20)
     backgroundColor: colors.itemBackground,
   },
   canvas: {

@@ -32,7 +32,7 @@ import { createContext, use, useEffect, useRef, useState } from "react";
 import { Animated, PanResponder, StyleSheet, View } from "react-native";
 
 import { colors } from "../../theme/tokens";
-import { boxEdge, motion, radii } from "../../theme/soft";
+import { motion, radii, shadows } from "../../theme/soft";
 
 // What's left showing when it's tucked away: the strip with the handle.
 export const PULL_UP_PEEK = 30;
@@ -216,10 +216,12 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: colors.pageBackground,
-    borderTopLeftRadius: radii.sheet,
-    borderTopRightRadius: radii.sheet,
+    // OVERHAUL #9: 8 corners and a neutral shadow, like the top panel (was
+    // radii.sheet 36 and ...boxEdge).
+    borderTopLeftRadius: radii.topPanel,
+    borderTopRightRadius: radii.topPanel,
     borderCurve: "continuous",
-    ...boxEdge,
+    boxShadow: shadows.pullUp,
   },
   // Fills the rest of a panel with a set height.
   content: {
@@ -235,7 +237,7 @@ const styles = StyleSheet.create({
   handle: {
     width: 40,
     height: 5,
-    borderRadius: radii.pill,
+    borderRadius: radii.button, // OVERHAUL #9: was radii.pill
     backgroundColor: colors.imageBackground,
   },
 });

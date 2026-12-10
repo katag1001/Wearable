@@ -11,7 +11,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { MAX_TEXT_LENGTH, MAX_TEXT_LINES } from "@core/outfits/outfitLayout.js";
 
 import { colors } from "../../theme/tokens";
-import { accent, radii, space, surface, type } from "../../theme/soft";
+import { ink, lines, radii, space, surface, type } from "../../theme/soft";
 import { PressableScale } from "../soft/PressableScale";
 import { Button, Sheet, TextField } from "../ui";
 import { WORD_COLOURS, WORD_GROUPS, wordFontById, wordTextStyle } from "./words";
@@ -87,7 +87,7 @@ export const WordsSheet = ({ words, editing = false, onClose, onDone }) => {
                   accessibilityState={{ selected: chosen }}
                   style={[styles.font, chosen && styles.chosenFont]}
                 >
-                  <Text style={[styles.fontSample, { fontFamily: font.family }]}>{font.label}</Text>
+                  <Text style={[styles.fontSample, chosen && styles.chosenFontSample, { fontFamily: font.family }]}>{font.label}</Text>
                 </PressableScale>
               );
             })}
@@ -126,7 +126,11 @@ const styles = StyleSheet.create({
   preview: {
     minHeight: 96,
     borderRadius: radii.tile,
-    backgroundColor: accent.wash,
+    // OVERHAUL #22: a neutral panel (was accent.wash, lavender). Still
+    // tinted so white words show.
+    backgroundColor: colors.imageBackground,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: lines.hairline,
     alignItems: "center",
     justifyContent: "center",
     padding: space.sm,
@@ -137,11 +141,19 @@ const styles = StyleSheet.create({
   font: {
     paddingHorizontal: space.sm,
     paddingVertical: space.xs,
-    borderRadius: radii.pill,
+    // OVERHAUL #22: a 4-corner chip with a hairline (was radii.pill, no
+    // edge); chosen = ink (colors.selected) with a white sample.
+    borderRadius: radii.button,
     backgroundColor: surface.white,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: lines.hairline,
   },
   chosenFont: {
     backgroundColor: colors.selected,
+    borderColor: colors.selected,
+  },
+  chosenFontSample: {
+    color: colors.selectedLabel,
   },
   fontSample: {
     ...type.body,
@@ -161,13 +173,13 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   chosenRing: {
-    borderColor: accent.deep,
+    borderColor: ink.main, // OVERHAUL #22: was accent.deep
   },
   dot: {
     width: DOT_SIZE,
     height: DOT_SIZE,
     borderRadius: DOT_SIZE / 2,
     borderWidth: 1,
-    borderColor: accent.wash,
+    borderColor: lines.hairline, // OVERHAUL #22: was accent.wash
   },
 });

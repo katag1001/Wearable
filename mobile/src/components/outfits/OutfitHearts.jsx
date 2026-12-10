@@ -22,7 +22,7 @@ export const OutfitHearts = ({ favourite, onFavourite, onMismatch, onEdit, size 
         label="Mismatch"
         onPress={onMismatch}
         size={size}
-        tone="quiet"
+        tone="main" // OVERHAUL #12: was "quiet"
         hitSlop={10}
       />
     ) : null}
@@ -33,7 +33,7 @@ export const OutfitHearts = ({ favourite, onFavourite, onMismatch, onEdit, size 
         label="Edit outfit"
         onPress={onEdit}
         size={size}
-        tone="quiet"
+        tone="main" // OVERHAUL #12: was "quiet"
         hitSlop={10}
       />
     ) : null}
