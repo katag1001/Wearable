@@ -9,7 +9,7 @@
 import { useEffect, useRef } from "react";
 import { Animated, StyleSheet } from "react-native";
 
-import { houseBox, motion, space } from "../../theme/soft";
+import { motion, space } from "../../theme/soft"; // LOOK-LOG #3: houseBox no longer used
 import { NoteRow } from "../soft/NoteRow";
 
 export const NoteBanner = ({ notes, onDismiss }) => {
@@ -39,22 +39,25 @@ export const NoteBanner = ({ notes, onDismiss }) => {
           key={note.key}
           kind={note.kind}
           text={note.text}
-          onDismiss={() => onDismiss(note.key)}
+          // LOOK-LOG #4: `fixed` notes (the page's errors and notices) have
+          // no cross. Was always () => onDismiss(note.key).
+          onDismiss={note.fixed || !onDismiss ? undefined : () => onDismiss(note.key)}
+          // LOOK-LOG #12: #10's `caption` (centred, no dot) undone.
         />
       ))}
     </Animated.View>
   );
 };
 
+// LOOK-LOG #3: now a plain caption under the outfit (mock-up C) - no box.
+// Was: marginHorizontal -(space.gutter - space.md), marginBottom space.xs,
+// paddingVertical space.sm, paddingHorizontal space.md, gap space.xs,
+// ...houseBox.
 const styles = StyleSheet.create({
   banner: {
-    // Out past the page gutter, to the same space from the screen's sides
-    // as above it (Today's bottom tab's top padding).
-    marginHorizontal: -(space.gutter - space.md),
-    marginBottom: space.xs,
-    paddingVertical: space.sm,
-    paddingHorizontal: space.md,
-    gap: space.xs,
-    ...houseBox,
+    gap: space.xxs,
+    // LOOK-LOG #11: a little more room above and below (was none of its
+    // own - just the picker's 12px gaps).
+    paddingVertical: space.xxs,
   },
 });

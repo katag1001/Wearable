@@ -11,7 +11,8 @@ export const TOUR_STEPS = [
   {
     target: "wear",
     title: "Wear it",
-    text: "Tap the heart to choose this outfit today. This way we can always recommend you new pieces and you can keep track of what you've worn.",
+    // LOOK-LOG #3: was "Tap the heart to choose this outfit today. ..."
+    text: "Tap Wear this outfit to choose it for today. This way we can always recommend you new pieces and you can keep track of what you've worn.",
   },
   {
     target: "mismatch",

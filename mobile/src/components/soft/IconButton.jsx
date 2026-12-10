@@ -11,7 +11,8 @@ import { Pressable, StyleSheet } from "react-native";
 
 import { iconSizes, ink } from "../../theme/soft";
 
-const TONES = { soft: ink.soft, quiet: ink.muted };
+// LOOK-LOG #3: "main" added (Today's broken heart and shoe, full ink).
+const TONES = { soft: ink.soft, quiet: ink.muted, main: ink.main };
 
 export const IconButton = ({
   icon,

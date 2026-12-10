@@ -29,10 +29,11 @@ import {
   takeRemovedOutfits,
   takeReplacedOutfits,
 } from "../../../components/outfits/outfitHandoff";
-import { OutfitRebuildNote } from "../../../components/outfits/OutfitRebuildNote";
+// LOOK-LOG #4: OutfitRebuildNote no longer used here (its note is in pageNotes).
+import { NoteBanner } from "../../../components/today/NoteBanner";
 import { takePlanChanged } from "../../../components/plan/planChanged";
 import {
-  BottomPanel,
+  // LOOK-LOG #3: BottomPanel no longer used here.
   BubbleCelebration,
   BubbleLoader,
   PageHeader,
@@ -118,7 +119,9 @@ export default function TodayScreen() {
   );
 
   // Today's list built again after a preference change: show the new one.
-  const { rebuiltCount } = useOutfitRebuild();
+  // LOOK-LOG #4: `updating` added (was just rebuiltCount) - the rebuild
+  // note now sits in pageNotes rather than OutfitRebuildNote.
+  const { rebuiltCount, updating } = useOutfitRebuild();
   const seenRebuilds = useRef(rebuiltCount);
 
   useEffect(() => {
@@ -148,6 +151,22 @@ export default function TodayScreen() {
     !today.message &&
     Boolean(today.wornToday) &&
     !today.showSelector;
+
+  // LOOK-LOG #4 (new): the page's notes, shown as a caption under the
+  // outfit (mock-up C) - location and weather errors, the "few outfits fit
+  // the weather" notice (shared/todayMessages.json - only while swiping,
+  // not on the outfit worn today) and "Updating your outfits…". No cross:
+  // they go when they're no longer true.
+  const pageNotes = [
+    location.error ? { key: "location", kind: "error", text: location.error } : null,
+    weather.error ? { key: "weather-error", kind: "error", text: weather.error } : null,
+    !showingWorn && today.weatherNoticeText
+      ? { key: "weather-notice", kind: "info", text: today.weatherNoticeText }
+      : null,
+    updating ? { key: "rebuild", kind: "info", text: "Updating your outfits…" } : null,
+  ]
+    .filter(Boolean)
+    .map((note) => ({ ...note, fixed: true }));
 
   const outfitSection = () => {
     if (tour?.running) {
@@ -179,6 +198,7 @@ export default function TodayScreen() {
         onCelebrate={() => setCelebrating(true)}
         onChangeShoes={() => setChoosingShoes(true)}
         onNotThisOutfit={() => setGivingFeedback(true)}
+        pageNotes={pageNotes}
       />
     );
   };
@@ -210,9 +230,14 @@ export default function TodayScreen() {
       ? `${capitalise(today.todayTag)} outfit`
       : "Today";
 
+  // LOOK-LOG #4: worked out here, so the page knows whether the picker
+  // (which shows pageNotes itself) is on screen.
+  const section = outfitSection();
+
   return (
     <SoftScreen
-      weather={weather.weather}
+      // LOOK-LOG #13: no weather, so the atmosphere matches Wardrobe's
+      // (was weather={weather.weather}, which leaned it cold or warm).
       // Fixed to the screen (no scrolling) - the outfit photos shrink to
       // fit it.
       scroll={false}
@@ -220,8 +245,11 @@ export default function TodayScreen() {
       // safe area and gutter itself.
       edges={[]}
       contentStyle={panelPage}
+      // LOOK-LOG #13: the atmosphere is back behind the cards, as on
+      // Wardrobe - `plain` (#3, a white page) taken off.
     >
       {/* The top tab, pulled down from the top of the screen. */}
+      {/* LOOK-LOG #9: the glow (#7, `glow`) taken off again. */}
       <TopPanel>
         {/* The greeting, with the way to the profile menu on the right. */}
         <PageHeader
@@ -254,7 +282,7 @@ export default function TodayScreen() {
           {weather.weather ? (
             <View style={[styles.column, styles.right]}>
               <View style={styles.temperature}>
-                <WeatherIcon code={weather.weather.code} />
+                <WeatherIcon code={weather.weather.code} /* LOOK-LOG #8: rainbow taken off */ />
                 <Text style={styles.headline}>
                   {weather.weather.min}° – {weather.weather.max}°
                 </Text>
@@ -272,17 +300,24 @@ export default function TodayScreen() {
         </View>
       </TopPanel>
 
-      {/* The bottom tab, pulled up to meet it. */}
-      <BottomPanel>
-        <SoftNote text={location.error} />
-        <SoftNote text={weather.error} />
-        {/* When few outfits fit the weather (shared/todayMessages.json) -
-            only while swiping them, not on the outfit worn today. */}
-        <SoftNote text={showingWorn ? null : today.weatherNoticeText} type="info" />
-        <OutfitRebuildNote />
+      {/* LOOK-LOG #3: the outfit straight on the white page - this was the
+          bottom milk panel, <BottomPanel>, pulled up to meet the top one. */}
+      <View style={styles.body}>
+        {/* LOOK-LOG #4: these four notes were house boxes here, above the
+            outfit:
+              <SoftNote text={location.error} />
+              <SoftNote text={weather.error} />
+              <SoftNote text={showingWorn ? null : today.weatherNoticeText} type="info" />
+              <OutfitRebuildNote />
+            Now they're `pageNotes`, in the caption under the outfit. */}
+        <View style={styles.outfit}>{section}</View>
 
-        <View style={styles.outfit}>{outfitSection()}</View>
-      </BottomPanel>
+        {/* Nothing from the picker (a loader, a message): the notes on
+            their own at the bottom. */}
+        {section?.type !== OutfitPicker && pageNotes.length ? (
+          <NoteBanner notes={pageNotes} />
+        ) : null}
+      </View>
 
       <TagPicker
         visible={pickingTag}
@@ -332,5 +367,14 @@ const styles = StyleSheet.create({
   },
   outfit: {
     flex: 1,
+  },
+  // LOOK-LOG #3 (new): BottomPanel's spacing without its milk, corners or
+  // shadow.
+  body: {
+    flex: 1,
+    paddingHorizontal: space.gutter,
+    paddingTop: space.sm,
+    paddingBottom: space.md,
+    gap: space.sm,
   },
 });

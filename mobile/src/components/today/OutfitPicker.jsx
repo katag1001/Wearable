@@ -33,11 +33,13 @@ import { trendNoteText } from "@core/today/trendNote.js";
 
 import { handOverOutfit } from "../outfits/outfitHandoff";
 import { space } from "../../theme/soft";
+import { IconButton } from "../soft/IconButton";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
-import { ActionButton } from "./ActionButton";
 import { NoteBanner } from "./NoteBanner";
+import { OutfitDots } from "./OutfitDots";
 import { OutfitImages } from "./OutfitImages";
+import { OutfitStack, outfitCardStyle } from "./OutfitStack";
 import { SwipeDeck } from "./SwipeDeck";
 
 export const OutfitPicker = ({
@@ -46,6 +48,10 @@ export const OutfitPicker = ({
   onCelebrate,
   onChangeShoes,
   onNotThisOutfit,
+  // LOOK-LOG #4 (new): the page's own notes (location and weather errors,
+  // the weather notice, the rebuild note), shown in the caption with the
+  // outfit's - or under whatever stands in for the outfit.
+  pageNotes = [],
 }) => {
   const { filteredOutfits } = today;
   const outfit = worn ? today.wornOutfit : today.selectedOutfit;
@@ -65,6 +71,18 @@ export const OutfitPicker = ({
     }
   };
 
+  // LOOK-LOG #4: with no outfit on show, the page's notes still sit at the
+  // bottom, under what's shown instead.
+  const withPageNotes = (content) =>
+    pageNotes.length ? (
+      <View style={styles.picker}>
+        <View style={styles.deck}>{content}</View>
+        <NoteBanner notes={pageNotes} />
+      </View>
+    ) : (
+      content
+    );
+
   // Past the picked tag's or collection's last outfit, or it has none.
   const collectionName = today.todayCollection?.name ?? null;
 
@@ -75,7 +93,7 @@ export const OutfitPicker = ({
       : `No more ${tagWords} outfits that fit today's weather`;
 
     if (!filteredOutfits.length) {
-      return (
+      return withPageNotes(
         <EmptyState
           bubble={false}
           title={
@@ -89,7 +107,7 @@ export const OutfitPicker = ({
     }
 
     // Still a card, so swiping back reaches the last outfit.
-    return (
+    return withPageNotes(
       <View style={styles.deck}>
         <SwipeDeck
           enabled={today.canMove}
@@ -115,7 +133,7 @@ export const OutfitPicker = ({
 
     // No outfits at all yet: start them off with a first piece.
     if (!today.hasOutfits) {
-      return (
+      return withPageNotes(
         <EmptyState
           bubble={false}
           title="No outfits saved for today"
@@ -129,7 +147,7 @@ export const OutfitPicker = ({
     // Under 20 pieces and nothing for today: more pieces, not the weather
     // notice (useToday's needsMorePieces).
     if (today.needsMorePieces) {
-      return (
+      return withPageNotes(
         <EmptyState
           bubble={false}
           title="Your wardrobe needs a few more pieces"
@@ -140,7 +158,7 @@ export const OutfitPicker = ({
       );
     }
 
-    return <EmptyState bubble={false} title="No outfits saved for today" />;
+    return withPageNotes(<EmptyState bubble={false} title="No outfits saved for today" />);
   }
 
   const trendNote = trendNoteText(outfit.trendNote);
@@ -149,7 +167,9 @@ export const OutfitPicker = ({
 
   // Tights only on today's list thanks to its tights range; trends (the
   // outfit, or the shoe shown) for users who care a lot about trends.
+  // LOOK-LOG #4: the page's notes first (was only the outfit's).
   const notes = [
+    ...pageNotes,
     outfit.outsideWeather && !worn
       ? { key: "weather", kind: "weather", text: "This one's outside today's weather." }
       : null,
@@ -158,14 +178,22 @@ export const OutfitPicker = ({
     shoeTrendNote ? { key: `shoe-${shoe?._id}`, kind: "trend", text: shoeTrendNote } : null,
   ]
     .filter(Boolean)
-    .map((note) => ({ ...note, key: `${outfitKey}-${note.key}` }))
+    .map((note) => (note.fixed ? note : { ...note, key: `${outfitKey}-${note.key}` }))
     .filter((note) => !dismissed.has(note.key));
 
   const dismiss = (key) => setDismissed((last) => new Set(last).add(key));
 
+  // LOOK-LOG #3: mock-up C. The outfit on the plain page; the broken heart
+  // in its top right corner; under it the dots (in place of the side
+  // arrows), the notes as a caption (they were a box across the top of the
+  // card) and the black Wear button (the round heart buttons over the
+  // photos before). The whole old version: context/look-refresh-backup/
+  // OutfitPicker.jsx.
   return (
     <View style={styles.picker}>
-      <View style={styles.deck}>
+      {/* LOOK-LOG #5: the outfit on a card, on a stack while there are
+          others to swipe to (was straight on the page). */}
+      <OutfitStack stacked={!worn && today.canMove}>
         <SwipeDeck
           enabled={!worn && today.canMove}
           cardKey={outfitKey}
@@ -173,11 +201,7 @@ export const OutfitPicker = ({
           onPrev={today.goPrev}
           noun="outfit"
           fill
-          header={
-            notes.length ? (
-              <NoteBanner key={outfitKey} notes={notes} onDismiss={dismiss} />
-            ) : null
-          }
+          arrows={false}
         >
           {/* A tap (not a swipe) opens the outfit to change its details. */}
           <Pressable
@@ -194,47 +218,62 @@ export const OutfitPicker = ({
               fit
               imageStyle={styles.photo}
             />
+
+            {/* LOOK-LOG #5: in the card's top right corner, so it goes with
+                the card when it's swiped (was over the deck, outside it). */}
+            {worn ? null : (
+              <IconButton
+                icon="heart-broken-outline"
+                iconSet={MaterialCommunityIcons}
+                label="Not this outfit"
+                tone="main"
+                onPress={onNotThisOutfit}
+                style={styles.notThis}
+              />
+            )}
           </Pressable>
         </SwipeDeck>
-      </View>
+      </OutfitStack>
 
-      {/* Over the bottom of the photos: the two hearts stacked in the
-          bottom left corner (Change outfit once it's worn), the shoe in the
-          bottom right. Touches between them still reach the outfit
-          (box-none). No stars here for now. */}
-      <View style={styles.actions} pointerEvents="box-none">
+      {worn ? null : (
+        <OutfitDots
+          count={filteredOutfits.length}
+          index={today.currentIndex}
+          onNext={today.goNext}
+          onPrev={today.goPrev}
+        />
+      )}
+
+      {notes.length ? (
+        <NoteBanner key={outfitKey} notes={notes} onDismiss={dismiss} />
+      ) : null}
+
+      {/* The shoe stays until the to-do "replace Change shoes with Edit". */}
+      <View style={styles.actions}>
         {worn ? (
-          // Just the circle: the swap icon says it.
-          <ActionButton
-            icon="repeat"
+          <Button
             label="Change outfit"
+            variant="outline"
             onPress={today.showOutfitPicker}
+            style={styles.wear}
           />
         ) : (
-          <View style={styles.hearts}>
-            <ActionButton
-              icon="heart-broken-outline"
-              iconSet={MaterialCommunityIcons}
-              label="Not this outfit"
-              onPress={onNotThisOutfit}
-            />
-            <ActionButton
-              icon="heart-outline"
-              iconSet={MaterialCommunityIcons}
-              label="Wear this outfit today"
-              onPress={wear}
-              loading={today.wearing}
-            />
-          </View>
+          <Button
+            label="Wear this outfit"
+            variant="solid"
+            onPress={wear}
+            loading={today.wearing}
+            style={styles.wear}
+          />
         )}
 
         {today.footwear.hasFootwear ? (
-          <ActionButton
+          <IconButton
             icon="shoe-sneaker"
             iconSet={MaterialCommunityIcons}
             label="Change shoes"
+            tone="main"
             onPress={onChangeShoes}
-            small
           />
         ) : null}
       </View>
@@ -251,28 +290,34 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
   },
-  // No box: the outfit sits straight on the page's white middle.
+  // LOOK-LOG #5: the outfit's card (outfitCardStyle). Was just { flex: 1 }
+  // - no box, the outfit straight on the page.
   card: {
     flex: 1,
+    ...outfitCardStyle,
   },
   // The photos have their backgrounds removed; no tile behind them.
   photo: {
     backgroundColor: "transparent",
   },
+  // LOOK-LOG #3: was an absolute row over the bottom of the photos
+  // (position absolute, left/right 0, bottom space.sm, zIndex/elevation 2,
+  // space-between, flex-end) with `hearts` ({ gap: space.sm }) stacked in it.
   actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+  },
+  wear: {
+    flex: 1,
+  },
+  // LOOK-LOG #3 (new): the broken heart in the outfit's top right corner,
+  // above the card so a drag starting elsewhere still swipes.
+  notThis: {
     position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: space.sm,
-    // Above the swipe deck's side arrows (zIndex / elevation 1), which run
-    // the full height of the outfit and would otherwise take the taps.
+    top: space.xs, // LOOK-LOG #5: was 0
+    right: space.xs, // LOOK-LOG #5: was 0
     zIndex: 2,
     elevation: 2,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-  },
-  hearts: {
-    gap: space.sm,
   },
 });

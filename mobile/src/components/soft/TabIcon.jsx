@@ -9,15 +9,21 @@ import Feather from "@expo/vector-icons/Feather";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { StyleSheet, View } from "react-native";
 
-import { accent, radii, shadows } from "../../theme/soft";
+import { tabDot } from "../../theme/soft";
 
 const SETS = { feather: Feather, mci: MaterialCommunityIcons };
 
+// LOOK-LOG #3: the active tab has a tiny coloured dot under its icon in
+// place of the lavender pill. Was:
+//   <View style={[styles.pill, focused && styles.active]}>
+//     <Icon name={icon} size={21} color={color} />
+//   </View>
 export const TabIcon = ({ icon, iconSet = "feather", focused, color }) => {
   const Icon = SETS[iconSet];
   return (
-    <View style={[styles.pill, focused && styles.active]}>
-      <Icon name={icon} size={21} color={color} />
+    <View style={styles.slot}>
+      <Icon name={icon} size={20} color={color} />
+      <View style={[styles.dot, focused && styles.dotOn]} />
     </View>
   );
 };
@@ -29,17 +35,22 @@ export const tabIcon =
   );
 
 const styles = StyleSheet.create({
-  // As tall as the tab bar's icon slot (28) so the label keeps its place;
-  // wider, so it centres and overhangs it sideways.
-  pill: {
+  // LOOK-LOG #3: was `pill` (52 x 28, radii.pill) and `active`
+  // (accent.wash fill, shadows.tabBubble).
+  // As tall as the tab bar's icon slot (28) so the label keeps its place.
+  slot: {
     width: 52,
     height: 28,
-    borderRadius: radii.pill,
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "flex-start",
+    gap: 3,
   },
-  active: {
-    backgroundColor: accent.wash,
-    boxShadow: shadows.tabBubble,
+  dot: {
+    width: tabDot.size,
+    height: tabDot.size,
+    borderRadius: tabDot.size / 2,
+  },
+  dotOn: {
+    backgroundColor: tabDot.colour,
   },
 });

@@ -14,15 +14,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { space, surface } from "../../theme/soft";
 import { Atmosphere } from "./Atmosphere";
 
+// LOOK-LOG #3: `plain` (new) - a plain white page with no Atmosphere
+// (Today, mock-up C).
 export const SoftScreen = ({
   weather,
   scroll = true,
   edges = ["top"],
   contentStyle,
+  plain = false,
   children,
 }) => (
-  <View style={styles.screen}>
-    <Atmosphere weather={weather} />
+  <View style={[styles.screen, plain && styles.plain]}>
+    {plain ? null : <Atmosphere weather={weather} />}
 
     <SafeAreaView style={styles.fill} edges={edges}>
       <KeyboardAvoidingView
@@ -48,6 +51,10 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: surface.milk,
+  },
+  // LOOK-LOG #3 (new).
+  plain: {
+    backgroundColor: surface.page,
   },
   fill: {
     flex: 1,

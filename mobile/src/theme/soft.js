@@ -7,10 +7,11 @@ import { Easing } from "react-native";
 
 // Ink is a deep plum-grey, never black. Pearl sits behind clothes and
 // swatches only: a warm white with no hue, so garments read true.
+// LOOK-LOG #3: ink is now a neutral near-black and greys (mock-up C).
 export const ink = {
-  main: "#3B3545",
-  soft: "#6A6374",
-  muted: "#A29BAA",
+  main: "#1C1C1C", // LOOK-LOG #3: was "#3B3545"
+  soft: "#5E5E5E", // LOOK-LOG #3: was "#6A6374"
+  muted: "#8E8E8E", // LOOK-LOG #3: was "#A29BAA"
 };
 
 export const surface = {
@@ -19,8 +20,14 @@ export const surface = {
   white: "#FFFFFF",
   // Translucent white over the atmosphere (cards, bubbles).
   veil: "rgba(255, 255, 255, 0.62)",
+  // LOOK-LOG #3 (new): a plain page with no atmosphere (Today).
+  page: "#FFFFFF",
 };
 
+// LOOK-LOG #3 (new): a thin dividing line (the tab bar's top edge).
+export const lines = {
+  hairline: "#E4E1DC",
+};
 // Each hue has a job: blush = loved/worn, lavender = the app (focus,
 // selection), sky = cold, mint = fresh/success, peach = warm.
 // Washes fill large areas; mids are for small accents only.
@@ -80,6 +87,27 @@ export const accent = {
   wash: wash.lavender,
   mid: mid.lavender,
   deep: deep.lavender,
+};
+
+// LOOK-LOG #3 (new): the tiny bubble-coloured dot under the active tab's
+// icon (soft/TabIcon).
+export const tabDot = {
+  size: 5,
+  colour: accent.mid,
+};
+
+// LOOK-LOG #3 (new): Today's row of dots under the outfit (today/OutfitDots):
+// one per outfit, the one on show a short dark bar.
+export const outfitDots = {
+  size: 5,
+  // LOOK-LOG #15: back to 16 (#6 made it 22 for the rainbow).
+  currentWidth: 16,
+  gap: 7,
+  colour: "#CFCBC5",
+  current: ink.main,
+  // LOOK-LOG #6 (new): the current outfit's bar is the bubble rainbow,
+  // left to right (was the plain `current` colour).
+  currentRun: [mid.blush, mid.lavender, mid.sky, mid.mint, mid.peach],
 };
 
 // Loved / worn (blush): the wear heart, and Today's round buttons when
@@ -190,6 +218,7 @@ export const fonts = {
 
 // Every text size in the app, smallest to largest.
 export const textSizes = {
+  xxxs: 10, // LOOK-LOG #3: new (tab labels)
   xxs: 11,
   xs: 12,
   sm: 13,
@@ -197,6 +226,7 @@ export const textSizes = {
   base: 15,
   lg: 16,
   xl: 17,
+  h6: 18, // LOOK-LOG #2: was 19 (#1 added it)
   h5: 20,
   h4: 22,
   h3: 24,
@@ -208,7 +238,7 @@ export const textSizes = {
 // chip labels.
 const SMALL_CAPS = {
   fontFamily: fonts.light,
-  fontSize: textSizes.xs,
+  fontSize: textSizes.xxs, // LOOK-LOG #1: was textSizes.xs (12)
   lineHeight: 18,
   letterSpacing: 1.4,
   textTransform: "uppercase",
@@ -219,8 +249,8 @@ export const type = {
   // The top line of every tab page (components/soft/PageHeader).
   pageTitle: {
     fontFamily: fonts.light,
-    fontSize: textSizes.h2,
-    lineHeight: 32,
+    fontSize: textSizes.h4, // LOOK-LOG #2: was textSizes.h5 (20); #1: was textSizes.h2 (26)
+    lineHeight: 28, // LOOK-LOG #2: was 26; #1: was 32
     letterSpacing: -0.3,
     color: ink.main,
   },
@@ -287,8 +317,8 @@ export const type = {
   // the same size as Today's "Hey Katy" (pageTitle).
   screenTitle: {
     fontFamily: fonts.light,
-    fontSize: textSizes.h2,
-    lineHeight: 32,
+    fontSize: textSizes.h4, // LOOK-LOG #2: was textSizes.h5 (20); #1: was textSizes.h2 (26)
+    lineHeight: 28, // LOOK-LOG #2: was 26; #1: was 32
     letterSpacing: -0.3,
     color: ink.main,
   },
@@ -338,8 +368,8 @@ export const type = {
   // Today: the weekday and temperature, and the tag and season under them.
   todayHeadline: {
     fontFamily: fonts.light,
-    fontSize: textSizes.h5,
-    lineHeight: 26,
+    fontSize: textSizes.h6, // LOOK-LOG #1: was textSizes.h5 (20)
+    lineHeight: 24, // LOOK-LOG #2: was 25; #1: was 26
     color: ink.main,
   },
   todaySubline: SMALL_CAPS,
@@ -361,9 +391,10 @@ export const type = {
   // Inter sits taller than the system font the bar is sized for; a fixed
   // line lifts it clear.
   tabLabel: {
-    fontFamily: fonts.medium,
-    fontSize: textSizes.xxs,
-    letterSpacing: 0.3,
+    fontFamily: fonts.regular, // LOOK-LOG #3: was fonts.medium
+    fontSize: textSizes.xxxs, // LOOK-LOG #3: was textSizes.xxs (11)
+    letterSpacing: 1, // LOOK-LOG #3: was 0.3
+    textTransform: "uppercase", // LOOK-LOG #3: new
     lineHeight: 14,
   },
 };
@@ -389,6 +420,10 @@ export const radii = {
   card: 28,
   sheet: 36,
   pill: 999,
+  // LOOK-LOG #3 (new): the top milk panel's bottom corners (was sheet, 36)
+  // and the squarer buttons (ui/Button's solid and outline).
+  topPanel: 8,
+  button: 4,
 };
 
 // Plain icons (soft/IconButton): headers, close crosses and the icons in a
@@ -438,6 +473,49 @@ export const shadows = {
   tabBubble: TAB_ICON,
   // The round select tick on an outfit card.
   tick: SOFT,
+  // LOOK-LOG #3 (new): the top milk panel, lifted off the white page (it
+  // used boxEdge, the soft shadow).
+  topPanel: "0px 6px 22px rgba(0, 0, 0, 0.10)",
+  // LOOK-LOG #5 (new): Today's outfit card, and the cards peeking out
+  // under it (today/OutfitStack).
+  outfitCard: "0px 4px 16px rgba(0, 0, 0, 0.08)",
+  stackCard: "0px 2px 6px rgba(0, 0, 0, 0.05)",
+};
+
+// LOOK-LOG #7 (new): a faint glow of bubble colour in the top milk panel's
+// right-hand side (soft/Panels TopPanel `glow`): soft round patches, each
+// at most `strength` at its centre, fading to nothing.
+export const topPanelGlow = {
+  strength: 0.35,
+  // LOOK-LOG #8: more purply - lavender now leads (bigger, plus a second
+  // deeper-lavender patch), sky and blush smaller hints at its edges. #7
+  // was: lavender 88%/18% r42%, sky 70%/70% r38%, blush 100%/85% r30%.
+  patches: [
+    { colour: mid.lavender, cx: "86%", cy: "22%", r: "50%" },
+    { colour: deep.lavender, cx: "96%", cy: "40%", r: "30%" },
+    { colour: mid.sky, cx: "66%", cy: "80%", r: "26%" },
+    { colour: mid.blush, cx: "100%", cy: "95%", r: "22%" },
+  ],
+};
+
+// LOOK-LOG #7 (new): the rainbow weather icon (soft/WeatherIcon `rainbow`),
+// top left to bottom right - deeper than the bubble mids so a thin line
+// still shows on the milk.
+export const weatherRainbow = [deep.blush, deep.lavender, "#7E9CCF", "#7FB5A1"];
+
+// LOOK-LOG #5 (new): Today's outfit as a card on a small stack
+// (today/OutfitStack, mock-up "Stack 2"): white cards with a thin edge;
+// each one behind is `inset` narrower on each side and shows `peek` below
+// the one in front.
+export const outfitStack = {
+  fill: surface.white,
+  edge: lines.hairline,
+  radius: radii.topPanel,
+  padding: space.sm,
+  inset: 9,
+  peek: 7,
+  shadow: shadows.outfitCard,
+  behindShadow: shadows.stackCard,
 };
 
 // The edge of the panels (Today's tabs, pull-up panels, sheets, dialogs)

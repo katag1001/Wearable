@@ -12,7 +12,18 @@ import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../../theme/tokens";
-import { iconSizes, loaderSizes, radii, shadows, space, surface, type } from "../../theme/soft";
+import {
+  fonts,
+  iconSizes,
+  ink,
+  loaderSizes,
+  radii,
+  shadows,
+  space,
+  surface,
+  textSizes,
+  type,
+} from "../../theme/soft";
 import { BubbleLoader } from "../soft/BubbleLoader";
 import { PressableScale } from "../soft/PressableScale";
 
@@ -77,6 +88,22 @@ const styles = StyleSheet.create({
   text: {
     minHeight: 40,
   },
+  // LOOK-LOG #3 (new): mock-up C's buttons - a solid near-black block with
+  // a white label (Today's Wear), and its outlined twin (Change outfit).
+  solid: {
+    minHeight: 46,
+    borderRadius: radii.button,
+    // LOOK-LOG #14: white with a soft shadow round it (the outfit card's).
+    // Was backgroundColor: ink.main - a near-black block.
+    backgroundColor: surface.white,
+    boxShadow: shadows.outfitCard,
+  },
+  outline: {
+    minHeight: 46,
+    borderRadius: radii.button,
+    borderWidth: 1,
+    borderColor: ink.main,
+  },
   dimmed: {
     opacity: 0.5,
   },
@@ -97,4 +124,15 @@ const styles = StyleSheet.create({
     color: colors.main,
   },
   textLabel: type.textAction,
+  // LOOK-LOG #3 (new).
+  solidLabel: {
+    color: ink.main, // LOOK-LOG #14: was surface.white
+    fontFamily: fonts.medium,
+    fontSize: textSizes.xs,
+  },
+  outlineLabel: {
+    color: ink.main,
+    fontFamily: fonts.medium,
+    fontSize: textSizes.xs,
+  },
 });

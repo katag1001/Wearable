@@ -5,15 +5,31 @@
 
 import { StyleSheet, Text, View } from "react-native";
 
-import { noteTints, semantic, space, type } from "../../theme/soft";
+import { iconSizes, noteTints, semantic, space, type } from "../../theme/soft";
 import { IconButton } from "./IconButton";
 
 const DOT = 7;
 
-export const NoteRow = ({ kind, text, onDismiss, dismissLabel = "Hide this note" }) => (
+// LOOK-LOG #10: `caption` (new) - no dot and the line centred (Today's
+// notes under the outfit, today/NoteBanner). With a cross, an empty space
+// the cross's width balances it on the left, so the words sit in the
+// middle of the row.
+export const NoteRow = ({
+  kind,
+  text,
+  onDismiss,
+  dismissLabel = "Hide this note",
+  caption = false,
+}) => (
   <View style={styles.row} accessibilityRole="text">
-    <View style={[styles.dot, { backgroundColor: noteTints[kind] }]} />
-    <Text style={[styles.text, kind === "error" && styles.error]}>{text}</Text>
+    {caption ? (
+      onDismiss ? <View style={styles.balance} /> : null
+    ) : (
+      <View style={[styles.dot, { backgroundColor: noteTints[kind] }]} />
+    )}
+    <Text style={[styles.text, caption && styles.centred, kind === "error" && styles.error]}>
+      {text}
+    </Text>
     {onDismiss ? (
       <IconButton icon="x" label={dismissLabel} size="small" tone="quiet" onPress={onDismiss} />
     ) : null}
@@ -37,5 +53,12 @@ const styles = StyleSheet.create({
   },
   error: {
     color: semantic.error,
+  },
+  // LOOK-LOG #10 (new).
+  centred: {
+    textAlign: "center",
+  },
+  balance: {
+    width: iconSizes.small,
   },
 });

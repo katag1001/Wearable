@@ -71,6 +71,9 @@ export const SwipeDeck = ({
   fill = false,
   cardKey,
   header,
+  // LOOK-LOG #3 (new): false hides the side arrows (Today shows dots
+  // instead, today/OutfitDots).
+  arrows = true,
   children,
 }) => {
   const x = useRef(new Animated.Value(0)).current;
@@ -178,12 +181,14 @@ export const SwipeDeck = ({
 
   const deck = (
     <View style={[styles.deck, fill && styles.fill]}>
-      <Arrow
-        name="chevron-left"
-        label={`Previous ${noun}`}
-        onPress={() => swipe(1)}
-        hidden={!enabled}
-      />
+      {arrows ? (
+        <Arrow
+          name="chevron-left"
+          label={`Previous ${noun}`}
+          onPress={() => swipe(1)}
+          hidden={!enabled}
+        />
+      ) : null}
 
       <Animated.View
         style={[styles.card, { transform: [{ translateX: x }, { rotate }] }]}
@@ -192,12 +197,14 @@ export const SwipeDeck = ({
         {children}
       </Animated.View>
 
-      <Arrow
-        name="chevron-right"
-        label={`Next ${noun}`}
-        onPress={() => swipe(-1)}
-        hidden={!enabled}
-      />
+      {arrows ? (
+        <Arrow
+          name="chevron-right"
+          label={`Next ${noun}`}
+          onPress={() => swipe(-1)}
+          hidden={!enabled}
+        />
+      ) : null}
     </View>
   );
 

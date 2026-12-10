@@ -15,6 +15,7 @@
 // location question (Today, app/(tabs)/.../index.jsx). Turning them off
 // is left to the phone's own settings.
 
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
@@ -31,11 +32,16 @@ const CHANNEL_ID = "daily-outfit";
 // without touching any other notification.
 const ID_PREFIX = "daily-outfit-";
 
+// True inside Expo Go, where creating a channel always fails (Expo Go's own
+// notification code, not ours) - it's skipped there to keep the log clean.
+const inExpoGo =
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+
 // Android 13+ only shows the permission question once a channel exists.
 // A failure here is logged but never stops the permission question or the
 // scheduling after it - without a channel Android falls back to its default.
 const ensureChannel = async () => {
-  if (Platform.OS !== "android") return;
+  if (Platform.OS !== "android" || inExpoGo) return;
 
   try {
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {

@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddMenu, TabButton, tabIcon } from "../../components/soft";
 import { OutfitRebuildProvider } from "../../outfitRebuild/OutfitRebuildProvider";
-import { ink, shadows, surface, type } from "../../theme/soft";
+import { ink, lines, surface, type } from "../../theme/soft"; // LOOK-LOG #3: shadows -> lines
 import { TourOverlay } from "../../tour/TourOverlay";
 import { TourProvider } from "../../tour/TourProvider";
 
@@ -43,14 +43,16 @@ export default function TabsLayout() {
               // No dark ripple circle on tap.
               tabBarButton: (props) => <TabButton {...props} />,
               tabBarActiveTintColor: ink.main,
-              tabBarInactiveTintColor: ink.muted,
+              tabBarInactiveTintColor: ink.soft, // LOOK-LOG #3: was ink.muted
               tabBarStyle: {
                 height: BAR_HEIGHT + insets.bottom,
                 paddingTop: 8,
-                backgroundColor: surface.milk,
-                borderTopWidth: 0,
+                backgroundColor: surface.white, // LOOK-LOG #3: was surface.milk
+                // LOOK-LOG #3: a thin line on top, no shadow. Was
+                // borderTopWidth: 0 and boxShadow: shadows.tabBar.
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderTopColor: lines.hairline,
                 elevation: 0,
-                boxShadow: shadows.tabBar,
               },
               tabBarLabelStyle: {
                 ...type.tabLabel,
