@@ -32,6 +32,12 @@
 // sticker; double-tap them on the outfit to change them. Stickers and
 // words turn with a two-finger twist.
 //
+// OUTFIT-CARD #9: the outfit's built on its card (OutfitFrame) - exactly
+// the shape and look of its card on the Outfits tab. The background fills
+// the card, nothing reaches past its edge, and the blank card shows before
+// anything's picked. (The background used to fill the whole space, wider
+// than the canvas, and pieces could hang off it.)
+//
 // `outfitAreaStyle`: the outfit space's margins on that screen. Fills the
 // space it's given, and clips the outfit as it moves with the panel.
 
@@ -70,6 +76,7 @@ import {
 } from "../../platform/myDecorations";
 import { ArrangeCanvas } from "./ArrangeCanvas";
 import { OutfitBackground } from "./OutfitBackground";
+import { OutfitFrame } from "./OutfitFrame";
 import { WordsSheet } from "./WordsSheet";
 import { DEFAULT_WORD_COLOUR, WORD_GROUPS } from "./words";
 import {
@@ -338,21 +345,32 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
           }}
         >
           <Animated.View style={[styles.fill, styles.centred, follow.style]}>
-            {/* The background fills the outfit's whole space, behind it. */}
-            <OutfitBackground background={background} />
-            {canvasWidth > 0 && !empty ? (
-              <ArrangeCanvas
-                pieces={pieces}
+            {/* OUTFIT-CARD #9: the card, with the background filling it
+                behind the pieces, clipped to it. Was the background straight
+                in here (filling the whole space) and the canvas only once
+                something was picked (canvasWidth > 0 && !empty). */}
+            {canvasWidth > 0 ? (
+              <OutfitFrame
                 width={canvasWidth}
-                // The same copy as the clothes row below, so a picked item
-                // is usually already loaded.
-                imageSize={300}
-                selectedKey={selectedKey}
-                onSelect={setSelectedKey}
-                onChange={builder.arrange}
-                onRemove={removePiece}
-                onEditWords={editWords}
-              />
+                height={Math.floor(canvasWidth * CANVAS_ASPECT)}
+                clip
+              >
+                <OutfitBackground background={background} />
+                {empty ? null : (
+                  <ArrangeCanvas
+                    pieces={pieces}
+                    width={canvasWidth}
+                    // The same copy as the clothes row below, so a picked item
+                    // is usually already loaded.
+                    imageSize={300}
+                    selectedKey={selectedKey}
+                    onSelect={setSelectedKey}
+                    onChange={builder.arrange}
+                    onRemove={removePiece}
+                    onEditWords={editWords}
+                  />
+                )}
+              </OutfitFrame>
             ) : null}
           </Animated.View>
           {/* Nothing picked yet: a small hanger in the middle of the space
@@ -552,6 +570,7 @@ const styles = StyleSheet.create({
   },
   centred: {
     justifyContent: "center",
+    alignItems: "center", // OUTFIT-CARD #9: the card's centred both ways
   },
   emptyOutfit: {
     position: "absolute",

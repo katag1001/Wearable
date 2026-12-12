@@ -140,6 +140,7 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
     panelOffset,
     panelHeight,
     openVisible: partWay,
+    card: true, // OUTFIT-CARD #5
   });
 
   // This screen's copy; the changes are handed back to Today too.
@@ -252,21 +253,25 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
       >
         <Atmosphere />
 
-        {/* The outfit, laid out to the panel's tucked-away top. */}
+        {/* The outfit, laid out to the panel's tucked-away top.
+            OUTFIT-CARD #6: on its card (as on the Outfits tab), the hearts
+            in the card's top right corner, over the outfit - they move
+            and shrink with it. Were in the outfit space's corner, after
+            the Animated.View, and the outfit had no card. */}
         <View style={styles.outfitArea}>
           <View style={styles.fill} onLayout={follow.onLayout}>
             <Animated.View style={[styles.fill, follow.style]}>
-              <OutfitImages match={match} footwear={handedOver.footwear} fit />
+              <OutfitImages match={match} footwear={handedOver.footwear} fit card>
+                <OutfitHearts
+                  favourite={match.favourite}
+                  onFavourite={card.toggleFavourite}
+                  onMismatch={() => setMismatching(true)}
+                  onEdit={editItems}
+                  style={styles.cornerIcons}
+                />
+              </OutfitImages>
             </Animated.View>
           </View>
-
-          <OutfitHearts
-            favourite={match.favourite}
-            onFavourite={card.toggleFavourite}
-            onMismatch={() => setMismatching(true)}
-            onEdit={editItems}
-            style={styles.cornerIcons}
-          />
         </View>
 
         {pageHeight > 0 && (

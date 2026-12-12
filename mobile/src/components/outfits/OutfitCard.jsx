@@ -8,10 +8,16 @@
 // `width` is the column's width. The card's height follows from it and
 // the outfit (outfitCardHeight), so the grid can place cards before they
 // draw.
+//
+// OUTFIT-CARD #4: an arranged outfit (Match.layout - Build outfit) fills
+// its card edge to edge: the card is its canvas, background and all, the
+// heart on top - exactly what Build outfit showed. Was the canvas inside
+// the card's padding (cardBox), white round it.
 
 import { StyleSheet } from "react-native";
 
 import { useMatchCard } from "@core/hooks/useMatchCard.js";
+import { CANVAS_ASPECT, isArranged } from "@core/outfits/outfitLayout.js";
 
 // WARDROBE-MERGE #2: the halo used radii.card (28).
 import { gridCard } from "../../theme/soft";
@@ -30,10 +36,13 @@ import { OutfitHearts } from "./OutfitHearts";
 // `cardShoe`), or none.
 const cardShoe = (match) => (match.cardShoe?.imageKey ? match.cardShoe : null);
 
+// OUTFIT-CARD #4: an arranged outfit's card is just its canvas.
 export const outfitCardHeight = (match, width) =>
-  CARD_PADDING.top +
-  outfitImagesHeight(match, cardContentWidth(width), cardShoe(match)) +
-  CARD_PADDING.bottom;
+  isArranged(match)
+    ? Math.floor(width) * CANVAS_ASPECT
+    : CARD_PADDING.top +
+      outfitImagesHeight(match, cardContentWidth(width), cardShoe(match)) +
+      CARD_PADDING.bottom;
 
 export const OutfitCard = ({
   match,
@@ -47,6 +56,8 @@ export const OutfitCard = ({
   onError,
 }) => {
   const card = useMatchCard({ match, onChanged, onFavouriteToggle, onError });
+  // OUTFIT-CARD #4: edge to edge (no padding) when arranged.
+  const arranged = isArranged(match);
 
   return (
     <PressableScale
@@ -56,12 +67,16 @@ export const OutfitCard = ({
       accessibilityLabel="Outfit"
       accessibilityHint={selectMode ? "Selects the outfit" : "Opens the outfit"}
       accessibilityState={{ selected }}
-      style={[styles.card, { width, height: outfitCardHeight(match, width) }]}
+      style={[
+        styles.card,
+        arranged && styles.edgeToEdge,
+        { width, height: outfitCardHeight(match, width) },
+      ]}
     >
       <OutfitImages
         match={match}
         footwear={cardShoe(match)}
-        width={cardContentWidth(width)}
+        width={arranged ? width : cardContentWidth(width)}
         imageSize={300}
         imageStyle={styles.photo}
       />
@@ -83,6 +98,14 @@ export const OutfitCard = ({
 
 const styles = StyleSheet.create({
   card: cardBox,
+  // OUTFIT-CARD #4 (new).
+  // (Each side spelled out: cardBox sets them one by one, and those win
+  // over a plain `padding`.)
+  edgeToEdge: {
+    paddingTop: 0,
+    paddingHorizontal: 0,
+    paddingBottom: 0,
+  },
   photo: {
     backgroundColor: "transparent",
   },

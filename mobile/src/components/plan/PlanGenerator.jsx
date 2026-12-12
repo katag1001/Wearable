@@ -39,6 +39,7 @@ export const PlanGenerator = ({ suggestions, dayWeather, onChangeShoes }) => {
     footwear: shoe,
     panelOffset,
     panelHeight,
+    card: true, // OUTFIT-CARD #7
   });
 
   const collections = useCollections();
@@ -105,7 +106,8 @@ export const PlanGenerator = ({ suggestions, dayWeather, onChangeShoes }) => {
         >
           {/* Not touchable, so drags land on the card and swipe it. */}
           <View style={styles.fill} pointerEvents="none">
-            <OutfitImages match={current.matchId} footwear={shoe} fit imageStyle={styles.photo} />
+            {/* OUTFIT-CARD #7: on its card (was without `card`). */}
+            <OutfitImages match={current.matchId} footwear={shoe} fit card imageStyle={styles.photo} />
           </View>
         </SwipeDeck>
         <OutfitDots

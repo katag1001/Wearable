@@ -9,7 +9,8 @@
 // Returns { onLayout, style }: onLayout for the outfit's space, style for
 // an Animated.View around the outfit inside it. `arranged`: the outfit is
 // drawn on an arrangement canvas (Build outfit's ArrangeCanvas), however
-// it's laid out.
+// it's laid out. OUTFIT-CARD #5: `card`: the outfit's drawn on its card
+// (OutfitImages card mode) - sized by the card.
 
 import { useState } from "react";
 
@@ -25,6 +26,7 @@ export const useOutfitFollowsPanel = ({
   panelHeight,
   openVisible = panelHeight,
   arranged = false,
+  card = false,
 }) => {
   const [space, setSpace] = useState(null);
 
@@ -40,7 +42,9 @@ export const useOutfitFollowsPanel = ({
   const { width, height } = space;
   const openHeight = Math.max(1, height - (openVisible - PULL_UP_PEEK));
   const fitWidth = (h) =>
-    arranged ? Math.min(width, h / CANVAS_ASPECT) : outfitImagesFitWidth(match, width, h, footwear);
+    arranged
+      ? Math.min(width, h / CANVAS_ASPECT)
+      : outfitImagesFitWidth(match, width, h, footwear, card);
   const fullWidth = fitWidth(height);
   const openWidth = fitWidth(openHeight);
   const openScale = fullWidth ? Math.min(1, openWidth / fullWidth) : 1;

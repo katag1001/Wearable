@@ -11,7 +11,8 @@ import { space } from "../../theme/soft";
 export const PlannedOutfit = ({ plan, removing, onChange, onRemove }) => (
   <View style={styles.planned}>
     <View style={styles.outfit}>
-      <OutfitImages match={plan.outfit.matchId} footwear={plan.footwear} fit />
+      {/* OUTFIT-CARD #7: on its card (was `fit` alone). */}
+      <OutfitImages match={plan.outfit.matchId} footwear={plan.footwear} fit card />
     </View>
 
     <View style={styles.buttons}>

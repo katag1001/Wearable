@@ -32,6 +32,10 @@
 // words.js). The outfit's background isn't drawn here: it fills the whole
 // space the outfit has, so the screen draws it behind the canvas
 // (OutfitBackground).
+// OUTFIT-CARD #8: the canvas is the outfit's card now (OutfitBuilder puts
+// it on OutfitFrame, background inside, clipped), and a piece can't be
+// moved, resized or turned past its edge: it's kept wholly on the card
+// (keepInside). Before, only its middle had to stay on the canvas.
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -374,6 +378,32 @@ export const ArrangeCanvas = ({
     return "";
   };
 
+  // OUTFIT-CARD #8 (new): `place` moved back so the whole piece is on the
+  // canvas - its box (a photo's, or the words' measured size) at its size
+  // and turn. One bigger than the canvas is centred on it.
+  const keepInside = (key, place) => {
+    "worklet";
+    const { width: canvasWidth, height: canvasHeight } = size.value;
+    const base = canvasWidth * MAX_PIECE_WIDTH;
+    const own = sizes.value[key];
+    const scale = base ? place.w / base : 1;
+    const halfWidth = own ? (own.width * scale) / 2 : place.w / 2;
+    const halfHeight = own ? (own.height * scale) / 2 : (place.w * PHOTO_ASPECT) / 2;
+    const turn = place.r || 0;
+    const cos = Math.abs(Math.cos(turn));
+    const sin = Math.abs(Math.sin(turn));
+    const reachX = halfWidth * cos + halfHeight * sin;
+    const reachY = halfWidth * sin + halfHeight * cos;
+    const within = (value, reach, length) =>
+      reach * 2 >= length ? length / 2 : Math.min(length - reach, Math.max(reach, value));
+
+    return {
+      ...place,
+      x: within(place.x, reachX, canvasWidth),
+      y: within(place.y, reachY, canvasHeight),
+    };
+  };
+
   // Whether (px, py) is over the bin.
   const nearBin = (px, py) => {
     "worklet";
@@ -404,13 +434,15 @@ export const ArrangeCanvas = ({
 
       overBin.value = lifted.value && nearBin(event.x, event.y);
       moved.value = true;
+      // OUTFIT-CARD #8: kept wholly on the card (was only its middle:
+      // x / y each clamped between 0 and the canvas's width / height).
       positions.value = {
         ...positions.value,
-        [key]: {
+        [key]: keepInside(key, {
           ...place,
-          x: Math.min(size.value.width, Math.max(0, place.x + event.changeX)),
-          y: Math.min(size.value.height, Math.max(0, place.y + event.changeY)),
-        },
+          x: place.x + event.changeX,
+          y: place.y + event.changeY,
+        }),
       };
     },
     onFinalize: () => {
@@ -474,7 +506,8 @@ export const ArrangeCanvas = ({
       );
 
       moved.value = true;
-      positions.value = { ...positions.value, [key]: { ...place, w: next } };
+      // OUTFIT-CARD #8: grown pieces are nudged back onto the card.
+      positions.value = { ...positions.value, [key]: keepInside(key, { ...place, w: next }) };
     },
   });
 
@@ -502,7 +535,8 @@ export const ArrangeCanvas = ({
       moved.value = true;
       positions.value = {
         ...positions.value,
-        [key]: { ...place, r: startTurn.value + (event.rotation - startRotation.value) },
+        // OUTFIT-CARD #8: kept on the card as it turns.
+        [key]: keepInside(key, { ...place, r: startTurn.value + (event.rotation - startRotation.value) }),
       };
     },
   });

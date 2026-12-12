@@ -185,6 +185,13 @@ the bubbles. They never fill a button, box, chip or panel.
 - **Today's stack**: while there are other outfits to swipe to, two blank
   cards peek out under the outfit card (each 9 narrower a side and 7
   lower, `shadows.stackCard`).
+- **An outfit always sits on its card**, never straight on the page
+  background (`OutfitFrame`; `OutfitImages card`). The card is the same
+  shape everywhere: Build outfit, the outfit screen, Plan and the Outfits
+  tab. An arranged outfit's card is its canvas, edge to edge, with the
+  background filling it and the hearts on top; nothing reaches past its
+  edge. A rows outfit sits in the card's padding with no grey tile behind
+  the photos. (Log: `context/outfit-card-log.md`.)
 - **Buttons and chips**: **4 corners** (`radii.button`, `chipLook.radius`).
 - **Panels, sheets, dialogs**: 8 corners (the top panel is done; sheets,
   pull-up panels and dialogs are still 28-36, see audit).

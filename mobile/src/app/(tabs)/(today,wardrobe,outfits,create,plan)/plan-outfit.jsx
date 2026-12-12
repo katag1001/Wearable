@@ -124,7 +124,8 @@ export default function PlanOutfitScreen() {
 
       <BottomPanel>
         <View style={styles.outfit}>
-          <OutfitImages match={match} fit />
+          {/* OUTFIT-CARD #7: on its card (was `fit` alone). */}
+          <OutfitImages match={match} fit card />
         </View>
       </BottomPanel>
 

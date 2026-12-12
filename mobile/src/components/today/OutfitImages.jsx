@@ -11,6 +11,12 @@
 // `imageSize`: the size shown (picks the stored photo size). `onItemPress(item)` makes each
 // item tappable, with `itemLabel(item)` as its accessibility label.
 // `showLoading`: a small breathing bubble on each photo until it loads.
+// OUTFIT-CARD #2: `card` (fit mode): the outfit sits on its card
+// (outfits/OutfitFrame), as big as fits - the same shape as its card on
+// the Outfits tab: an arranged outfit's card is its canvas, edge to edge;
+// rows have the card's padding round them (ui/cardBox CARD_PADDING), the
+// photos with no tile. `children` go on the card, over the outfit (the
+// hearts - placed by the caller).
 //
 // An outfit arranged by hand (Match.layout - the outfit builder) is drawn
 // as arranged instead: its pieces placed on a canvas of a fixed shape
@@ -18,6 +24,9 @@
 // the arrangement put shoes - with its stickers and background
 // (components/outfits/decorations.js). An outfit with only a background
 // is drawn that way too, its pieces where the rows put them.
+// OUTFIT-CARD #3: the background and pieces are clipped to the canvas,
+// with the card's corners - nothing shows past it. (The background used to
+// fill the whole space the outfit was given, wider than the canvas.)
 //
 // The photos get exact pixel sizes from the measured row width: a
 // percentage width + aspectRatio inside a wrapping row in a scroll view
@@ -39,6 +48,8 @@ import {
 
 import { colors } from "../../theme/tokens";
 import { gridCard, loaderSizes, space } from "../../theme/soft";
+import { CARD_PADDING } from "../ui/cardBox";
+import { OutfitFrame } from "../outfits/OutfitFrame";
 import { BubbleLoader } from "../soft/BubbleLoader";
 import { PressableScale } from "../soft/PressableScale";
 import { OutfitBackground } from "../outfits/OutfitBackground";
@@ -119,7 +130,7 @@ const layOut = ({ match, footwear, width, height, fit }) => {
   const contentHeight =
     lines > 0 ? lines * photoWidth * PHOTO_ASPECT + space.xs * (lines - 1) : 0;
 
-  return { rows, photoWidth, contentHeight };
+  return { rows, columns, photoWidth, contentHeight };
 };
 
 // An arranged outfit's canvas width: `width`, or (fit mode) as wide as
@@ -127,12 +138,49 @@ const layOut = ({ match, footwear, width, height, fit }) => {
 const canvasWidthFor = (width, height, fit) =>
   Math.max(0, Math.floor(fit ? Math.min(width, height / CANVAS_ASPECT) : width));
 
+// OUTFIT-CARD #2 (new): an outfit's card fitted into width x height (card
+// mode): { width, height }, and for rows their layout inside it. An
+// arranged outfit's card is its canvas; rows get the card's padding, the
+// card as wide as the photos need (as on the Outfits tab, where the
+// photos fill the card's width) - null with no photos.
+const cardFor = ({ match, footwear, width, height }) => {
+  if (isArranged(match)) {
+    const canvasWidth = canvasWidthFor(width, height, true);
+    return { width: canvasWidth, height: Math.floor(canvasWidth * CANVAS_ASPECT) };
+  }
+
+  const inner = layOut({
+    match,
+    footwear,
+    width: width - CARD_PADDING.sides * 2,
+    height: height - CARD_PADDING.top - CARD_PADDING.bottom,
+    fit: true,
+  });
+
+  if (inner.photoWidth <= 0) return null;
+
+  const { columns, photoWidth } = inner;
+  const contentWidth = Math.min(
+    width - CARD_PADDING.sides * 2,
+    Math.ceil((columns * photoWidth) / PHOTO_SCALE + space.xs * (columns - 1))
+  );
+
+  return {
+    ...inner,
+    width: contentWidth + CARD_PADDING.sides * 2,
+    height: Math.ceil(inner.contentHeight) + CARD_PADDING.top + CARD_PADDING.bottom,
+  };
+};
+
 // The photo width for an outfit fitted into width x height (fit mode) - for
-// an arranged outfit, its canvas's width. Only ever compared with itself.
-export const outfitImagesFitWidth = (match, width, height, footwear) =>
-  isArranged(match)
-    ? canvasWidthFor(width, height, true)
-    : layOut({ match, footwear, width, height, fit: true }).photoWidth;
+// an arranged outfit, its canvas's width; with `card`, its card's width
+// (OUTFIT-CARD #2). Only ever compared with itself.
+export const outfitImagesFitWidth = (match, width, height, footwear, card = false) =>
+  card
+    ? cardFor({ match, footwear, width, height })?.width ?? 0
+    : isArranged(match)
+      ? canvasWidthFor(width, height, true)
+      : layOut({ match, footwear, width, height, fit: true }).photoWidth;
 
 // How tall an outfit's photos are at `width` (not fit mode).
 export const outfitImagesHeight = (match, width, footwear) =>
@@ -149,6 +197,9 @@ const ArrangedImages = ({ match, footwear, canvasWidth, imageSize, onItemPress, 
 
   return (
     <View style={[styles.canvas, { width: canvasWidth, height: canvasHeight }]}>
+      {/* OUTFIT-CARD #3: behind the pieces, inside the canvas only (was
+          drawn by OutfitImages across its whole space). */}
+      <OutfitBackground background={backgroundById(match.background)} />
       {outfitPieces(match, footwear).map((piece) => {
         const turn = piece.r ? { transform: [{ rotate: `${piece.r}rad` }] } : null;
 
@@ -226,10 +277,82 @@ export const OutfitImages = ({
   onItemPress,
   itemLabel = (item) => item.name,
   showLoading = false,
+  card = false,
+  children,
 }) => {
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   const arranged = isArranged(match);
+
+  // The rows of photos, `photoWidth` wide (`photoStyle` on each).
+  const photoRows = (rows, photoWidth, photoStyle) =>
+    rows.map((row) => (
+      <View key={row[0]._id} style={styles.row}>
+        {row.map((item) => {
+          const photo = (
+            <Photo
+              key={item._id}
+              source={photoSource(item.imageKey, imageSize)}
+              style={[
+                styles.image,
+                photoStyle,
+                { width: photoWidth, height: photoWidth * PHOTO_ASPECT },
+              ]}
+              label={item.name}
+              showLoading={showLoading}
+            />
+          );
+
+          return onItemPress ? (
+            <PressableScale
+              key={item._id}
+              onPress={() => onItemPress(item)}
+              accessibilityRole="button"
+              accessibilityLabel={itemLabel(item)}
+            >
+              {photo}
+            </PressableScale>
+          ) : (
+            photo
+          );
+        })}
+      </View>
+    ));
+
+  const measure = (event) => {
+    const { width, height } = event.nativeEvent.layout;
+    setSize({ width, height });
+  };
+
+  // OUTFIT-CARD #2: on its card, centred in the space.
+  if (card && fit) {
+    const shape = size.width > 0 ? cardFor({ match, footwear, ...size }) : null;
+
+    return (
+      <View style={[styles.outfit, styles.fit, styles.centred]} onLayout={measure}>
+        {shape ? (
+          <OutfitFrame width={shape.width} height={shape.height}>
+            {arranged ? (
+              <ArrangedImages
+                match={match}
+                footwear={footwear}
+                canvasWidth={shape.width}
+                imageSize={imageSize}
+                onItemPress={onItemPress}
+                itemLabel={itemLabel}
+                showLoading={showLoading}
+              />
+            ) : (
+              <View style={styles.cardRows}>
+                {photoRows(shape.rows, shape.photoWidth, styles.onCard)}
+              </View>
+            )}
+            {children}
+          </OutfitFrame>
+        ) : null}
+      </View>
+    );
+  }
   const canvasWidth = arranged
     ? fixedWidth != null
       ? Math.floor(fixedWidth)
@@ -251,17 +374,11 @@ export const OutfitImages = ({
         fit && styles.fit,
         fixedWidth != null && { width: fixedWidth },
       ]}
-      onLayout={
-        fixedWidth != null
-          ? undefined
-          : (event) => {
-              const { width, height } = event.nativeEvent.layout;
-              setSize({ width, height });
-            }
-      }
+      onLayout={fixedWidth != null ? undefined : measure}
     >
-      {/* The background fills the whole space the outfit's given. */}
-      {arranged ? <OutfitBackground background={backgroundById(match.background)} /> : null}
+      {/* OUTFIT-CARD #3: the background is drawn inside the canvas
+          (ArrangedImages). Was here, filling the whole space:
+          {arranged ? <OutfitBackground background={backgroundById(match.background)} /> : null} */}
       {arranged && canvasWidth > 0 ? (
         <ArrangedImages
           match={match}
@@ -273,39 +390,8 @@ export const OutfitImages = ({
           showLoading={showLoading}
         />
       ) : null}
-      {photoWidth > 0 &&
-        rows.map((row) => (
-          <View key={row[0]._id} style={styles.row}>
-            {row.map((item) => {
-              const photo = (
-                <Photo
-                  key={item._id}
-                  source={photoSource(item.imageKey, imageSize)}
-                  style={[
-                    styles.image,
-                    imageStyle,
-                    { width: photoWidth, height: photoWidth * PHOTO_ASPECT },
-                  ]}
-                  label={item.name}
-                  showLoading={showLoading}
-                />
-              );
-
-              return onItemPress ? (
-                <PressableScale
-                  key={item._id}
-                  onPress={() => onItemPress(item)}
-                  accessibilityRole="button"
-                  accessibilityLabel={itemLabel(item)}
-                >
-                  {photo}
-                </PressableScale>
-              ) : (
-                photo
-              );
-            })}
-          </View>
-        ))}
+      {photoWidth > 0 && photoRows(rows, photoWidth, imageStyle)}
+      {children}
     </View>
   );
 };
@@ -329,8 +415,26 @@ const styles = StyleSheet.create({
     borderRadius: gridCard.radius, // OVERHAUL #11: was radii.tile (20)
     backgroundColor: colors.itemBackground,
   },
+  // OUTFIT-CARD #3: clipped, with the card's corners (was just centred).
   canvas: {
     alignSelf: "center",
+    borderRadius: gridCard.radius,
+    borderCurve: "continuous",
+    overflow: "hidden",
+  },
+  // OUTFIT-CARD #2 (new): card mode - the card centred in the space, the
+  // rows inside the card's padding, the photos with no tile.
+  centred: {
+    alignItems: "center",
+  },
+  cardRows: {
+    paddingTop: CARD_PADDING.top,
+    paddingHorizontal: CARD_PADDING.sides,
+    paddingBottom: CARD_PADDING.bottom,
+    gap: space.xs,
+  },
+  onCard: {
+    backgroundColor: "transparent",
   },
   wordsBox: {
     position: "absolute",

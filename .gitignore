@@ -49,3 +49,7 @@ context/wardrobe-merge-backup/
 # Look overhaul (2026-12-10): change log and per-step backups, kept local until removed
 context/overhaul-log.md
 context/overhaul-backup/
+
+# Outfit always on a card (2026-12-10): change log and backups, kept local until removed
+context/outfit-card-log.md
+context/outfit-card-backup/
