@@ -47,6 +47,10 @@ import {
 } from "../../../components/soft";
 import { OutfitFeedback } from "../../../components/today/OutfitFeedback";
 import { OutfitPicker } from "../../../components/today/OutfitPicker";
+// TOP-NOTES (new): the notes in the top panel (components/today/notesPlacement.js).
+import { NOTES_IN_TOP_PANEL } from "../../../components/today/notesPlacement";
+import { buildOutfitNotes, emptyCardNotes } from "../../../components/today/outfitNotes";
+import { TopNoteLine } from "../../../components/today/TopNoteLine";
 import { ShoeChooser } from "../../../components/today/ShoeChooser";
 import { TagPicker } from "../../../components/today/TagPicker";
 import { askForDailyOutfitReminders } from "../../../notifications/dailyOutfitReminder";
@@ -87,6 +91,9 @@ export default function TodayScreen() {
   const [choosingShoes, setChoosingShoes] = useState(false);
   const [givingFeedback, setGivingFeedback] = useState(false);
   const [pickingTag, setPickingTag] = useState(false);
+  // TOP-NOTES (new): the notes hidden with their X in the top panel (by
+  // key - each outfit's own). Under the card, OutfitPicker keeps its own.
+  const [dismissedNotes, setDismissedNotes] = useState(() => new Set());
 
   // Read by the focus check below, which is made once.
   const weatherReady = useRef(weather.ready);
@@ -239,6 +246,29 @@ export default function TodayScreen() {
   // (which shows pageNotes itself) is on screen.
   const section = outfitSection();
 
+  // TOP-NOTES (new): the same notes the picker would show under the card
+  // (or, with something else in its place, the page's own), for the top
+  // panel's line.
+  const shownOutfit = showingWorn ? today.wornOutfit : today.selectedOutfit;
+  const topNotes = !NOTES_IN_TOP_PANEL
+    ? []
+    : section?.type !== OutfitPicker
+      ? pageNotes
+      : shownOutfit
+        ? buildOutfitNotes({
+            today,
+            outfit: shownOutfit,
+            shoe: showingWorn ? today.wornShoe : today.selectedShoe,
+            worn: showingWorn,
+            pageNotes,
+            dismissed: dismissedNotes,
+          })
+        : emptyCardNotes({ today, worn: showingWorn, pageNotes });
+  // Cleared with their X - the page's own notes too (for as long as Today
+  // is open; they come back next time the app starts).
+  const visibleTopNotes = topNotes.filter((note) => !dismissedNotes.has(note.key));
+  const dismissNote = (key) => setDismissedNotes((last) => new Set(last).add(key));
+
   return (
     <SoftScreen
       // LOOK-LOG #13: no weather, so the atmosphere matches Wardrobe's
@@ -303,6 +333,9 @@ export default function TodayScreen() {
             </View>
           ) : null}
         </View>
+
+        {/* TOP-NOTES (new): today's notes, one line under the weather. */}
+        {NOTES_IN_TOP_PANEL ? <TopNoteLine notes={visibleTopNotes}onDismiss={dismissNote} /> : null}
       </TopPanel>
 
       {/* LOOK-LOG #3: the outfit straight on the white page - this was the
@@ -319,7 +352,8 @@ export default function TodayScreen() {
 
         {/* Nothing from the picker (a loader, a message): the notes on
             their own at the bottom. */}
-        {section?.type !== OutfitPicker && pageNotes.length ? (
+        {/* TOP-NOTES: not while they're in the top panel. */}
+        {!NOTES_IN_TOP_PANEL && section?.type !== OutfitPicker && pageNotes.length ? (
           <NoteBanner notes={pageNotes} />
         ) : null}
       </View>

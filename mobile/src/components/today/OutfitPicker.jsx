@@ -32,7 +32,6 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { trendNoteText } from "@core/today/trendNote.js";
 import { getTodayDate } from "@core/utils/dates.js"; // TODAY-EMPTY #7
 import { emptyCardMessage } from "@core/today/emptyCardMessage.js"; // TODAY-EMPTY #12
 
@@ -42,6 +41,8 @@ import { IconButton } from "../soft/IconButton";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { NoteBanner } from "./NoteBanner";
+import { NOTES_IN_TOP_PANEL } from "./notesPlacement"; // TOP-NOTES
+import { buildOutfitNotes } from "./outfitNotes"; // TOP-NOTES
 import { OutfitDots } from "./OutfitDots";
 import { OutfitImages } from "./OutfitImages";
 import { OutfitStack, outfitCardStyle } from "./OutfitStack";
@@ -89,7 +90,8 @@ export const OutfitPicker = ({
   const onEmptyCard = (content, notes = pageNotes) => (
     <View style={styles.picker}>
       <OutfitStack stacked={false}>{content}</OutfitStack>
-      {notes.length ? <NoteBanner notes={notes} /> : null}
+      {/* TOP-NOTES: in the top panel instead, while NOTES_IN_TOP_PANEL. */}
+      {notes.length && !NOTES_IN_TOP_PANEL ? <NoteBanner notes={notes} /> : null}
     </View>
   );
 
@@ -378,25 +380,11 @@ export const OutfitPicker = ({
   // }
   //
 
-  const trendNote = trendNoteText(outfit.trendNote);
-  const shoeTrendNote = today.shoeTrendNote(shoe);
   const outfitKey = outfit.matchId?._id ?? outfit._id;
 
-  // Tights only on today's list thanks to its tights range; trends (the
-  // outfit, or the shoe shown) for users who care a lot about trends.
-  // LOOK-LOG #4: the page's notes first (was only the outfit's).
-  const notes = [
-    ...pageNotes,
-    outfit.outsideWeather && !worn
-      ? { key: "weather", kind: "weather", text: "This one's outside today's weather." }
-      : null,
-    outfit.withTights ? { key: "tights", kind: "tights", text: "Remember some tights today. It's a bit chilly out." } : null,
-    trendNote ? { key: "trend", kind: "trend", text: trendNote } : null,
-    shoeTrendNote ? { key: `shoe-${shoe?._id}`, kind: "trend", text: shoeTrendNote } : null,
-  ]
-    .filter(Boolean)
-    .map((note) => (note.fixed ? note : { ...note, key: `${outfitKey}-${note.key}` }))
-    .filter((note) => !dismissed.has(note.key));
+  // TOP-NOTES: the list is built in outfitNotes.js now (shared with the
+  // top panel's TopNoteLine) - the same notes, in the same order.
+  const notes = buildOutfitNotes({ today, outfit, shoe, worn, pageNotes, dismissed });
 
   const dismiss = (key) => setDismissed((last) => new Set(last).add(key));
 
@@ -461,7 +449,8 @@ export const OutfitPicker = ({
         />
       )}
 
-      {notes.length ? (
+      {/* TOP-NOTES: in the top panel instead, while NOTES_IN_TOP_PANEL. */}
+      {notes.length && !NOTES_IN_TOP_PANEL ? (
         <NoteBanner key={outfitKey} notes={notes} onDismiss={dismiss} />
       ) : null}
 
