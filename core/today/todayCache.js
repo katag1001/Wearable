@@ -46,6 +46,10 @@ export const getCachedToday = () => {
       weatherNotice: cached.weatherNotice ?? null,
       hasOutfits: cached.hasOutfits ?? true,
       todayCollection: cached.todayCollection ?? null,
+      // TODAY-EMPTY #3 (new): kept with the list (smallWardrobe was read
+      // but never saved).
+      smallWardrobe: cached.smallWardrobe ?? false,
+      clothesCount: cached.clothesCount ?? null,
     };
 
   } catch {
@@ -66,6 +70,8 @@ export const cacheToday = ({
   weatherNotice,
   hasOutfits,
   todayCollection,
+  smallWardrobe, // TODAY-EMPTY #3
+  clothesCount, // TODAY-EMPTY #3
 }) => {
   try {
     getStorage().setItem(
@@ -80,6 +86,8 @@ export const cacheToday = ({
         weatherNotice: weatherNotice ?? null,
         hasOutfits: hasOutfits ?? true,
         todayCollection: todayCollection ?? null,
+        smallWardrobe: Boolean(smallWardrobe), // TODAY-EMPTY #3
+        clothesCount: clothesCount ?? null, // TODAY-EMPTY #3
       })
     );
 

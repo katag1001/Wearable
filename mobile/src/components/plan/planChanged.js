@@ -10,10 +10,15 @@
 
 let todayChanged = false;
 let plannedDate = null;
+// TODAY-EMPTY #5 (new): today was planned from Today's empty card - Today
+// plays the bubbles when it's back (as wearing an outfit there does).
+let todayCelebrate = false;
 
 // A plan was saved for `date` ("YYYY-MM-DD"); `today`: that's today.
-export const markPlanChanged = ({ date = null, today = false } = {}) => {
+// TODAY-EMPTY #5: `celebrate`: Today plays the bubbles too.
+export const markPlanChanged = ({ date = null, today = false, celebrate = false } = {}) => {
   todayChanged = todayChanged || today;
+  todayCelebrate = todayCelebrate || (today && celebrate);
   if (date) plannedDate = date;
 };
 
@@ -25,6 +30,14 @@ export const takePlanChanged = (screen) => {
   todayChanged = false;
 
   return changed;
+};
+
+// TODAY-EMPTY #5 (new): whether Today should play the bubbles - once.
+export const takeTodayCelebrate = () => {
+  const celebrate = todayCelebrate;
+  todayCelebrate = false;
+
+  return celebrate;
 };
 
 // The day just planned, once (the Plan tab), or null.

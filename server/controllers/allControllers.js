@@ -1664,6 +1664,9 @@ exports.getToday = async (req, res) => {
       hasOutfits,
       // Fewer than SMALL_WARDROBE_PIECES clothes and footwear.
       smallWardrobe,
+      // TODAY-EMPTY #1 (new): how many clothes (no shoes) - Today's empty
+      // card offers "Create outfits" from 10 up, "Add a piece" below.
+      clothesCount,
       // The collection today's list is from ({ _id, name }), or null for
       // a tag's.
       collection: collection ? { _id: collection._id, name: collection.name } : null,

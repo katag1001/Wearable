@@ -27,5 +27,66 @@
       "Your wardrobe could use some summer pieces - shopping trip?",
       "Too hot for most of your clothes - maybe it's time for something breezy?"
     ]
+  },
+  "emptyCard": {
+    "_about": "TODAY-EMPTY #10: Today's empty card (no outfit on show - mobile OutfitPicker, picked by core/today/emptyCardMessage.js). One of each list a day, the same all day. firstPiece: no clothes yet. fewPieces: some, but not enough. weather: nothing fits today's weather - a title by today's band (cold below 10C, mild 10-20C, hot above 20C; any when the weather isn't known) and one of weatherText under it. Edit freely: each list needs at least one entry.",
+    "firstPiece": [
+      {
+        "title": "Your wardrobe's looking a little lonely",
+        "text": "Add your first piece and let's get you dressed"
+      },
+      {
+        "title": "Let's fill this wardrobe up!",
+        "text": "Snap your first piece to get started"
+      },
+      {
+        "title": "Every great wardrobe starts with one piece",
+        "text": "Add yours and we'll take it from there"
+      }
+    ],
+    "fewPieces": [
+      {
+        "title": "Your wardrobe needs a few more friends",
+        "text": "Add a few more pieces and we'll start mixing outfits for you - or make one from what's here"
+      },
+      {
+        "title": "Almost there!",
+        "text": "A few more pieces and the outfit ideas start rolling in. Or put one together yourself"
+      },
+      {
+        "title": "The more you add, the more we can play",
+        "text": "Pop in a few more pieces, or create today's look from what you've got"
+      },
+      {
+        "title": "Small but mighty!",
+        "text": "Every piece you add unlocks more outfits. Or make one now"
+      }
+    ],
+    "weather": {
+      "cold": [
+        "Brrr! Your wardrobe's feeling the chill",
+        "Time to bundle up! A cosy knit or two would go a long way",
+        "Your wardrobe needs some winter warmers. Think jumpers, coats, the snuggly stuff",
+        "Chilly out there! Got any layers hiding in your cupboard?"
+      ],
+      "mild": [
+        "Light-jacket weather! Your wardrobe could use a few",
+        "Not too hot, not too cold, and not much to wear for it",
+        "In-between days need in-between layers. Got any to add?"
+      ],
+      "hot": [
+        "Phew, it's a scorcher! Your wardrobe needs some breezy pieces",
+        "The sun's out. Where are the summer clothes hiding?",
+        "Too hot to handle! Add some light pieces and we'll keep you cool"
+      ],
+      "any": [
+        "Nothing quite fits today's weather"
+      ]
+    },
+    "weatherText": [
+      "Add a few pieces for days like this, or create a look from what you have",
+      "Snap the pieces you'd wear today and we'll build outfits around them",
+      "The more you add, the better we get at dressing you for days like this"
+    ]
   }
 }

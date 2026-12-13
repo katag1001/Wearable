@@ -26,6 +26,11 @@ export const fetchTodayOutfits = async (todayStart) => {
     wornToday: data?.wornToday ?? null,
     notice: data?.notice ?? null,
     hasOutfits: data?.hasOutfits ?? true,
+    // TODAY-EMPTY #2: passed on (smallWardrobe was sent by the server but
+    // dropped here, so "needs a few more pieces" never showed). Fewer than
+    // 20 pieces; and how many clothes, or null from an older server.
+    smallWardrobe: Boolean(data?.smallWardrobe),
+    clothesCount: typeof data?.clothesCount === "number" ? data.clothesCount : null,
     // The collection today's list is from ({ _id, name }), or null for a
     // tag's (context/collections.md).
     collection: data?.collection ?? null,

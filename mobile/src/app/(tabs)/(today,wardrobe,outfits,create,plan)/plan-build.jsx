@@ -8,6 +8,10 @@
 // day with the shoes, then goes back to the Plan tab, which plays the
 // bubbles. Going back with an outfit started asks first ("Leave without
 // saving?"). Logic: useCreateMatch, useDayWeather.
+// TODAY-EMPTY #6: ?from=today (Today's empty card's "Create outfits", with
+// today's date): the same, then back to Today, which shows the outfit as
+// worn today (planning today wears it - server planService) and plays the
+// bubbles.
 
 import { useEffect, useRef } from "react";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
@@ -27,7 +31,7 @@ import { PlanScreenTop } from "../../../components/plan/PlanScreenTop";
 import { useLocation } from "../../../platform/useLocation";
 
 export default function PlanBuildScreen() {
-  const { date } = useLocalSearchParams();
+  const { date, from } = useLocalSearchParams();
   const navigation = useNavigation();
   const location = useLocation();
   const dayWeather = useDayWeather({
@@ -52,7 +56,12 @@ export default function PlanBuildScreen() {
 
     if (result.ok) {
       markOutfitsChanged();
-      markPlanChanged({ date, today: date === getTodayDate() });
+      // TODAY-EMPTY #6: celebrate on Today when opened from there.
+      markPlanChanged({
+        date,
+        today: date === getTodayDate(),
+        celebrate: from === "today",
+      });
       saved.current = true;
       router.back();
       return;

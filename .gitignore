@@ -53,3 +53,7 @@ context/overhaul-backup/
 # Outfit always on a card (2026-12-10): change log and backups, kept local until removed
 context/outfit-card-log.md
 context/outfit-card-backup/
+
+# Today with no outfits (2026-12-12): change log and backups, kept local until removed
+context/today-empty-log.md
+context/today-empty-backup/

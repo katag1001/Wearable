@@ -32,6 +32,10 @@ import { weatherNoticeText } from "../today/weatherNotice.js";
 // is retried once a second for a while.
 const RETRY_MS = 1000;
 const MAX_RETRIES = 10;
+// TODAY-EMPTY #4 (new): with no outfit for today, this many clothes (shoes
+// not counted) or more gets "Create outfits" on the empty card; fewer,
+// "Add a piece".
+export const CREATE_OUTFITS_MIN_CLOTHES = 10;
 
 /*
  * The Today outfits: today's list - chosen, ordered and capped once a day
@@ -103,6 +107,11 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   // True with fewer than 20 pieces (server SMALL_WARDROBE_PIECES): with no
   // outfits for today too, Today asks for more pieces instead of the notice.
   const [smallWardrobe, setSmallWardrobe] = useState(cachedToday?.smallWardrobe ?? false);
+
+  // TODAY-EMPTY #4 (new): how many clothes the user has (no shoes), or
+  // null from an older server - whether the empty card offers "Create
+  // outfits" (CREATE_OUTFITS_MIN_CLOTHES) or "Add a piece".
+  const [clothesCount, setClothesCount] = useState(cachedToday?.clothesCount ?? null);
 
   const [loading, setLoading] = useState(!cachedToday);
   const [checkingToday, setCheckingToday] = useState(false);
@@ -202,6 +211,7 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
         notice,
         hasOutfits: anyOutfits,
         smallWardrobe: fewPieces,
+        clothesCount: clothes, // TODAY-EMPTY #4
         collection,
       } = await fetchTodayOutfits(getTodayStartISO());
 
@@ -212,6 +222,7 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
       setWeatherNotice(notice);
       setHasOutfits(anyOutfits);
       setSmallWardrobe(Boolean(fewPieces));
+      setClothesCount(clothes ?? null); // TODAY-EMPTY #4
 
       // Today is still being created (not worth waiting for with no
       // outfits at all, or a collection - which can be empty).
@@ -288,8 +299,9 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   useEffect(() => {
     if (loading) return;
 
-    cacheToday({ todayTag: weeklyTag, pickedTag, outfits, wornToday, weatherNotice, hasOutfits, smallWardrobe, todayCollection });
-  }, [outfits, weeklyTag, pickedTag, wornToday, weatherNotice, hasOutfits, smallWardrobe, todayCollection, loading]);
+    // TODAY-EMPTY #4: clothesCount added.
+    cacheToday({ todayTag: weeklyTag, pickedTag, outfits, wornToday, weatherNotice, hasOutfits, smallWardrobe, clothesCount, todayCollection });
+  }, [outfits, weeklyTag, pickedTag, wornToday, weatherNotice, hasOutfits, smallWardrobe, clothesCount, todayCollection, loading]);
 
   /* -------------------- Tag filter -------------------- */
 
@@ -666,6 +678,12 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     // False with no outfits at all.
     hasOutfits,
     needsMorePieces,
+    // TODAY-EMPTY #4 (new): how many clothes (or null), and whether the
+    // empty card offers "Create outfits" - from an older server (no
+    // count), whenever the wardrobe isn't small.
+    clothesCount,
+    canCreateOutfits:
+      clothesCount != null ? clothesCount >= CREATE_OUTFITS_MIN_CLOTHES : !smallWardrobe,
 
     outfits,
     filteredOutfits,

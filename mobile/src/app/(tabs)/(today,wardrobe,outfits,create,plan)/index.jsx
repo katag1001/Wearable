@@ -31,7 +31,8 @@ import {
 } from "../../../components/outfits/outfitHandoff";
 // LOOK-LOG #4: OutfitRebuildNote no longer used here (its note is in pageNotes).
 import { NoteBanner } from "../../../components/today/NoteBanner";
-import { takePlanChanged } from "../../../components/plan/planChanged";
+import { takePlanChanged, takeTodayCelebrate } from "../../../components/plan/planChanged";
+import { weatherBandOf } from "@core/today/emptyCardMessage.js"; // TODAY-EMPTY #12
 import {
   // LOOK-LOG #3: BottomPanel no longer used here.
   BubbleCelebration,
@@ -114,6 +115,8 @@ export default function TodayScreen() {
       // so fetch the list (and the worn outfit) again.
       // (Before today's first load, that load picks it up anyway.)
       if (takePlanChanged("today") && weatherReady.current) today.reload();
+      // TODAY-EMPTY #5: built and worn from the empty card: the bubbles.
+      if (takeTodayCelebrate()) setCelebrating(true);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
   );
@@ -199,6 +202,8 @@ export default function TodayScreen() {
         onChangeShoes={() => setChoosingShoes(true)}
         onNotThisOutfit={() => setGivingFeedback(true)}
         pageNotes={pageNotes}
+        // TODAY-EMPTY #12: for the empty card's weather words.
+        weatherBand={weatherBandOf(weather.weather)}
       />
     );
   };

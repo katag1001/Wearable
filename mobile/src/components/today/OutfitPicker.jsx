@@ -18,6 +18,9 @@
 //
 // With no outfits for today and fewer than 20 pieces, the empty card asks
 // for more pieces (with a link to add one) in place of the weather notice.
+// TODAY-EMPTY #7: every "no outfit" case is a card in the outfit's place
+// (see onEmptyCard below), with the weather notice on it and "Create
+// outfits" / "Add a piece".
 //
 // The tights and trend notes sit in a banner along the top of the outfit
 // card (NoteBanner), sliding with it; each note's X hides it for this
@@ -30,6 +33,8 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { trendNoteText } from "@core/today/trendNote.js";
+import { getTodayDate } from "@core/utils/dates.js"; // TODAY-EMPTY #7
+import { emptyCardMessage } from "@core/today/emptyCardMessage.js"; // TODAY-EMPTY #12
 
 import { handOverOutfit } from "../outfits/outfitHandoff";
 import { space } from "../../theme/soft";
@@ -52,6 +57,9 @@ export const OutfitPicker = ({
   // the weather notice, the rebuild note), shown in the caption with the
   // outfit's - or under whatever stands in for the outfit.
   pageNotes = [],
+  // TODAY-EMPTY #12 (new): today's weather band ("cold" | "mild" | "hot",
+  // or null) - the empty card's weather words.
+  weatherBand = null,
 }) => {
   const { filteredOutfits } = today;
   const outfit = worn ? today.wornOutfit : today.selectedOutfit;
@@ -71,17 +79,27 @@ export const OutfitPicker = ({
     }
   };
 
-  // LOOK-LOG #4: with no outfit on show, the page's notes still sit at the
-  // bottom, under what's shown instead.
-  const withPageNotes = (content) =>
-    pageNotes.length ? (
-      <View style={styles.picker}>
-        <View style={styles.deck}>{content}</View>
-        <NoteBanner notes={pageNotes} />
-      </View>
-    ) : (
-      content
-    );
+  // TODAY-EMPTY #7: with no outfit on show, an empty card stands in for it
+  // (the outfit card, with nothing stacked behind it): what's wrong on it
+  // and, for today's own list, one button - "Create outfits" (10+
+  // clothes: Plan's Build your own for today, which wears it) or "Add a
+  // piece". The page's notes sit under it, less any now on the card.
+  // Was "No outfits saved for today" etc. straight on the page - the old
+  // code is kept, commented out, after this block.
+  const onEmptyCard = (content, notes = pageNotes) => (
+    <View style={styles.picker}>
+      <OutfitStack stacked={false}>{content}</OutfitStack>
+      {notes.length ? <NoteBanner notes={notes} /> : null}
+    </View>
+  );
+
+  const emptyCard = ({ title, text, button = null }) => (
+    <View style={styles.card}>
+      <EmptyState title={title} text={text}>
+        {button}
+      </EmptyState>
+    </View>
+  );
 
   // Past the picked tag's or collection's last outfit, or it has none.
   const collectionName = today.todayCollection?.name ?? null;
@@ -92,74 +110,273 @@ export const OutfitPicker = ({
       ? `No more outfits in ${collectionName}`
       : `No more ${tagWords} outfits that fit today's weather`;
 
+    // On the card, no button - picking another tag is the way on.
     if (!filteredOutfits.length) {
-      return withPageNotes(
-        <EmptyState
-          bubble={false}
-          title={
-            collectionName
-              ? `No outfits in ${collectionName} yet`
-              : `No ${tagWords} outfits that fit today's weather`
-          }
-          text={collectionName ? "Add outfits to it from their page." : undefined}
-        />
+      return onEmptyCard(
+        emptyCard({
+          title: collectionName
+            ? `No outfits in ${collectionName} yet`
+            : `No ${tagWords} outfits that fit today's weather`,
+          text: collectionName ? "Add outfits to it from their page." : undefined,
+        })
       );
     }
 
-    // Still a card, so swiping back reaches the last outfit.
-    return withPageNotes(
-      <View style={styles.deck}>
-        <SwipeDeck
-          enabled={today.canMove}
-          onNext={today.goNext}
-          onPrev={today.goPrev}
-          noun="outfit"
-          fill
-        >
-          <EmptyState bubble={false} title={noneLeft} />
-        </SwipeDeck>
-      </View>
+    // Still swipeable, so swiping back reaches the last outfit.
+    return onEmptyCard(
+      <SwipeDeck
+        enabled={today.canMove}
+        onNext={today.goNext}
+        onPrev={today.goPrev}
+        noun="outfit"
+        fill
+      >
+        {emptyCard({ title: noneLeft })}
+      </SwipeDeck>
     );
   }
 
   if (!outfit) {
-    const addPiece = (
+    // TODAY-EMPTY #8: the two buttons as their own pieces, so a wardrobe
+    // that's short of pieces can have both (see `button` below). Was one
+    // `button`: Create outfits with 10+ clothes, else Add a piece.
+    // TODAY-EMPTY #12: Add a piece is the main (white) button and comes
+    // first - the card's there to get more pieces in. Was Create outfits
+    // solid and first, Add a piece secondary.
+    const createButton = (
+      <Button
+        label="Create outfits"
+        variant="secondary"
+        onPress={() =>
+          router.push({
+            pathname: "/plan-build",
+            params: { date: getTodayDate(), from: "today" },
+          })
+        }
+      />
+    );
+    const addButton = (
       <Button
         label="Add a piece"
-        variant="secondary"
+        variant="solid"
         onPress={() => router.push("/item/add")}
       />
     );
 
-    // No outfits at all yet: start them off with a first piece.
-    if (!today.hasOutfits) {
-      return withPageNotes(
-        <EmptyState
-          bubble={false}
-          title="No outfits saved for today"
-          text="Add your first piece to get started"
-        >
-          {addPiece}
-        </EmptyState>
+    // The weather notice is never under the card as well (the card says
+    // it its own way).
+    const notesUnder = pageNotes.filter((note) => note.key !== "weather-notice");
+
+    // No clothes at all (or, from an older server with no count, no
+    // outfits at all): start them off.
+    const firstPiece =
+      today.clothesCount === 0 || (today.clothesCount == null && !today.hasOutfits);
+
+    if (firstPiece) {
+      return onEmptyCard(
+        emptyCard({ ...emptyCardMessage({ kind: "firstPiece" }), button: addButton }),
+        notesUnder
       );
     }
 
-    // Under 20 pieces and nothing for today: more pieces, not the weather
-    // notice (useToday's needsMorePieces).
-    if (today.needsMorePieces) {
-      return withPageNotes(
-        <EmptyState
-          bubble={false}
-          title="Your wardrobe needs a few more pieces"
-          text="Add more clothes so we can put together outfits for days like today"
-        >
-          {addPiece}
-        </EmptyState>
-      );
-    }
+    // TODAY-EMPTY #12: every card with clothes has both buttons, Add a
+    // piece first. The words (shared/todayMessages.json "emptyCard", one a
+    // day): short of pieces (under 10 clothes, or under 20 pieces -
+    // needsMorePieces), "fewPieces"; otherwise nothing fits the weather, a
+    // title for today's weather. Was: "Your wardrobe needs a few more
+    // pieces" or the weather notice / "Nothing in your wardrobe suits
+    // today's weather yet", with #9's line under it, and just Create
+    // outfits when there were enough pieces.
+    const short = !today.canCreateOutfits || today.needsMorePieces;
+    const message = emptyCardMessage(
+      short ? { kind: "fewPieces" } : { kind: "weather", band: weatherBand }
+    );
 
-    return withPageNotes(<EmptyState bubble={false} title="No outfits saved for today" />);
+    return onEmptyCard(
+      emptyCard({
+        ...message,
+        button: (
+          <>
+            {addButton}
+            {createButton}
+          </>
+        ),
+      }),
+      notesUnder
+    );
   }
+
+  // TODAY-EMPTY #12: #8 and #9's version of the buttons and words:
+  //   const createButton = (
+  //     <Button
+  //       label="Create outfits"
+  //       variant="solid"
+  //       onPress={() =>
+  //         router.push({
+  //           pathname: "/plan-build",
+  //           params: { date: getTodayDate(), from: "today" },
+  //         })
+  //       }
+  //     />
+  //   );
+  //   const addButton = (
+  //     <Button
+  //       label="Add a piece"
+  //       variant="secondary"
+  //       onPress={() => router.push("/item/add")}
+  //     />
+  //   );
+  //
+  //   // No clothes at all (or, from an older server with no count, no
+  //   // outfits at all): start them off.
+  //   const firstPiece =
+  //     today.clothesCount === 0 || (today.clothesCount == null && !today.hasOutfits);
+  //
+  //   if (firstPiece) {
+  //     return onEmptyCard(
+  //       emptyCard({ title: "Add your first piece to get started", button: addButton })
+  //     );
+  //   }
+  //
+  //   // TODAY-EMPTY #8: some pieces but not enough (under 10 clothes, or
+  //   // under 20 pieces - needsMorePieces): both, Create outfits first.
+  //   // Enough: just Create outfits.
+  //   const short = !today.canCreateOutfits || today.needsMorePieces;
+  //   // TODAY-EMPTY #9 (new): the line under the title, saying what the
+  //   // buttons do - both, or just Create outfits.
+  //   const buttonsText = short
+  //     ? "Create an outfit from what you have, or add more pieces so we can put outfits together for you"
+  //     : "Create an outfit from your wardrobe to wear today";
+  //   const button =
+  //     short ? (
+  //       <>
+  //         {createButton}
+  //         {addButton}
+  //       </>
+  //     ) : (
+  //       createButton
+  //     );
+  //
+  //   // Under 20 pieces and nothing for today: more pieces, not the weather
+  //   // notice (useToday's needsMorePieces).
+  //   if (today.needsMorePieces) {
+  //     return onEmptyCard(
+  //       emptyCard({
+  //         title: "Your wardrobe needs a few more pieces",
+  //         // TODAY-EMPTY #9: was "Add more clothes so we can put together
+  //         // outfits for days like today".
+  //         text: buttonsText,
+  //         button,
+  //       })
+  //     );
+  //   }
+  //
+  //   // The weather notice ("Your wardrobe needs some winter warmers...") on
+  //   // the card, not under it too.
+  //   const notice = today.weatherNoticeText;
+  //
+  //   return onEmptyCard(
+  //     emptyCard({
+  //       title: notice ?? "Nothing in your wardrobe suits today's weather yet",
+  //       text: buttonsText, // TODAY-EMPTY #9 (new)
+  //       button,
+  //     }),
+  //     pageNotes.filter((note) => note.key !== "weather-notice")
+  //   );
+  // }
+  //
+
+  // TODAY-EMPTY #7: the old version, before the empty card:
+  // // LOOK-LOG #4: with no outfit on show, the page's notes still sit at the
+  // // bottom, under what's shown instead.
+  // const withPageNotes = (content) =>
+  //   pageNotes.length ? (
+  //     <View style={styles.picker}>
+  //       <View style={styles.deck}>{content}</View>
+  //       <NoteBanner notes={pageNotes} />
+  //     </View>
+  //   ) : (
+  //     content
+  //   );
+  //
+  // // Past the picked tag's or collection's last outfit, or it has none.
+  // const collectionName = today.todayCollection?.name ?? null;
+  //
+  // if (!outfit && !worn && (today.pickedTag || collectionName)) {
+  //   const tagWords = today.pickedTag?.toLowerCase();
+  //   const noneLeft = collectionName
+  //     ? `No more outfits in ${collectionName}`
+  //     : `No more ${tagWords} outfits that fit today's weather`;
+  //
+  //   if (!filteredOutfits.length) {
+  //     return withPageNotes(
+  //       <EmptyState
+  //         bubble={false}
+  //         title={
+  //           collectionName
+  //             ? `No outfits in ${collectionName} yet`
+  //             : `No ${tagWords} outfits that fit today's weather`
+  //         }
+  //         text={collectionName ? "Add outfits to it from their page." : undefined}
+  //       />
+  //     );
+  //   }
+  //
+  //   // Still a card, so swiping back reaches the last outfit.
+  //   return withPageNotes(
+  //     <View style={styles.deck}>
+  //       <SwipeDeck
+  //         enabled={today.canMove}
+  //         onNext={today.goNext}
+  //         onPrev={today.goPrev}
+  //         noun="outfit"
+  //         fill
+  //       >
+  //         <EmptyState bubble={false} title={noneLeft} />
+  //       </SwipeDeck>
+  //     </View>
+  //   );
+  // }
+  //
+  // if (!outfit) {
+  //   const addPiece = (
+  //     <Button
+  //       label="Add a piece"
+  //       variant="secondary"
+  //       onPress={() => router.push("/item/add")}
+  //     />
+  //   );
+  //
+  //   // No outfits at all yet: start them off with a first piece.
+  //   if (!today.hasOutfits) {
+  //     return withPageNotes(
+  //       <EmptyState
+  //         bubble={false}
+  //         title="No outfits saved for today"
+  //         text="Add your first piece to get started"
+  //       >
+  //         {addPiece}
+  //       </EmptyState>
+  //     );
+  //   }
+  //
+  //   // Under 20 pieces and nothing for today: more pieces, not the weather
+  //   // notice (useToday's needsMorePieces).
+  //   if (today.needsMorePieces) {
+  //     return withPageNotes(
+  //       <EmptyState
+  //         bubble={false}
+  //         title="Your wardrobe needs a few more pieces"
+  //         text="Add more clothes so we can put together outfits for days like today"
+  //       >
+  //         {addPiece}
+  //       </EmptyState>
+  //     );
+  //   }
+  //
+  //   return withPageNotes(<EmptyState bubble={false} title="No outfits saved for today" />);
+  // }
+  //
 
   const trendNote = trendNoteText(outfit.trendNote);
   const shoeTrendNote = today.shoeTrendNote(shoe);

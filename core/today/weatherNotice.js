@@ -9,7 +9,8 @@ import messages from "../../shared/todayMessages.json";
 
 // The same message all day (no reshuffle on every reload): the day picks
 // one of the band's messages.
-const dayNumber = (date) =>
+// TODAY-EMPTY #11: exported (Today's empty card picks its words the same way).
+export const dayNumber = (date) =>
   Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
 
 // The text for today's notice, or null.
