@@ -34,6 +34,7 @@ export const SoftScreen = ({
       >
         {scroll ? (
           <ScrollView
+            showsVerticalScrollIndicator={false} // NO-SCROLLBAR
             contentContainerStyle={[styles.content, styles.grow, contentStyle]}
             keyboardShouldPersistTaps="handled"
           >

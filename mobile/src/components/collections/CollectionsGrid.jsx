@@ -26,7 +26,7 @@ export const CollectionsGrid = ({ onAdd = null }) => {
   const [refreshing, setRefreshing] = useState(false);
 
   const { width: screenWidth } = useWindowDimensions();
-  const columnWidth = twoColumnWidth(screenWidth, space.gutter);
+  const columnWidth = twoColumnWidth(screenWidth, space.gridGutter); // GRID-SPACING: was space.gutter
 
   const refresh = async () => {
     setRefreshing(true);
@@ -39,6 +39,7 @@ export const CollectionsGrid = ({ onAdd = null }) => {
 
   return (
     <FlatList
+      showsVerticalScrollIndicator={false} // NO-SCROLLBAR
       // WARDROBE-MERGE #8: was data={collections.collections}.
       data={
         onAdd && collections.loaded ? [ADD_CARD, ...collections.collections] : collections.collections
@@ -89,7 +90,7 @@ export const CollectionsGrid = ({ onAdd = null }) => {
 
 const styles = StyleSheet.create({
   list: {
-    paddingHorizontal: space.gutter,
+    paddingHorizontal: space.gridGutter, // GRID-SPACING: was space.gutter
     paddingBottom: space.lg,
     gap: CARD_GAP,
     flexGrow: 1,

@@ -26,7 +26,7 @@ export const MismatchPicker = ({
   <>
     <Text style={styles.hint}>Choose the 2 items that don't go together.</Text>
 
-    <ScrollView contentContainerStyle={styles.items}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.items}>
       <Grid columns={2}>
         {clothes.map((item) => (
           <ImageTile

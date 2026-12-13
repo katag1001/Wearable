@@ -133,7 +133,7 @@ export const OutfitsList = ({
   const selectMode = selectedIds.size > 0;
 
   const { width: screenWidth } = useWindowDimensions();
-  const columnWidth = twoColumnWidth(screenWidth, space.gutter);
+  const columnWidth = twoColumnWidth(screenWidth, space.gridGutter); // GRID-SPACING: was space.gutter
   // WARDROBE-MERGE #11: the + card takes the top of the left column.
   const columns = useMemo(
     () =>
@@ -338,6 +338,7 @@ export const OutfitsList = ({
         <BubbleLoader text="Finding your new matches…" />
       ) : (
         <FlatList
+          showsVerticalScrollIndicator={false} // NO-SCROLLBAR
           data={hasColumnsRow ? COLUMNS_ROW : []}
           keyExtractor={(row) => row.key}
           extraData={[columns, selectedIds]}
@@ -544,7 +545,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   list: {
-    paddingHorizontal: space.gutter,
+    paddingHorizontal: space.gridGutter, // GRID-SPACING: was space.gutter
     paddingBottom: space.lg,
     flexGrow: 1,
   },

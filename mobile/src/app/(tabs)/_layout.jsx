@@ -24,6 +24,13 @@ import { TourProvider } from "../../tour/TourProvider";
 // have room. The phone's bottom inset is added on top.
 const BAR_HEIGHT = 62;
 
+// The app opens on Today. Every tab group has its own index page (shared
+// routes), so "/" fits all five and, without this, the router picked
+// Plan. `anchor` is Expo Router's name for the old initialRouteName.
+export const unstable_settings = {
+  anchor: "(today)",
+};
+
 // A tab's button, registered for the tour step that points at it.
 const tourButton = (tourName) => (props) => <TabButton {...props} tourName={tourName} />;
 
@@ -38,6 +45,9 @@ export default function TabsLayout() {
       <TourProvider>
         <View style={styles.page}>
           <Tabs
+            // Android back goes to the anchor tab (Today) - same as before,
+            // as Today is first, and Expo Router warns without it.
+            backBehavior="initialRoute"
             screenOptions={{
               headerShown: false,
               // No dark ripple circle on tap.

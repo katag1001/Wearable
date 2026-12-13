@@ -72,7 +72,7 @@ export const Sheet = ({ visible, title, onClose, footer, children }) => {
 
           <SheetHeader title={title} onClose={onClose} style={styles.header} />
 
-          <ScrollView contentContainerStyle={styles.content}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
             {children}
           </ScrollView>
 

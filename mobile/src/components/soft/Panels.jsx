@@ -74,8 +74,8 @@ const styles = StyleSheet.create({
     paddingBottom: space.sm, // LOOK-LOG #2: was space.md (18)
     gap: space.xs, // LOOK-LOG #2: was space.sm (12)
     backgroundColor: surface.milk,
-    borderBottomLeftRadius: radii.topPanel, // LOOK-LOG #3: was radii.sheet (36)
-    borderBottomRightRadius: radii.topPanel, // LOOK-LOG #3: was radii.sheet (36)
+    borderBottomLeftRadius: radii.milkPanel, // MILK-CORNERS: was radii.topPanel (8)
+    borderBottomRightRadius: radii.milkPanel, // MILK-CORNERS: was radii.topPanel (8)
     boxShadow: shadows.topPanel, // LOOK-LOG #3: was ...boxEdge (the soft shadow)
     // LOOK-LOG #3: above the page under it, so its shadow shows.
     zIndex: 1,
@@ -83,8 +83,8 @@ const styles = StyleSheet.create({
   // LOOK-LOG #7 (new): fills the panel, its corners clipped to match.
   glow: {
     ...StyleSheet.absoluteFill,
-    borderBottomLeftRadius: radii.topPanel,
-    borderBottomRightRadius: radii.topPanel,
+    borderBottomLeftRadius: radii.milkPanel, // MILK-CORNERS: was radii.topPanel (8)
+    borderBottomRightRadius: radii.milkPanel, // MILK-CORNERS: was radii.topPanel (8)
     overflow: "hidden",
   },
   // The mirror image: rounded along its top edge.

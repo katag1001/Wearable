@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   // 52, radii.pill).
   base: {
     minHeight: 46,
-    borderRadius: radii.button,
+    borderRadius: radii.pill, // PILL: every button is a pill (was radii.button)
     paddingHorizontal: space.lg,
     alignItems: "center",
     justifyContent: "center",
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   // a white label (Today's Wear), and its outlined twin (Change outfit).
   solid: {
     minHeight: 46,
-    borderRadius: radii.button,
+    borderRadius: radii.pill, // PILL: every button is a pill (was radii.button)
     // LOOK-LOG #14: white with a soft shadow round it (the outfit card's).
     // Was backgroundColor: ink.main - a near-black block.
     backgroundColor: surface.white,
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   },
   outline: {
     minHeight: 46,
-    borderRadius: radii.button,
+    borderRadius: radii.pill, // PILL: every button is a pill (was radii.button)
     borderWidth: 1,
     borderColor: ink.main,
   },

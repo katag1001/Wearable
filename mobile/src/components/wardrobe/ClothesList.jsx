@@ -46,7 +46,7 @@ const ADD_CARD = { _id: "__add" };
 export const ClothesList = ({ topTabs }) => {
   const wardrobe = useWardrobePage();
   // Two columns, sized like the outfit cards.
-  const columnWidth = twoColumnWidth(useWindowDimensions().width, space.gutter);
+  const columnWidth = twoColumnWidth(useWindowDimensions().width, space.gridGutter); // GRID-SPACING: was space.gutter
   const [showFilters, setShowFilters] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -104,6 +104,7 @@ export const ClothesList = ({ topTabs }) => {
       </TopPanel>
 
       <FlatList
+        showsVerticalScrollIndicator={false} // NO-SCROLLBAR
         data={data}
         keyExtractor={(item) => item._id}
         numColumns={2}
@@ -177,7 +178,7 @@ const styles = StyleSheet.create({
   count: type.todaySubline,
   // The same gutter and gaps as the outfit cards; room under the panel.
   list: {
-    paddingHorizontal: space.gutter,
+    paddingHorizontal: space.gridGutter, // GRID-SPACING: was space.gutter
     paddingTop: space.md,
     paddingBottom: space.lg,
     flexGrow: 1,

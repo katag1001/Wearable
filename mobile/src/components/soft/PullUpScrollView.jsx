@@ -13,6 +13,7 @@ export const PullUpScrollView = ({ contentContainerStyle, ...props }) => {
 
   return (
     <ScrollView
+      showsVerticalScrollIndicator={false} // NO-SCROLLBAR
       {...props}
       contentContainerStyle={[
         contentContainerStyle,

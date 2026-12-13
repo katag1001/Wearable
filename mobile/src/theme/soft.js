@@ -435,6 +435,11 @@ export const space = {
   // safe area).
   gutter: 24,
   pageTop: 18,
+  // GRID-SPACING (new): the clothes / outfits / collections card grids sit
+  // a little closer to the screen's edge than the page (was gutter, 24)
+  // and closer together (was sm, 12).
+  gridGutter: 18,
+  cardGap: 10,
 };
 
 // OVERHAUL #16: the old big corners squared off at the root, so every
@@ -449,6 +454,9 @@ export const radii = {
   // LOOK-LOG #3 (new): the top milk panel's bottom corners (was sheet, 36)
   // and the squarer buttons (ui/Button's solid and outline).
   topPanel: 8,
+  // MILK-CORNERS (new): the top milk panel's bottom corners, a touch
+  // rounder than the cards (topPanel, which the cards share).
+  milkPanel: 12,
   button: 4,
 };
 

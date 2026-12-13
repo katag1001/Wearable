@@ -8,7 +8,7 @@ import { StyleSheet } from "react-native";
 import { gridCard, space } from "../../theme/soft";
 
 // Between the two columns, and between cards in a column.
-export const CARD_GAP = space.sm;
+export const CARD_GAP = space.cardGap; // GRID-SPACING: was space.sm (12)
 
 export const CARD_PADDING = {
   sides: 18,

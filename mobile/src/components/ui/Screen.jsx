@@ -60,6 +60,7 @@ export const Screen = ({
 
     return scroll ? (
       <ScrollView
+        showsVerticalScrollIndicator={false} // NO-SCROLLBAR
         style={styles.fill}
         contentContainerStyle={[contentStyles, styles.grow]}
         keyboardShouldPersistTaps="handled"
