@@ -476,6 +476,21 @@ export const iconSizes = {
   tiny: 14,
 };
 
+// NOTE-ICONS (new, Option A try-out): the outfit's tips as small round
+// icons in the card's top left (today/NoteIcons), and the dark bubble a
+// tap opens under them with the tip's words.
+export const noteIconLook = {
+  size: 30,
+  icon: iconSizes.tiny,
+  fill: surface.milk,
+  edge: lines.hairline,
+  ink: ink.main,
+  bubbleFill: ink.main,
+  bubbleText: surface.white,
+  bubbleRadius: radii.card,
+  bubbleWidth: 220,
+};
+
 // The breathing bubble (soft/BubbleLoader) when it isn't filling a page:
 // inside a button or on a photo still loading (small), or in a list's
 // footer, a row or a sheet (medium).

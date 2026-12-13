@@ -48,7 +48,7 @@ import {
 import { OutfitFeedback } from "../../../components/today/OutfitFeedback";
 import { OutfitPicker } from "../../../components/today/OutfitPicker";
 // TOP-NOTES (new): the notes in the top panel (components/today/notesPlacement.js).
-import { NOTES_IN_TOP_PANEL } from "../../../components/today/notesPlacement";
+import { NOTE_ICONS_ON_CARD, NOTES_IN_TOP_PANEL } from "../../../components/today/notesPlacement";
 import { buildOutfitNotes, emptyCardNotes } from "../../../components/today/outfitNotes";
 import { TopNoteLine } from "../../../components/today/TopNoteLine";
 import { ShoeChooser } from "../../../components/today/ShoeChooser";
@@ -266,7 +266,11 @@ export default function TodayScreen() {
         : emptyCardNotes({ today, worn: showingWorn, pageNotes });
   // Cleared with their X - the page's own notes too (for as long as Today
   // is open; they come back next time the app starts).
-  const visibleTopNotes = topNotes.filter((note) => !dismissedNotes.has(note.key));
+  // NOTE-ICONS: with the outfit's tips on the card, only the page's own
+  // (`fixed`) notes here.
+  const visibleTopNotes = topNotes.filter(
+    (note) => !dismissedNotes.has(note.key) && (!NOTE_ICONS_ON_CARD || note.fixed)
+  );
   const dismissNote = (key) => setDismissedNotes((last) => new Set(last).add(key));
 
   return (

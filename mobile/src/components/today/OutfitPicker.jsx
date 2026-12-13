@@ -41,7 +41,8 @@ import { IconButton } from "../soft/IconButton";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { NoteBanner } from "./NoteBanner";
-import { NOTES_IN_TOP_PANEL } from "./notesPlacement"; // TOP-NOTES
+import { NOTE_ICONS_ON_CARD, NOTES_IN_TOP_PANEL } from "./notesPlacement"; // TOP-NOTES
+import { NoteIcons } from "./NoteIcons"; // NOTE-ICONS
 import { buildOutfitNotes } from "./outfitNotes"; // TOP-NOTES
 import { OutfitDots } from "./OutfitDots";
 import { OutfitImages } from "./OutfitImages";
@@ -424,6 +425,17 @@ export const OutfitPicker = ({
               imageStyle={styles.photo}
             />
 
+            {/* NOTE-ICONS (new): the outfit's own tips as icons in the
+                card's top left (the broken heart has the right). */}
+            {NOTE_ICONS_ON_CARD ? (
+              <NoteIcons
+                key={outfitKey}
+                // The page's own notes too, unless they're in the top panel.
+                notes={NOTES_IN_TOP_PANEL ? notes.filter((note) => !note.fixed) : notes}
+                style={styles.noteIcons}
+              />
+            ) : null}
+
             {/* LOOK-LOG #5: in the card's top right corner, so it goes with
                 the card when it's swiped (was over the deck, outside it). */}
             {worn ? null : (
@@ -450,7 +462,8 @@ export const OutfitPicker = ({
       )}
 
       {/* TOP-NOTES: in the top panel instead, while NOTES_IN_TOP_PANEL. */}
-      {notes.length && !NOTES_IN_TOP_PANEL ? (
+      {/* NOTE-ICONS: nor while they're icons on the card. */}
+      {notes.length && !NOTES_IN_TOP_PANEL && !NOTE_ICONS_ON_CARD ? (
         <NoteBanner key={outfitKey} notes={notes} onDismiss={dismiss} />
       ) : null}
 
@@ -517,6 +530,15 @@ const styles = StyleSheet.create({
   },
   wear: {
     flex: 1,
+  },
+  // NOTE-ICONS (new): the tip icons in the card's top left, above the
+  // photos like the broken heart.
+  noteIcons: {
+    position: "absolute",
+    top: space.xs,
+    left: space.xs,
+    zIndex: 2,
+    elevation: 2,
   },
   // LOOK-LOG #3 (new): the broken heart in the outfit's top right corner,
   // above the card so a drag starting elsewhere still swipes.
