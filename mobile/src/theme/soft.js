@@ -158,9 +158,12 @@ export const choiceTints = {
 export const calendarTints = {
   day: surface.white,
   edge: lines.hairline,
-  selected: ink.main,
-  selectedText: surface.white,
-  plannedDot: ink.main,
+  // PLAN-LOOK: the soft lavender of the tab bubble, with dark words and
+  // dot on it (were ink.main and surface.white).
+  selected: fade(accent.mid, 0.55), // lighter: was accent.mid at full
+  selectedText: ink.main,
+  // PLAN-LOOK: the app's lavender, like the active tab's dot (was ink.main).
+  plannedDot: accent.mid,
 };
 
 // The dots on the app's notes (soft/NoteRow): Today's tights note is for

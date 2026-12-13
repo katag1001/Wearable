@@ -16,7 +16,9 @@ export const PlannedOutfit = ({ plan, removing, onChange, onRemove }) => (
     </View>
 
     <View style={styles.buttons}>
-      <Button label="Change" variant="secondary" onPress={onChange} />
+      {/* PLAN-LOOK: white with the card shadow, like Today's Change outfit
+          (was variant="secondary", the ink outline). */}
+      <Button label="Change" variant="solid" onPress={onChange} />
       <Button label="Remove plan" variant="text" onPress={onRemove} loading={removing} />
     </View>
   </View>

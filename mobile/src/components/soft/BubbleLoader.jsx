@@ -6,7 +6,7 @@
 import { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 
-import { space, type } from "../../theme/soft";
+import { ink, space, type } from "../../theme/soft";
 import { Bubble } from "./Bubble";
 
 export const BubbleLoader = ({ text, size = 56, fill = true, style }) => {
@@ -62,5 +62,6 @@ const styles = StyleSheet.create({
   },
   text: {
     ...type.eyebrow,
+    color: ink.main, // LOADER-TEXT: darker (was ink.muted, from type.eyebrow)
   },
 });
