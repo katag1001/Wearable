@@ -2035,6 +2035,15 @@ the women's and unisex subtypes Tube top (a top, copied from
 Halter/strappy top) and Maxi dress (a onepiece, copied from Summer dress)
 were added. On 3 November 2026 the subtype Warm jumper was renamed Chunky knit jumper (no items had it), and its score with Oversized shirt and Buttondown shirt set to 50 for every gender.
 
+On 14 December 2026 a one-off script, `addPhotoMasks.js` (committed, then
+deleted), gave every clothing and footwear item with a photo its clothing
+mask (`photoMask`, `server/services/photoMaskService.js`: a 40 x 54 grid
+of which parts of the photo are clothing, so the outfit canvas only picks
+a piece when the touch is on the clothing itself). It read the photos
+through the deployed API, as the laptop can't reach R2. Only `photoMask`
+was written - 23 clothing items and 1 footwear item; nothing was rematched.
+New photos get their mask when the item is saved.
+
 `evaluateItemAnalysis.js` is kept for now: it re-runs the photo analysis
 on a user's saved items and writes a side-by-side report to
 `server/scripts/reports/` (git-ignored), changing nothing. It is to become

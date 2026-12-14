@@ -8,7 +8,7 @@
 // The mask is a string "<cols>.<rows>.<hex>": the grid's size, then its
 // cells row by row (top row first, left to right), 4 cells to a hex digit,
 // 1 = clothing. The grid covers the whole photo, however wide or tall, so
-// a cell is a share of the photo's width and height. About 140 characters.
+// a cell is a share of the photo's width and height. About 550 characters.
 //
 // "" means no mask - no photo, or a photo with no see-through parts (one
 // kept as taken): the canvas then uses the photo's whole area.
@@ -22,11 +22,14 @@ const sharp = require("sharp");
 const r2 = require("./storage/r2Storage.js");
 const { photoFiles } = require("./photoKeys.js");
 
-const COLS = 20;
-const ROWS = 27;
-// Each cell is looked at as SAMPLES x SAMPLES pixels: it's clothing if any
-// of them is - so thin straps and cuffs still count.
+// The grid: fine enough that little of a photo's empty space falls in
+// cells that also hold some clothing.
+const COLS = 40;
+const ROWS = 54;
+// Each cell is looked at as SAMPLES x SAMPLES pixels: it's clothing if at
+// least half of them are.
 const SAMPLES = 4;
+const SOLID_SHARE = 0.5;
 // A pixel this solid (0-255) or more is clothing: the faint halo and
 // shadow a background removal leaves behind don't count.
 const SOLID = 128;
@@ -45,16 +48,16 @@ async function maskFromImage(image) {
 
   for (let row = 0; row < ROWS; row += 1) {
     for (let col = 0; col < COLS; col += 1) {
-      let solid = false;
+      let solidPixels = 0;
 
-      for (let y = 0; y < SAMPLES && !solid; y += 1) {
-        for (let x = 0; x < SAMPLES && !solid; x += 1) {
+      for (let y = 0; y < SAMPLES; y += 1) {
+        for (let x = 0; x < SAMPLES; x += 1) {
           const index = (row * SAMPLES + y) * width + (col * SAMPLES + x);
-          if (data[index] >= SOLID) solid = true;
+          if (data[index] >= SOLID) solidPixels += 1;
         }
       }
 
-      cells.push(solid ? 1 : 0);
+      cells.push(solidPixels >= SAMPLES * SAMPLES * SOLID_SHARE ? 1 : 0);
     }
   }
 
