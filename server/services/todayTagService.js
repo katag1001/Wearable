@@ -11,7 +11,7 @@
 
 const { TAG_SWITCH_MIN_OUTFITS } = require("../constants/todayOutfits.js");
 const { hasTag } = require("./todayRankingService.js");
-const { rankForToday } = require("./todaySelectionService.js");
+const { fitsToday, rankForToday } = require("./todaySelectionService.js");
 const { keepRejectedOutOfTop } = require("./matchRejectionService.js");
 
 // Whether today's list (`matches`, the outfits on show) has enough
@@ -23,17 +23,30 @@ const hasEnoughForTag = (matches, tag) =>
 // a new list is (todaySelectionService.rankForToday), with recently
 // rejected outfits kept out of the top places. `scoreOf` gives each
 // outfit's Today score.
+// WEATHER-FIRST: `todayRange` and `temperaturePreference` keep the
+// outfits that fit today first, as a new list has them.
 const reorderForTag = ({
   matches,
   todayTag,
+  todayRange = null,
+  temperaturePreference = null,
   scoreOf,
   todayStart,
   now = new Date(),
   random = Math.random,
-}) =>
-  keepRejectedOutOfTop(
-    rankForToday({ matches, todayTag, scoreOf, now, random }),
-    todayStart
-  );
+}) => {
+  const ranked = rankForToday({ matches, todayTag, todayRange, temperaturePreference, scoreOf, now, random });
+
+  if (!todayRange) return keepRejectedOutOfTop(ranked, todayStart);
+
+  // WEATHER-NOTES: rejected outfits held back within the outfits that fit
+  // today and within the rest, so the ones that fit stay first.
+  const fits = (match) => fitsToday(match, todayRange, temperaturePreference);
+
+  return [
+    ...keepRejectedOutOfTop(ranked.filter(fits), todayStart),
+    ...keepRejectedOutOfTop(ranked.filter((match) => !fits(match)), todayStart),
+  ];
+};
 
 module.exports = { hasEnoughForTag, reorderForTag };

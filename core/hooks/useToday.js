@@ -26,7 +26,7 @@ import {
   takeWornSnapshot,
 } from "../today/wornSnapshot.js";
 import { getTodayStartISO, isDateToday } from "../utils/dates.js";
-import { weatherNoticeText } from "../today/weatherNotice.js";
+import { noticeOutfitKey, todayOutfitKey, weatherNoticeText } from "../today/weatherNotice.js"; // WEATHER-NOTES
 
 // The server builds today's outfits after /today/create, so an empty list
 // is retried once a second for a while.
@@ -314,6 +314,29 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
   const atTagEnd = listHasEnd && currentIndex >= filteredOutfits.length;
 
   const selectedOutfit = filteredOutfits[currentIndex] ?? null;
+
+  /* -------------------- Weather notice (WEATHER-NOTES) -------------------- */
+
+  // The notice sits on one outfit (noticeOutfitKey: the first for
+  // "noneFit", the first that doesn't fit for "someFit") and shows only
+  // while that outfit is on screen. Once you swipe past it, it's cleared
+  // for good (until the app starts again).
+  const noticeKey = noticeOutfitKey(weatherNotice, outfits);
+  const selectedKey = todayOutfitKey(selectedOutfit);
+  const [clearedNoticeKey, setClearedNoticeKey] = useState(null);
+  // The notice's outfit, while it's the one on screen.
+  const onNoticeOutfit = useRef(null);
+
+  useEffect(() => {
+    if (noticeKey && selectedKey === noticeKey) {
+      onNoticeOutfit.current = noticeKey;
+    } else if (onNoticeOutfit.current) {
+      setClearedNoticeKey(onNoticeOutfit.current);
+      onNoticeOutfit.current = null;
+    }
+  }, [noticeKey, selectedKey]);
+
+  const showNotice = Boolean(noticeKey) && selectedKey === noticeKey && clearedNoticeKey !== noticeKey;
 
   // Read after a request, once the list may have moved on.
   const filteredOutfitsRef = useRef(filteredOutfits);
@@ -673,8 +696,10 @@ export const useToday = ({ todayReady, tagFilter = true }) => {
     loading,
     checkingToday,
     message,
-    // "Brrr! It's cold today..." (shared/todayMessages.json), or null.
-    weatherNoticeText: needsMorePieces ? null : weatherNoticeText(weatherNotice),
+    // "You might be a bit chilly today..." (shared/todayMessages.json), or
+    // null. WEATHER-NOTES: only while its outfit is on screen (showNotice -
+    // was whenever there was a notice).
+    weatherNoticeText: needsMorePieces || !showNotice ? null : weatherNoticeText(weatherNotice),
     // False with no outfits at all.
     hasOutfits,
     needsMorePieces,

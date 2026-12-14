@@ -1,31 +1,28 @@
 {
-  "_about": "Messages shown on Today when few outfits fit the weather (server/services/todaySelectionService.js decides the level, core/today/weatherNotice.js picks one). Edit freely: each list needs at least one message. Bands: cold below 10C, mild 10-20C, hot above 20C (today's daytime average).",
-  "few": {
+  "_about": "Messages shown on Today about the weather (server/services/todaySelectionService.js decides the level, core/today/weatherNotice.js picks one, one a day). noneFit: there are outfits, but none really fits today - shown on the first outfit only. someFit: some outfits fit and come first, then ones that don't quite - shown on the first one that doesn't. Each clears once you swipe past it. Edit freely: each list needs at least one message. Bands: cold below 10C, mild 10-20C, hot above 20C (today's daytime average). WEATHER-NOTES (2026-12-13): replaced few/shopping.",
+  "noneFit": {
     "cold": [
-      "Brrr! It's cold today, and your wardrobe's a bit light for it.",
-      "Wrap up! Not many of your outfits are built for this chill.",
-      "Chilly one! Your clothes are more of a mild-weather crowd."
+      "You might be a bit chilly today, but these are the warmest outfits in your wardrobe.",
+      "Brrr! Nothing's quite made for this cold, so here are your cosiest outfits."
     ],
     "mild": [
-      "Funny weather today - only a few outfits really fit.",
-      "In-between weather! Slim pickings in your wardrobe for this one."
+      "Tricky weather! Nothing's a perfect fit today, but these are your best bets.",
+      "In-between weather! Nothing quite matches it, but here are your closest outfits."
     ],
     "hot": [
-      "Phew, it's a scorcher! Not many of your outfits are made for this heat.",
-      "Hot, hot, hot! Your wardrobe's better at cooler days."
+      "You might be a bit warm today, but these are the coolest outfits in your wardrobe.",
+      "Phew! Nothing's quite made for this heat, so here are your breeziest outfits."
     ]
   },
-  "shopping": {
+  "someFit": {
     "cold": [
-      "Time for a coat-shopping trip? Your wardrobe isn't ready for this cold.",
-      "Your wardrobe needs some winter warmers - shopping, anyone?"
+      "That's all your outfits made for this cold. These next ones might be a bit chilly."
     ],
     "mild": [
-      "You might need to do some shopping - we're struggling to dress you today!"
+      "That's all your outfits made for today's weather. These next ones might not be quite right."
     ],
     "hot": [
-      "Your wardrobe could use some summer pieces - shopping trip?",
-      "Too hot for most of your clothes - maybe it's time for something breezy?"
+      "That's all your outfits made for this heat. These next ones might be a bit warm."
     ]
   },
   "emptyCard": {

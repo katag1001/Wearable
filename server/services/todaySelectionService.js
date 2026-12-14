@@ -13,15 +13,21 @@
 //     its tights range (services/tightsService.js) and goes in whichever
 //     tier is better - without tights on a tie. Whole tiers join, best
 //     first, until at least TODAY_OUTFIT_LIMIT outfits are in the running.
-//  2. A notice when few fit: "few" once the FEW_OUTFITS_COVERAGE step had
-//     to join, "shopping" when even the last step leaves fewer than
-//     TODAY_OUTFIT_LIMIT - with the day's weather band.
-//  3. Everything in the running is ranked together, whatever its tier, by
-//     todayRankingService with each outfit's Today score (`scoreOf` -
-//     todayScoreService.js): every outfit with today's tag, then every
-//     outfit without, each group in its own order. No random nudge yet, so
-//     the score and freshness alone decide which TODAY_OUTFIT_LIMIT
-//     outfits are kept.
+//  2. WEATHER-NOTES: a notice from the kept list (after step 3) - "noneFit"
+//     when none of it fits today, "someFit" when some does and the rest
+//     follow - with the day's weather band. None with an empty list (the
+//     app's empty card says it) or when everything fits. (Was "few" /
+//     "shopping", from how far down the tiers the 150 limit had to reach.)
+//  3. WEATHER-FIRST (2026-12-13): the outfits in the running are split in
+//     two - those that fit today (fitsToday: a close match, or covering
+//     at least GOOD_FIT_COVERAGE of the day) first, then the rest. Each
+//     part is ranked by todayRankingService with each outfit's Today score
+//     (`scoreOf` - todayScoreService.js): every outfit with today's tag,
+//     then every outfit without, each group in its own order. So the
+//     order is: fits + tag, fits, rest + tag, rest. No random nudge yet,
+//     so the score and freshness alone decide which TODAY_OUTFIT_LIMIT
+//     outfits are kept. (Was: everything in the running ranked together,
+//     whatever its tier - only the tag split it.)
 //  4. Only then, within the kept outfits and each tag group: the random
 //     nudge (jitter), then outfits sharing an item are spread out
 //     (todayDiversityService).
@@ -30,8 +36,7 @@ const {
   TODAY_OUTFIT_LIMIT,
   FULL_COVERAGE,
   COVERAGE_STEPS,
-  FEW_OUTFITS_COVERAGE,
-  SHOPPING_COVERAGE,
+  GOOD_FIT_COVERAGE,
   COLD_BELOW,
   HOT_ABOVE,
 } = require("../constants/todayOutfits.js");
@@ -98,6 +103,15 @@ const TIER_COUNT = 1 + COVERAGE_STEPS.length;
 // The coverage of a tier (tier 1 counts as full).
 const coverageOfTier = (tier) => (tier === 0 ? FULL_COVERAGE : COVERAGE_STEPS[tier - 1]);
 
+// WEATHER-FIRST (new): whether an outfit fits today - a close match (tier
+// 1) or a tier covering at least GOOD_FIT_COVERAGE of the day. With
+// tights counts, as for the tiers (todayFitOf).
+const fitsToday = (match, todayRange, temperaturePreference = null) => {
+  const tier = todayTierOf(match, todayRange, temperaturePreference);
+
+  return tier !== null && coverageOfTier(tier) >= GOOD_FIT_COVERAGE - EPSILON;
+};
+
 // "cold" / "mild" / "hot", from the average of today's min and max.
 const weatherBandOf = ({ min, max }) => {
   const average = (min + max) / 2;
@@ -132,15 +146,17 @@ const outfitsInTheRunning = (matches, todayRange, temperaturePreference, limit) 
   return { running, lowestCoverage };
 };
 
-// { level, band } when few outfits fit today's weather, else null.
-const noticeFor = ({ running, lowestCoverage }, todayRange, limit) => {
-  const reached = (coverage) => lowestCoverage <= coverage + EPSILON;
+// WEATHER-NOTES: { level, band } for the kept list `matches`: "noneFit"
+// when none fits today, "someFit" when some do (they come first - step 3)
+// and the rest follow; null when all fit or there are none.
+const noticeFor = (matches, todayRange, temperaturePreference) => {
+  const fitting = matches.filter((match) => fitsToday(match, todayRange, temperaturePreference)).length;
   let level = null;
 
-  if (reached(SHOPPING_COVERAGE) && running.length < limit) {
-    level = "shopping";
-  } else if (reached(FEW_OUTFITS_COVERAGE)) {
-    level = "few";
+  if (matches.length && fitting === 0) {
+    level = "noneFit";
+  } else if (fitting > 0 && fitting < matches.length) {
+    level = "someFit";
   }
 
   return level ? { level, band: weatherBandOf(todayRange) } : null;
@@ -165,29 +181,62 @@ const selectTodayMatches = ({
 }) => {
   const inTheRunning = outfitsInTheRunning(matches, todayRange, temperaturePreference, limit);
 
+  const kept = rankForToday({
+    matches: inTheRunning.running,
+    todayTag,
+    todayRange,
+    temperaturePreference,
+    scoreOf,
+    now,
+    limit,
+    random,
+  });
+
   return {
-    matches: rankForToday({ matches: inTheRunning.running, todayTag, scoreOf, now, limit, random }),
-    notice: noticeFor(inTheRunning, todayRange, limit),
+    matches: kept,
+    // WEATHER-NOTES: from the kept list (was from the tiers that joined).
+    notice: noticeFor(kept, todayRange, temperaturePreference),
   };
 };
 
 // Steps 3 and 4 alone: `matches` in today's order, at most `limit` (all
 // of them by default). Also re-orders a list already built for another tag
-// (services/todayTagService.js).
+// (services/todayTagService.js). WEATHER-FIRST: with `todayRange`, the
+// outfits that fit today come first (fitsToday); without it, no weather
+// split (as before).
 const rankForToday = ({
   matches,
   todayTag = null,
+  todayRange = null,
+  temperaturePreference = null,
   scoreOf,
   now = new Date(),
   limit = matches.length,
   random = Math.random,
 }) => {
-  // The best `limit`, tagged first - no nudge, so it can't change who's in.
-  const [tagged, untagged] = rankTodayGroups(matches, todayTag, now, NO_JITTER, scoreOf);
-  const keptTagged = tagged.slice(0, limit);
-  const kept = [keptTagged, untagged.slice(0, limit - keptTagged.length)];
+  // WEATHER-FIRST: fits today, then the rest (one part with no weather).
+  const parts = todayRange
+    ? [
+        matches.filter((match) => fitsToday(match, todayRange, temperaturePreference)),
+        matches.filter((match) => !fitsToday(match, todayRange, temperaturePreference)),
+      ]
+    : [matches];
 
-  // Then the nudge and the spreading, each tag group on its own.
+  // Each part tagged first: [fits + tag, fits, rest + tag, rest]. The best
+  // `limit` in that order - no nudge, so it can't change who's in.
+  // (Was: one [tagged, untagged] pair over all the matches.)
+  const groups = parts.flatMap((part) => rankTodayGroups(part, todayTag, now, NO_JITTER, scoreOf));
+  const kept = [];
+  let room = limit;
+
+  for (const group of groups) {
+    const taken = group.slice(0, Math.max(0, room));
+
+    kept.push(taken);
+    room -= taken.length;
+  }
+
+  // Then the nudge and the spreading, each group on its own.
   const ranked = [];
 
   for (const group of kept) {
@@ -205,4 +254,5 @@ module.exports = {
   weatherBandOf,
   todayTierOf,
   todayFitOf,
+  fitsToday, // WEATHER-FIRST
 };

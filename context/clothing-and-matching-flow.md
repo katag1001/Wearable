@@ -1535,10 +1535,17 @@ inside a wide day only counts the part of the day it covers (a 14–16°
 outfit on a 10–20° day covers 20%).
 
 **2. The notice** (`shared/todayMessages.json`, picked by
-`core/today/weatherNotice.js`; saved on `Preferences.todayNotice`): **few**
-once the **70%** step had to join; **shopping** when even 50% leaves fewer
-than 150 (also with nothing at all). The message suits the weather band -
-cold below 10°, hot above 20° (the average of today's min and max).
+`core/today/weatherNotice.js`; saved on `Preferences.todayNotice`), from
+the kept list (2026-12-13): **noneFit** when none of it fits today (see
+4: a close match or **`GOOD_FIT_COVERAGE` = 90%**+) - shown on the
+**first** outfit only; **someFit** when some fit and the rest follow -
+shown on the **first outfit that doesn't fit** (each Today entry saves
+`fitsToday`). Either clears once the user swipes past its outfit (until
+the app restarts). No notice when everything fits or with no outfits (the
+empty card). The message suits the weather band - cold below 10°, hot
+above 20° (the average of today's min and max). Was: **few** once the 70%
+step had to join, **shopping** when even 50% left fewer than 150 - which,
+with a limit of 150, fired nearly every day.
 
 **3. Today's score** (`todayScoreOf`) - the saved score plus points that
 are never saved:
@@ -1555,11 +1562,16 @@ The web Today page (only) shows how each outfit's Today score was made
 up - saved score, trend, favourite item - from the
 `scoreBreakdown` saved on each Today entry when the list is built.
 
-**4. The order** (`rankTodayGroups`) of everything in the running,
-**whatever its weather tier**: **every** outfit with today's
-weekly-preference tag, then every outfit without it - each group sorted
+**4. The order** (`rankForToday`, 2026-12-13): **weather first** - the
+outfits that **fit today** (`fitsToday`: a tier-1 close match, or
+covering at least **`GOOD_FIT_COVERAGE` = 90%** of the day, tights
+counting) come before the rest. Within each part, (`rankTodayGroups`)
+**every** outfit with today's weekly-preference tag, then every outfit
+without it - so: fits + tag, fits, rest + tag, rest - each group sorted
 on its own by a weighted total of factors that each run from 0 to 10.
-The best **150** are kept, tagged ones first, **before** any random nudge.
+The best **150** are kept in that order, **before** any random nudge.
+Switching tag on Today keeps the weather split. (Was: everything in the
+running ranked together, whatever its tier - only the tag split it.)
 
 | Factor | Weight |
 |---|---|
@@ -1581,7 +1593,9 @@ or lifts an untagged one above a tagged one:
   **`SPREAD_LOOKBACK` = 3** outfits placed. If every remaining outfit
   shares something, the one sharing the fewest items goes next.
 
-Recently rejected outfits are then moved out of the top 10 (7.2).
+Recently rejected outfits are then moved out of the top 10 (7.2) -
+within the outfits that fit and within the rest, so the ones that fit
+stay first.
 
 **Once a day.** `/today/create` does nothing if the user's list was already
 built today (and ranked), so a second device gets the same list. Each
@@ -2060,7 +2074,7 @@ the backfill script, then be deleted.
 | Season flags: season temperature bands, season-named types | `server/constants/seasonality.js`, logic in `server/services/seasonalityService.js` (3.8) |
 | Fabrics and their seasons | `shared/fabrics.json` |
 | Palette seasons | `seasons` in `shared/colorPalettes.json` |
-| Today's "few outfits" messages | `shared/todayMessages.json` |
+| Today's weather messages (noneFit / someFit) | `shared/todayMessages.json` |
 | Days a rejected outfit is held back / places it's kept out of | `REJECTION_COOLDOWN_DAYS` / `REJECTED_OUTFIT_TOP_GAP` in `server/constants/scoring.js` |
 | Too hot / too cold shift, mismatch penalty | `TEMPERATURE_FEEDBACK_SHIFT`, `LEARNING_DELTAS.mismatched` in `server/constants/scoring.js` (7.3) |
 | Favourite score | `FAVOURITE_SCORE` in `src/utils/matchScore.js` |

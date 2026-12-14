@@ -75,7 +75,7 @@ const {
   changedMatchingFields,
   refreshMatchesForItem,
 } = require("../services/matchRefreshService.js");
-const { todayFitOf } = require("../services/todaySelectionService.js");
+const { todayFitOf, fitsToday } = require("../services/todaySelectionService.js"); // WEATHER-NOTES: fitsToday
 const { hasEnoughForTag, reorderForTag } = require("../services/todayTagService.js");
 const { withUserLock } = require("../services/userLock.js");
 const { OCCASION_TAGS } = require("../constants/occasionTags.js");
@@ -1440,12 +1440,14 @@ const buildToday = async ({
     }
 
     const inserted = await Today.insertMany(
-      rows.map(({ match, withTights, outsideWeather }, rank) => ({
+      rows.map(({ match, withTights, outsideWeather, fitsToday }, rank) => ({
         userId,
         matchId: match._id,
         rank,
         withTights,
         outsideWeather,
+        // WEATHER-NOTES (new): a collection's rows fit unless outside it.
+        fitsToday: fitsToday ?? !outsideWeather,
         scoreBreakdown: breakdownOf(match),
         trendNote: noteOf(match),
       }))
@@ -1459,7 +1461,7 @@ const buildToday = async ({
 };
 
 // Today's list for a tag (the picked one, else the weekday's): { rows:
-// [{ match, withTights, outsideWeather }], notice, breakdownOf, noteOf }.
+// [{ match, withTights, outsideWeather, fitsToday }], notice, breakdownOf, noteOf }.
 const tagRowsForToday = async ({ userId, todayRange, todayStart, hiddenIds, day_of_week, todayTag }) => {
   // Picking is shared with the Plan tab (services/dayOutfitService.js);
   // saving the list is Today's alone.
@@ -1472,10 +1474,17 @@ const tagRowsForToday = async ({ userId, todayRange, todayStart, hiddenIds, day_
     });
 
   // Outfits rejected in the last few days are kept out of the top places.
-  const rows = keepRejectedOutOfTop(chosen, todayStart).map((match) => ({
+  // WEATHER-NOTES: within the outfits that fit today and within the rest,
+  // so none that doesn't fit moves up among them (was over the whole list).
+  const fits = (match) => fitsToday(match, todayRange, temperature);
+  const rows = [
+    ...keepRejectedOutOfTop(chosen.filter(fits), todayStart),
+    ...keepRejectedOutOfTop(chosen.filter((match) => !fits(match)), todayStart),
+  ].map((match) => ({
     match,
     withTights: todayFitOf(match, todayRange, temperature).withTights,
     outsideWeather: false,
+    fitsToday: fits(match),
   }));
 
   return { rows, notice, breakdownOf, noteOf };
@@ -1570,8 +1579,16 @@ exports.changeTodayTag = async (req, res) => {
       const matches = shown.map((entry) => entry.matchId);
 
       if (!wasCollection && hasEnoughForTag(matches, todayTag)) {
-        const { scoreOf } = await todayScorer(userId);
-        const ordered = reorderForTag({ matches, todayTag, scoreOf, todayStart });
+        // WEATHER-FIRST: the day's weather too, so outfits that fit stay first.
+        const { scoreOf, temperature } = await todayScorer(userId);
+        const ordered = reorderForTag({
+          matches,
+          todayTag,
+          todayRange: { min: min_temp_today, max: max_temp_today },
+          temperaturePreference: temperature,
+          scoreOf,
+          todayStart,
+        });
         const entryOf = new Map(shown.map((entry) => [entry.matchId, entry]));
 
         await Today.bulkWrite(
@@ -1658,7 +1675,7 @@ exports.getToday = async (req, res) => {
       // An outfit deleted since the list was built has no match left.
       outfits: outfits.filter((outfit) => outfit.matchId),
       wornToday: wornMatch ? { matchId: wornMatch } : null,
-      // { level: "few" | "shopping", band: "cold" | "mild" | "hot" } or
+      // { level: "noneFit" | "someFit", band: "cold" | "mild" | "hot" } or
       // null - the message is picked from shared/todayMessages.json.
       notice: todayNotice,
       hasOutfits,

@@ -76,10 +76,51 @@ test("a tier joins whole even past the limit - the best of everything in the run
 
 /* -------------------- Ranking -------------------- */
 
-test("once in the running, the weather tier doesn't decide the order", () => {
-  const result = select([match("partial", 12, 25, { score: 100 }), match("full", 5, 25, { score: 0 })]);
+// WEATHER-FIRST: was "once in the running, the weather tier doesn't decide
+// the order" (an 80% outfit with a higher score came before a full one).
+test("among outfits that fit today (90%+ or a close match), the tier doesn't decide the order", () => {
+  const result = select([match("ninety-five", 10.5, 25, { score: 100 }), match("full", 5, 25, { score: 0 })]);
 
-  assert.deepEqual(ids(result), ["partial", "full"]);
+  assert.deepEqual(ids(result), ["ninety-five", "full"]);
+});
+
+test("outfits that fit today come before the rest, whatever their score", () => {
+  const result = select([
+    match("eighty", 12, 25, { score: 100 }),
+    match("ninety", 11, 25, { score: 10 }),
+    match("full", 5, 25, { score: 0 }),
+  ]);
+
+  assert.deepEqual(ids(result), ["ninety", "full", "eighty"]);
+});
+
+test("the weather split comes before the tag split: fits + tag, fits, rest + tag, rest", () => {
+  const result = select(
+    [
+      match("rest", 12, 25, { score: 90 }),
+      match("rest-tagged", 12, 25, { score: 90, tags: ["Work"] }),
+      match("fits", 5, 25, { score: 10 }),
+      match("fits-tagged", 5, 25, { score: 10, tags: ["Work"] }),
+    ],
+    { todayTag: "Work" }
+  );
+
+  assert.deepEqual(ids(result), ["fits-tagged", "fits", "rest-tagged", "rest"]);
+});
+
+test("the cut to the limit keeps the outfits that fit today first", () => {
+  // The 80% tier joins whole (three in the running for a limit of two):
+  // the 90% outfit is kept first despite its score, then the best 80% one.
+  const result = select(
+    [
+      match("eighty-a", 12, 25, { score: 100 }),
+      match("eighty-b", 12, 25, { score: 90 }),
+      match("ninety", 11, 25, { score: 0 }),
+    ],
+    { limit: 2 }
+  );
+
+  assert.deepEqual(ids(result), ["ninety", "eighty-a"]);
 });
 
 test("outfits are ranked by their Today score when one is given", () => {
@@ -91,7 +132,9 @@ test("outfits are ranked by their Today score when one is given", () => {
   assert.deepEqual(ids(result), ["b", "a"]);
 });
 
-test("today's tag comes first across everything in the running", () => {
+// WEATHER-FIRST: was "today's tag comes first across everything in the
+// running" (the 80% tagged outfit came before the full untagged one).
+test("today's tag comes first within the outfits that fit today, and within the rest", () => {
   const result = select(
     [
       match("partial-tagged", 12, 25, { tags: ["Work"] }),
@@ -101,9 +144,7 @@ test("today's tag comes first across everything in the running", () => {
     { todayTag: "Work" }
   );
 
-  // Both tagged outfits (the partial one too) come before the untagged one.
-  assert.deepEqual(ids(result).slice(0, 2).sort(), ["full-tagged", "partial-tagged"]);
-  assert.equal(ids(result)[2], "full-untagged");
+  assert.deepEqual(ids(result), ["full-tagged", "full-untagged", "partial-tagged"]);
 });
 
 test("the list is cut to the limit, best first", () => {
@@ -128,23 +169,36 @@ test("outfits sharing an item are spread out", () => {
 
 /* -------------------- Notice -------------------- */
 
-test("no notice when enough outfits fit before the 70% step", () => {
-  const result = select([match("full1", 5, 25), match("full2", 0, 30)], { limit: 2 });
-
-  assert.equal(result.notice, null);
+// WEATHER-NOTES: was "few" (70% step joined) and "shopping" (fewer than
+// the limit even at 50%) - from how far down the tiers the limit reached.
+test("no notice when every outfit in the list fits today - however few there are", () => {
+  assert.equal(select([match("full1", 5, 25), match("ninety", 11, 25)], { limit: 150 }).notice, null);
+  assert.equal(select([match("full", 5, 25)], { limit: 150 }).notice, null);
 });
 
-test("a 'few' notice once the 70% step had to join", () => {
-  const result = select([match("full", 5, 25), match("seventy", 13, 25)], { limit: 2 });
+test("a 'noneFit' notice when there are outfits but none fits today", () => {
+  const result = select([match("eighty", 12, 25), match("seventy", 13, 25)]);
 
-  assert.deepEqual(result.notice, { level: "few", band: "mild" });
+  assert.deepEqual(result.notice, { level: "noneFit", band: "mild" });
 });
 
-test("a 'shopping' notice when even 50% leaves fewer than the limit - also with nothing at all", () => {
-  assert.deepEqual(select([match("full", 5, 25)], { limit: 2 }).notice, { level: "shopping", band: "mild" });
+test("a 'someFit' notice when some fit today and the rest follow", () => {
+  const result = select([match("full", 5, 25), match("seventy", 13, 25)]);
 
+  assert.deepEqual(result.notice, { level: "someFit", band: "mild" });
+});
+
+test("no notice with no outfits at all (the empty card says it)", () => {
   const cold = selectTodayMatches({ matches: [], todayRange: { min: 2, max: 7 }, now: NOW, limit: 2 });
-  assert.deepEqual(cold, { matches: [], notice: { level: "shopping", band: "cold" } });
+
+  assert.deepEqual(cold, { matches: [], notice: null });
+});
+
+test("the notice is from the kept list - cut to the limit, all fitting, no notice", () => {
+  const result = select([match("full", 5, 25), match("eighty", 12, 25)], { limit: 1 });
+
+  assert.deepEqual(ids(result), ["full"]);
+  assert.equal(result.notice, null);
 });
 
 test("the weather band comes from the average of today's min and max", () => {

@@ -38,13 +38,21 @@ const CLOSE_MATCH_MAX = 1;
 const FULL_COVERAGE = 1;
 const COVERAGE_STEPS = [0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5];
 
-// Today's notice (shared/todayMessages.json): "few" once the 70% step had
-// to join; "shopping" when even the 50% step leaves fewer than
-// TODAY_OUTFIT_LIMIT. The message suits the day's weather band (the
-// average of today's min and max): below COLD_BELOW is cold, above
-// HOT_ABOVE is hot, otherwise mild.
-const FEW_OUTFITS_COVERAGE = 0.7;
-const SHOPPING_COVERAGE = 0.5;
+// WEATHER-FIRST (2026-12-13): the order of today's list. Outfits that
+// fit today - a close match (tier 1) or covering at least
+// GOOD_FIT_COVERAGE of the day - come first, then the rest; each part is
+// then split by today's tag and ranked as before
+// (todaySelectionService.rankForToday).
+const GOOD_FIT_COVERAGE = 0.9;
+
+// WEATHER-NOTES (2026-12-13): today's notice (shared/todayMessages.json)
+// comes from that split - "noneFit" when none of the list fits today,
+// "someFit" when some do and the rest follow. The message suits the day's
+// weather band (the average of today's min and max): below COLD_BELOW is
+// cold, above HOT_ABOVE is hot, otherwise mild.
+// Was: "few" once the 70% step had to join (FEW_OUTFITS_COVERAGE = 0.7),
+// "shopping" when even the 50% step left fewer than TODAY_OUTFIT_LIMIT
+// (SHOPPING_COVERAGE = 0.5) - with a limit of 150, nearly every day.
 const COLD_BELOW = 10;
 const HOT_ABOVE = 20;
 
@@ -89,8 +97,7 @@ module.exports = {
   CLOSE_MATCH_MAX,
   FULL_COVERAGE,
   COVERAGE_STEPS,
-  FEW_OUTFITS_COVERAGE,
-  SHOPPING_COVERAGE,
+  GOOD_FIT_COVERAGE,
   COLD_BELOW,
   HOT_ABOVE,
   SMALL_WARDROBE_PIECES,

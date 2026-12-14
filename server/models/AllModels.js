@@ -328,6 +328,15 @@ const todaySchema = new mongoose.Schema({
     default: false,
   },
 
+  // WEATHER-NOTES (new): the outfit fits today's weather (a close match or
+  // 90%+ of the day - todaySelectionService.fitsToday). Today's outfits that
+  // fit come first; the app puts the "someFit" notice on the first that
+  // doesn't. Lists built before this have none (read as fitting).
+  fitsToday: {
+    type: Boolean,
+    default: true,
+  },
+
   // 0 = best. Lists built before ranking moved to the server have none.
   rank: {
     type: Number,
@@ -413,12 +422,14 @@ const preferencesSchema = new mongoose.Schema({
   analysisDay: { type: String, default: null },
   analysisCount: { type: Number, default: 0 },
 
-  // The notice for the Today list built at `builtAt`, when few outfits fit
-  // the weather (services/todaySelectionService.js): the level ("few" /
-  // "shopping") and weather band ("cold" / "mild" / "hot") of the message
-  // to show (shared/todayMessages.json). level null = no notice.
+  // The notice for the Today list built at `builtAt`, when not all of it
+  // fits the weather (services/todaySelectionService.js): the level
+  // ("noneFit" / "someFit") and weather band ("cold" / "mild" / "hot") of
+  // the message to show (shared/todayMessages.json). level null = no notice.
+  // WEATHER-NOTES: was "few" / "shopping" (kept in the enum for lists
+  // saved before - the app no longer shows them).
   todayNotice: {
-    level: { type: String, enum: ["few", "shopping", null], default: null },
+    level: { type: String, enum: ["noneFit", "someFit", "few", "shopping", null], default: null },
     band: { type: String, enum: ["cold", "mild", "hot", null], default: null },
     builtAt: { type: Date, default: null },
   },
