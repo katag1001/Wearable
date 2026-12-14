@@ -211,6 +211,30 @@ export const usePlanSuggestions = ({ date, weather }) => {
     if (canMove) setIndex((prev) => (prev - 1 + outfits.length) % outfits.length);
   };
 
+  /* -------------------- Edited -------------------- */
+
+  // EDIT-BUTTON (new): an outfit edited on Build outfit (the pencil) - what
+  // the edit became (`match`) takes its place, shown with the pair picked
+  // (`shoe`). If it was already on the list (an edit can merge into
+  // another outfit), it's there once, where the edited one was.
+  const replaceOutfit = (fromId, match, shoe = null) => {
+    const from = String(fromId);
+    const to = String(match._id);
+    const at = outfits.findIndex((outfit) => String(outfit.matchId?._id) === from);
+
+    if (at === -1) return;
+
+    const next = outfits
+      .map((outfit, i) => (i === at ? { ...outfit, matchId: match } : outfit))
+      .filter((outfit, i) => i === at || String(outfit.matchId?._id) !== to);
+    const nextIndex = next.findIndex((outfit) => String(outfit.matchId?._id) === to);
+
+    setOutfits(next);
+    setIndex(nextIndex);
+    if (doneKey) rememberResult(doneKey, next, nextIndex);
+    if (shoe) footwear.choose({ matchId: match }, shoe);
+  };
+
   /* -------------------- Plan this -------------------- */
 
   // Resolves true once the outfit on show is planned with its shoe.
@@ -259,6 +283,7 @@ export const usePlanSuggestions = ({ date, weather }) => {
 
     footwear,
     chooseShoe: (picked) => footwear.choose(current, picked),
+    replaceOutfit, // EDIT-BUTTON
 
     planCurrent,
     planning,

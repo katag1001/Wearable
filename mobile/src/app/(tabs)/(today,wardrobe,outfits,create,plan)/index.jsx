@@ -1,9 +1,10 @@
 // Today tab: "Hey <name>" with the profile button, the day and weather,
 // then today's outfit filling the rest of the page - swipe to pick one with
 // its shoes (OutfitPicker). Wearing it leaves the page as it is - only the
-// buttons change, to Change outfit - with bubbles rising over it. Change shoes shows ShoeChooser in place of
-// the page (the outfits stay loaded behind it), and the broken heart shows
-// OutfitFeedback the same way. Tapping "[tag] outfit" slides up TagPicker
+// buttons change, to Change outfit - with bubbles rising over it. The broken
+// heart shows OutfitFeedback in place of the page (the outfits stay loaded
+// behind it). The pencil edits the outfit on Build outfit (EDIT-BUTTON:
+// replaced Change shoes, which showed ShoeChooser in place of the page). Tapping "[tag] outfit" slides up TagPicker
 // to pick another tag for today (today only) - or a collection; while
 // today's list is a collection's, the line is the collection's name
 // (context/collections.md). Drawn in the soft look
@@ -26,6 +27,7 @@ import { getTodayDayOfWeek } from "@core/utils/dates.js";
 import { useSession } from "../../../auth/SessionProvider";
 import {
   takeEditedOutfits,
+  takeOutfitEditResult, // EDIT-BUTTON
   takeRemovedOutfits,
   takeReplacedOutfits,
 } from "../../../components/outfits/outfitHandoff";
@@ -51,7 +53,7 @@ import { OutfitPicker } from "../../../components/today/OutfitPicker";
 import { NOTE_ICONS_ON_CARD, NOTES_IN_TOP_PANEL } from "../../../components/today/notesPlacement";
 import { buildOutfitNotes, emptyCardNotes } from "../../../components/today/outfitNotes";
 import { TopNoteLine } from "../../../components/today/TopNoteLine";
-import { ShoeChooser } from "../../../components/today/ShoeChooser";
+// EDIT-BUTTON: ShoeChooser no longer used here.
 import { TagPicker } from "../../../components/today/TagPicker";
 import { askForDailyOutfitReminders } from "../../../notifications/dailyOutfitReminder";
 import { useOutfitRebuild } from "../../../outfitRebuild/OutfitRebuildProvider";
@@ -88,7 +90,7 @@ export default function TodayScreen() {
 
   // Over the whole page while true.
   const [celebrating, setCelebrating] = useState(false);
-  const [choosingShoes, setChoosingShoes] = useState(false);
+  // EDIT-BUTTON: choosingShoes (Change shoes open) removed.
   const [givingFeedback, setGivingFeedback] = useState(false);
   const [pickingTag, setPickingTag] = useState(false);
   // TOP-NOTES (new): the notes hidden with their X in the top panel (by
@@ -113,6 +115,10 @@ export default function TodayScreen() {
       takeReplacedOutfits().forEach(({ fromId, match, onList }) =>
         today.replaceOutfit(fromId, match, onList)
       );
+      // EDIT-BUTTON: edited from Today's own pencil, the result meant for
+      // the outfit screen is dropped (the swap above shows it), so an
+      // outfit screen opened later doesn't switch to it.
+      takeOutfitEditResult();
 
       const removed = takeRemovedOutfits();
 
@@ -206,7 +212,6 @@ export default function TodayScreen() {
         today={today}
         worn={showingWorn}
         onCelebrate={() => setCelebrating(true)}
-        onChangeShoes={() => setChoosingShoes(true)}
         onNotThisOutfit={() => setGivingFeedback(true)}
         pageNotes={pageNotes}
         // TODAY-EMPTY #12: for the empty card's weather words.
@@ -219,20 +224,8 @@ export default function TodayScreen() {
     return <OutfitFeedback today={today} onClose={() => setGivingFeedback(false)} />;
   }
 
-  // The worn outfit's shoes are saved straight away.
-  if (choosingShoes) {
-    return (
-      <ShoeChooser
-        footwear={today.footwear}
-        outfit={showingWorn ? today.wornOutfit : today.selectedOutfit}
-        startShoe={showingWorn ? today.wornShoe : today.selectedShoe}
-        chooseLabel={showingWorn ? "Wear these" : "Choose these"}
-        wearing={showingWorn}
-        onChoose={showingWorn ? today.changeWornShoe : today.chooseShoe}
-        onClose={() => setChoosingShoes(false)}
-      />
-    );
-  }
+  // EDIT-BUTTON: Change shoes (ShoeChooser in place of the page, saving
+  // the worn outfit's shoes straight away) removed.
 
   // One label: the collection's name if today's list is one's, else the
   // tag.

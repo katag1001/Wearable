@@ -2,16 +2,17 @@
 // your own, so the outfit always sits in the same place: the outfits fill
 // the space in the middle, one at a time in Today's swipe deck, each with
 // its best shoe for the day (or the loader / "No outfits..." in the same
-// spot), with the shoe button top right; underneath, a pull-up panel with
+// spot), with the pencil top right (EDIT-BUTTON: was the shoe button); underneath, a pull-up panel with
 // "By plan | By tag | By collection" and the plans, tags or collections to
 // pick from (a collection's outfits outside the day's weather come last,
 // with a note saying so - context/collections.md). Swiping never rejects. `suggestions` is the screen's usePlanSuggestions (the screen's
-// + plans the outfit on show); the shoe button asks the screen to open
-// Change shoes (`onChangeShoes({ footwear, outfit, startShoe, onChoose })`).
+// + plans the outfit on show); the pencil asks the screen to edit the
+// outfit on show on Build outfit (`onEdit(outfit)`). EDIT-BUTTON: was the
+// shoe button, asking the screen to open Change shoes
+// (`onChangeShoes({ footwear, outfit, startShoe, onChoose })`).
 // Fills the space it's given.
 
 import { useRef, useState } from "react";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Animated, StyleSheet, View } from "react-native";
 
 import { useCollections } from "@core/hooks/useCollections.js";
@@ -19,6 +20,7 @@ import { ALL_TAGS, CHOOSE_BY, PLAN_OCCASIONS } from "@core/plan/planOccasions.js
 
 import { BubbleLoader, PULL_UP_PEEK, PullUpPanel, SoftNote } from "../soft";
 import { ActionButton } from "../today/ActionButton";
+import { ThinIcons } from "../soft/ThinIcons"; // EDIT-BUTTON
 import { OutfitImages } from "../today/OutfitImages";
 import { SwipeDeck } from "../today/SwipeDeck";
 import { OutfitDots } from "../today/OutfitDots"; // OVERHAUL #32
@@ -28,7 +30,7 @@ import { space } from "../../theme/soft";
 
 const NO_OUTFIT = { clothes: [] };
 
-export const PlanGenerator = ({ suggestions, dayWeather, onChangeShoes }) => {
+export const PlanGenerator = ({ suggestions, dayWeather, onEdit }) => {
   const { current, shoe } = suggestions;
 
   const panelOffset = useRef(new Animated.Value(0)).current;
@@ -132,25 +134,18 @@ export const PlanGenerator = ({ suggestions, dayWeather, onChangeShoes }) => {
           <Animated.View style={[styles.fill, follow.style]}>{middle()}</Animated.View>
         </View>
 
-        {/* Top right: change the outfit's shoes. */}
+        {/* Top right: edit the outfit - its items and shoes. EDIT-BUTTON:
+            was the shoe button (Change shoes, with any shoes in the
+            wardrobe). */}
         {showing ? (
           <View style={styles.actions}>
-            {suggestions.footwear.hasFootwear ? (
-              <ActionButton
-                icon="shoe-sneaker"
-                iconSet={MaterialCommunityIcons}
-                label="Change shoes"
-                onPress={() =>
-                  onChangeShoes({
-                    footwear: suggestions.footwear,
-                    outfit: current,
-                    startShoe: shoe,
-                    onChoose: suggestions.chooseShoe,
-                  })
-                }
-                small
-              />
-            ) : null}
+            <ActionButton
+              icon="pencil"
+              iconSet={ThinIcons} // EDIT-BUTTON: thin line, as Today
+              label="Edit outfit"
+              onPress={() => onEdit(current)}
+              small
+            />
           </View>
         ) : null}
       </View>

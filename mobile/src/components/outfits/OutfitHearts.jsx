@@ -5,11 +5,12 @@
 // pencil under those edits its items (and arranges it). Position it with
 // `style`.
 
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+// EDIT-BUTTON: MaterialCommunityIcons no longer used here.
 import { StyleSheet, View } from "react-native";
 
 import { space } from "../../theme/soft";
 import { IconButton } from "../soft/IconButton";
+import { ThinIcons } from "../soft/ThinIcons"; // EDIT-BUTTON
 import { FavouriteHeart } from "../ui/FavouriteHeart";
 
 export const OutfitHearts = ({ favourite, onFavourite, onMismatch, onEdit, size = "regular", style }) => (
@@ -17,8 +18,8 @@ export const OutfitHearts = ({ favourite, onFavourite, onMismatch, onEdit, size 
     <FavouriteHeart favourite={favourite} onPress={onFavourite} size={size} />
     {onMismatch ? (
       <IconButton
-        icon="heart-broken-outline"
-        iconSet={MaterialCommunityIcons}
+        icon="heart-broken"
+        iconSet={ThinIcons} // EDIT-BUTTON: thin line, as Today (was MaterialCommunityIcons "heart-broken-outline")
         label="Mismatch"
         onPress={onMismatch}
         size={size}
@@ -28,8 +29,8 @@ export const OutfitHearts = ({ favourite, onFavourite, onMismatch, onEdit, size 
     ) : null}
     {onEdit ? (
       <IconButton
-        icon="pencil-outline"
-        iconSet={MaterialCommunityIcons}
+        icon="pencil"
+        iconSet={ThinIcons} // EDIT-BUTTON: thin line, as Today (was MaterialCommunityIcons "pencil-outline")
         label="Edit outfit"
         onPress={onEdit}
         size={size}

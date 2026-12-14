@@ -1,9 +1,10 @@
 // Today's outfit: the sorted outfits one at a time, each with its shoes,
 // swiped like cards (next rejects the one being left). Tapping the outfit
 // opens it full screen to change its details. The heart wears the outfit and its shoes today
-// (playing onCelebrate), the shoe opens Change shoes (onChangeShoes), the
-// broken heart opens "not this outfit" (onNotThisOutfit - dislike, too
-// hot, too cold or a mismatch).
+// (playing onCelebrate), the broken heart opens "not this outfit"
+// (onNotThisOutfit - dislike, too hot, too cold or a mismatch), and the
+// pencil under it edits the outfit - its items and shoes - on Build outfit
+// (EDIT-BUTTON: replaced the shoe button, Change shoes).
 //
 // `worn`: the outfit worn today is on show, exactly where it was - the
 // page doesn't change - with swiping off (no arrows) and Change outfit in
@@ -35,9 +36,10 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { getTodayDate } from "@core/utils/dates.js"; // TODAY-EMPTY #7
 import { emptyCardMessage } from "@core/today/emptyCardMessage.js"; // TODAY-EMPTY #12
 
-import { handOverOutfit } from "../outfits/outfitHandoff";
+import { handOverOutfit, handOverOutfitToEdit } from "../outfits/outfitHandoff"; // EDIT-BUTTON
 import { space } from "../../theme/soft";
 import { IconButton } from "../soft/IconButton";
+import { ThinIcons } from "../soft/ThinIcons"; // EDIT-BUTTON
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { NoteBanner } from "./NoteBanner";
@@ -53,7 +55,7 @@ export const OutfitPicker = ({
   today,
   worn = false,
   onCelebrate,
-  onChangeShoes,
+  // EDIT-BUTTON: onChangeShoes removed (the shoe button's).
   onNotThisOutfit,
   // LOOK-LOG #4 (new): the page's own notes (location and weather errors,
   // the weather notice, the rebuild note), shown in the caption with the
@@ -73,6 +75,14 @@ export const OutfitPicker = ({
     // With the stars picked here, which the outfit screen saves.
     handOverOutfit(outfit.matchId, shoe);
     router.push({ pathname: "/outfit", params: { from: "today" } });
+  };
+
+  // EDIT-BUTTON (new): the pencil - its items and shoes on Build outfit
+  // (?edit=1), as the outfit screen's pencil. Saving comes straight back
+  // here, and Today swaps in what the edit became (index.jsx's focus check).
+  const editOutfit = () => {
+    handOverOutfitToEdit(outfit.matchId);
+    router.push({ pathname: "/build-outfit", params: { edit: "1" } });
   };
 
   const wear = async () => {
@@ -436,17 +446,31 @@ export const OutfitPicker = ({
               />
             ) : null}
 
-            {/* LOOK-LOG #5: in the card's top right corner, so it goes with
-                the card when it's swiped (was over the deck, outside it). */}
+            {/* LOOK-LOG #5: on the card, so it goes with the card when it's
+                swiped (was over the deck, outside it).
+                EDIT-BUTTON: the broken heart and the pencil under it, in the
+                card's bottom right corner, small and soft (was the broken
+                heart alone, top right, tone "main", regular size). Neither
+                on the worn outfit. */}
             {worn ? null : (
-              <IconButton
-                icon="heart-broken-outline"
-                iconSet={MaterialCommunityIcons}
-                label="Not this outfit"
-                tone="main"
-                onPress={onNotThisOutfit}
-                style={styles.notThis}
-              />
+              <View style={styles.cornerButtons}>
+                <IconButton
+                  icon="heart-broken"
+                  iconSet={ThinIcons} // EDIT-BUTTON: thin line (was MaterialCommunityIcons "heart-broken-outline")
+                  label="Not this outfit"
+                  tone="soft"
+                  size="regular" // EDIT-BUTTON: was "small"
+                  onPress={onNotThisOutfit}
+                />
+                <IconButton
+                  icon="pencil"
+                  iconSet={ThinIcons} // EDIT-BUTTON: thin line (was MaterialCommunityIcons "pencil-outline")
+                  label="Edit outfit"
+                  tone="soft"
+                  size="regular" // EDIT-BUTTON: was "small"
+                  onPress={editOutfit}
+                />
+              </View>
             )}
           </Pressable>
         </SwipeDeck>
@@ -467,7 +491,9 @@ export const OutfitPicker = ({
         <NoteBanner key={outfitKey} notes={notes} onDismiss={dismiss} />
       ) : null}
 
-      {/* The shoe stays until the to-do "replace Change shoes with Edit". */}
+      {/* EDIT-BUTTON: the shoe button (Change shoes, shown with any shoes
+          in the wardrobe, worn or not) is gone - the pencil on the card
+          edits the whole outfit, shoes included. */}
       <View style={styles.actions}>
         {worn ? (
           <Button
@@ -486,16 +512,6 @@ export const OutfitPicker = ({
             style={styles.wear}
           />
         )}
-
-        {today.footwear.hasFootwear ? (
-          <IconButton
-            icon="shoe-sneaker"
-            iconSet={MaterialCommunityIcons}
-            label="Change shoes"
-            tone="main"
-            onPress={onChangeShoes}
-          />
-        ) : null}
       </View>
     </View>
   );
@@ -540,12 +556,16 @@ const styles = StyleSheet.create({
     zIndex: 2,
     elevation: 2,
   },
-  // LOOK-LOG #3 (new): the broken heart in the outfit's top right corner,
-  // above the card so a drag starting elsewhere still swipes.
-  notThis: {
+  // EDIT-BUTTON: the broken heart over the pencil in the card's bottom
+  // right corner, above the card so a drag starting elsewhere still
+  // swipes. Was `notThis` (LOOK-LOG #3): the broken heart alone, top right
+  // (top / right space.xs).
+  cornerButtons: {
     position: "absolute",
-    top: space.xs, // LOOK-LOG #5: was 0
-    right: space.xs, // LOOK-LOG #5: was 0
+    bottom: space.lg, // EDIT-BUTTON: was space.sm
+    right: space.lg, // EDIT-BUTTON: was space.sm
+    gap: space.md,
+    alignItems: "center",
     zIndex: 2,
     elevation: 2,
   },

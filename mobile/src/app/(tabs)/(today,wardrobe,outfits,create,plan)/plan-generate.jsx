@@ -1,15 +1,18 @@
 // Generate, from the Plan tab (?date=YYYY-MM-DD) - laid out as Build your
 // own. Top milk panel: the back arrow, the title and the +, then the day's
 // date and weather. The rest is the swipe deck of outfits for the day's
-// weather (each with its best shoe, and the shoe button to change it) and
+// weather (each with its best shoe, and the pencil to edit it) and
 // the pull-up panel of "By plan | By tag" and the choices
 // (components/plan/PlanGenerator). The + plans the outfit on show with its
 // shoe (and favourites it), then goes back to the Plan tab, which plays
-// the bubbles. Change shoes opens over the page, so the deck keeps its
-// place. Logic: usePlanSuggestions, useDayWeather.
+// the bubbles. The pencil edits the outfit on show - items and shoes - on
+// Build outfit (?edit=1); coming back, what the edit became takes its
+// place in the deck. EDIT-BUTTON: was the shoe button, opening Change
+// shoes (ShoeChooser) over the page. Logic: usePlanSuggestions,
+// useDayWeather.
 
-import { useState } from "react";
-import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useRef } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import { useDayWeather } from "@core/hooks/useDayWeather.js";
@@ -20,7 +23,12 @@ import { panelPage, SoftScreen } from "../../../components/soft";
 import { PlanGenerator } from "../../../components/plan/PlanGenerator";
 import { markPlanChanged } from "../../../components/plan/planChanged";
 import { PlanScreenTop } from "../../../components/plan/PlanScreenTop";
-import { ShoeChooser } from "../../../components/today/ShoeChooser";
+// EDIT-BUTTON: the pencil's hand-over and hand-back (ShoeChooser no
+// longer used here).
+import {
+  handOverOutfitToEdit,
+  takeOutfitEditResult,
+} from "../../../components/outfits/outfitHandoff";
 import { useLocation } from "../../../platform/useLocation";
 
 export default function PlanGenerateScreen() {
@@ -36,8 +44,32 @@ export default function PlanGenerateScreen() {
     weather: dayWeather.weather,
   });
 
-  // { footwear, outfit, startShoe, onChoose } while Change shoes is open.
-  const [shoeChooser, setShoeChooser] = useState(null);
+  // EDIT-BUTTON: the id of the outfit sent to Build outfit to edit (was
+  // `shoeChooser`, Change shoes's state).
+  const editingId = useRef(null);
+
+  const edit = (outfit) => {
+    editingId.current = outfit.matchId._id;
+    handOverOutfitToEdit(outfit.matchId);
+    router.push({ pathname: "/build-outfit", params: { edit: "1" } });
+  };
+
+  // Back from a saved edit: what it became takes the outfit's place.
+  // (Today is told by Build outfit itself.)
+  const replaceOutfit = suggestions.replaceOutfit;
+  const replaceRef = useRef(replaceOutfit);
+  replaceRef.current = replaceOutfit;
+
+  useFocusEffect(
+    useCallback(() => {
+      const result = takeOutfitEditResult();
+
+      if (result && editingId.current) {
+        replaceRef.current(editingId.current, result.match, result.shoe);
+      }
+      editingId.current = null;
+    }, [])
+  );
 
   const ready = Boolean(suggestions.current) && !suggestions.loading && !dayWeather.loading;
 
@@ -63,22 +95,9 @@ export default function PlanGenerateScreen() {
         <PlanGenerator
           suggestions={suggestions}
           dayWeather={dayWeather}
-          onChangeShoes={setShoeChooser}
+          onEdit={edit}
         />
       </View>
-
-      {shoeChooser ? (
-        <View style={styles.overlay}>
-          <ShoeChooser
-            footwear={shoeChooser.footwear}
-            outfit={shoeChooser.outfit}
-            startShoe={shoeChooser.startShoe}
-            chooseLabel="Choose these"
-            onChoose={shoeChooser.onChoose}
-            onClose={() => setShoeChooser(null)}
-          />
-        </View>
-      ) : null}
     </SoftScreen>
   );
 }
@@ -87,9 +106,5 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
   },
-  overlay: {
-    ...StyleSheet.absoluteFill,
-    zIndex: 10,
-    elevation: 10,
-  },
+  // EDIT-BUTTON: `overlay` (Change shoes over the page) removed.
 });

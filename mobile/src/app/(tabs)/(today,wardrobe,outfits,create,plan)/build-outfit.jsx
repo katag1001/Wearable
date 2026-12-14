@@ -6,11 +6,12 @@
 // Shoes (one pair, optional) are saved as the shoes Today shows first with
 // it, and on its card in Outfits. Building an outfit that already exists
 // just adds the shoes to it.
-// ?edit=1 (the outfit screen's pencil): "Edit outfit" - the outfit handed
+// ?edit=1 (the pencil - on the outfit screen, Today's card and Plan's
+// Generate; EDIT-BUTTON added the last two): "Edit outfit" - the outfit handed
 // over (takeOutfitToEdit) starts picked, with its first pair of shoes and
 // its own arrangement, and the header's + is a tick, faded until
 // something's changed (the arrangement included). Saving goes back to the
-// outfit screen, which switches to what the edit became, and tells Today
+// screen it came from, which switches to what the edit became, and tells Today
 // and the Outfits list; leaving with a change asks first.
 // ?start=<id>&startKind=clothing|footwear (an item page's Create outfit):
 // a new outfit with that item (or pair of shoes) already picked.

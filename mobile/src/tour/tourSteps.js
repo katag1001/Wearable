@@ -25,9 +25,12 @@ export const TOUR_STEPS = [
     text: "If you set a schedule, you'll get recommended outfits that fit that perfectly. If you want something different today, just tap the tag at the top to change it around. Perfect when you need a spontaneous date outfit.",
   },
   {
-    target: "shoes",
-    title: "Change shoes",
-    text: "If you love the outfit but the shoes aren't quite right, you can always change them here.",
+    // EDIT-BUTTON: was target "shoes", "Change shoes" - "If you love the
+    // outfit but the shoes aren't quite right, you can always change them
+    // here."
+    target: "edit",
+    title: "Edit",
+    text: "If you love the outfit but something isn't quite right, like the shoes, tap the pencil to swap any piece.",
   },
   {
     target: "tab-wardrobe",
