@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   solidLabel: {
     color: ink.main, // LOOK-LOG #14: was surface.white
     fontFamily: fonts.medium,
-    fontSize: textSizes.xs,
+    fontSize: textSizes.md, // was textSizes.xs (12)
     letterSpacing: 0, // OVERHAUL #13: type.label's caps spacing off
     textTransform: "none",
   },

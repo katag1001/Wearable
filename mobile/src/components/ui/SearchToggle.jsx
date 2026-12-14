@@ -5,6 +5,9 @@
 // the line becomes a search field, typing straight away, with a cross that
 // clears the search and closes it. A search already typed keeps it open.
 // `searchable={false}` hides both icons (the Collections view).
+// CHIP-SEARCH: `searchFirst` puts the glass at the start of the line,
+// before `leading` (the outfit builder's chips row); the filter icon only
+// shows when `onFilters` is given.
 
 import Feather from "@expo/vector-icons/Feather";
 import { useState } from "react";
@@ -21,6 +24,7 @@ export const SearchToggle = ({
   onChangeText,
   onFilters,
   searchable = true,
+  searchFirst = false,
 }) => {
   const [open, setOpen] = useState(Boolean(value));
   const showField = searchable && (open || Boolean(value));
@@ -30,8 +34,28 @@ export const SearchToggle = ({
     setOpen(false);
   };
 
+  const icons =
+    searchable && !(showField && !onFilters) ? (
+      <View style={styles.icons}>
+        {showField ? null : (
+          <IconButton
+            icon="search"
+            label="Search"
+            tone="main"
+            // CHIP-SEARCH: smaller beside the chips (18, was always 24).
+            size={searchFirst ? "small" : "regular"}
+            onPress={() => setOpen(true)}
+          />
+        )}
+        {onFilters ? (
+          <IconButton icon="sliders" label="Filters" tone="main" onPress={onFilters} />
+        ) : null}
+      </View>
+    ) : null;
+
   return (
     <View style={styles.row}>
+      {searchFirst ? icons : null}
       {showField ? (
         <View style={styles.field}>
           <Feather name="search" size={iconSizes.small} color={ink.main} />
@@ -52,14 +76,7 @@ export const SearchToggle = ({
         <View style={styles.leading}>{leading}</View>
       )}
 
-      {searchable ? (
-        <View style={styles.icons}>
-          {showField ? null : (
-            <IconButton icon="search" label="Search" tone="main" onPress={() => setOpen(true)} />
-          )}
-          <IconButton icon="sliders" label="Filters" tone="main" onPress={onFilters} />
-        </View>
-      ) : null}
+      {searchFirst ? null : icons}
     </View>
   );
 };

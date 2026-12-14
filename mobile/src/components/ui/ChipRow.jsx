@@ -22,6 +22,10 @@ export const ChipRow = ({ scroll = false, children }) =>
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
+    // CHIP-SEARCH: chips keep their own height instead of stretching to a
+    // taller line (beside the outfit builder's search glass), so the text
+    // stays centred in them.
+    alignItems: "center",
     gap: space.xs,
   },
   wrap: {

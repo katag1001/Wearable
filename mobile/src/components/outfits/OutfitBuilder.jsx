@@ -59,9 +59,10 @@ import {
   stickerKey,
 } from "@core/outfits/outfitLayout.js";
 
-import { iconSizes, ink, loaderSizes, radii, space, surface, type } from "../../theme/soft";
+import { iconSizes, ink, loaderSizes, radii, space, surface, textSizes, type } from "../../theme/soft";
 import { colors } from "../../theme/tokens";
-import { Button, Chip, ChipRow, ImageTile, TextField } from "../ui";
+// ADD-TILE: AddCard (Button no longer used); CHIP-SEARCH: SearchToggle (TextField no longer used).
+import { AddCard, Chip, ChipRow, ImageTile, SearchToggle } from "../ui";
 import { BubbleLoader, LoopingRow, PULL_UP_PEEK, PressableScale, PullUpPanel } from "../soft";
 import { useOutfitFollowsPanel } from "../today/useOutfitFollowsPanel";
 import { showDialog } from "../soft/Dialog";
@@ -405,52 +406,56 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
               ))}
             </ChipRow>
 
+            {/* CHIP-SEARCH: the search line is gone - a magnifying glass
+                starts the chips row and opens the search over it (ui/
+                SearchToggle, as on the Clothes page). Was the chips row,
+                then a TextField variant="search" line under it. */}
             {decorating ? (
-              <ChipRow scroll>
-                {decorationGroups.map((group) => (
-                  <Chip
-                    key={group.key}
-                    label={group.label}
-                    selected={decorationGroup[layer] === group.key}
-                    onPress={() => setDecorationGroup((prev) => ({ ...prev, [layer]: group.key }))}
-                  />
-                ))}
-              </ChipRow>
-            ) : (
-              <ChipRow scroll>
-                {builder.groups.map((group) => (
-                  <Chip
-                    key={group.key}
-                    label={group.label}
-                    selected={builder.category === group.key}
-                    onPress={() => builder.chooseCategory(group.key)}
-                  />
-                ))}
-                {builder.hasFootwear ? (
-                  <Chip
-                    label="Shoes"
-                    selected={builder.category === SHOES_CATEGORY}
-                    onPress={() => builder.chooseCategory(SHOES_CATEGORY)}
-                  />
-                ) : null}
-              </ChipRow>
-            )}
-
-            {decorating ? (
-              <TextField
-                variant="search" // OVERHAUL #25
+              <SearchToggle
+                key="decorations"
+                searchFirst
                 placeholder={SEARCH_PLACEHOLDERS[layer]}
                 value={decorationSearch}
                 onChangeText={setDecorationSearch}
-                autoCapitalize="none"
+                leading={
+                  <ChipRow scroll>
+                    {decorationGroups.map((group) => (
+                      <Chip
+                        key={group.key}
+                        label={group.label}
+                        selected={decorationGroup[layer] === group.key}
+                        onPress={() => setDecorationGroup((prev) => ({ ...prev, [layer]: group.key }))}
+                      />
+                    ))}
+                  </ChipRow>
+                }
               />
             ) : (
-              <TextField
-                variant="search" // OVERHAUL #25
+              <SearchToggle
+                key="clothes"
+                searchFirst
                 placeholder={builder.category === SHOES_CATEGORY ? "Search shoes…" : "Search clothing…"}
                 value={builder.searchTerm}
                 onChangeText={builder.setSearchTerm}
-                autoCapitalize="none"
+                leading={
+                  <ChipRow scroll>
+                    {builder.groups.map((group) => (
+                      <Chip
+                        key={group.key}
+                        label={group.label}
+                        selected={builder.category === group.key}
+                        onPress={() => builder.chooseCategory(group.key)}
+                      />
+                    ))}
+                    {builder.hasFootwear ? (
+                      <Chip
+                        label="Shoes"
+                        selected={builder.category === SHOES_CATEGORY}
+                        onPress={() => builder.chooseCategory(SHOES_CATEGORY)}
+                      />
+                    ) : null}
+                  </ChipRow>
+                }
               />
             )}
           </View>
@@ -508,12 +513,16 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
           ) : builder.loading ? (
             <BubbleLoader size={loaderSizes.medium} fill={false} style={styles.rowStatus} />
           ) : builder.categoryItems.length === 0 ? (
-            // Just the button, a row of tiles tall, so the panel stays the
-            // same height with or without items.
-            <View style={styles.rowStatus}>
-              <Button
+            // ADD-TILE: the Clothes page's + card (ui/AddCard), tile-sized,
+            // where the first item would sit (was a "Add an item" secondary
+            // pill centred in rowStatus), so the panel stays the same height
+            // with or without items.
+            <View style={styles.addRow}>
+              <AddCard
                 label="Add an item"
-                variant="secondary"
+                width={TILE_SIZE}
+                height={TILE_SIZE}
+                labelStyle={styles.addLabel}
                 onPress={() => router.push("/item/add")}
               />
             </View>
@@ -607,6 +616,16 @@ const styles = StyleSheet.create({
     height: TILE_SIZE,
     alignItems: "center",
     justifyContent: "center",
+  },
+  // ADD-TILE: the + tile's row - starts at the gutter like the item row.
+  addRow: {
+    height: TILE_SIZE,
+    paddingHorizontal: space.gutter,
+    flexDirection: "row",
+  },
+  // ADD-TILE: the + card's label a touch smaller here (menuText is xxs, 11).
+  addLabel: {
+    fontSize: textSizes.xxxs,
   },
 });
 

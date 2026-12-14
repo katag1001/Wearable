@@ -11,7 +11,9 @@ import { iconSizes, ink, space, type } from "../../theme/soft";
 import { PressableScale } from "../soft/PressableScale";
 import { CARD_PADDING, cardBox } from "./cardBox";
 
-export const AddCard = ({ label, width, height, onPress }) => (
+// ADD-TILE: `labelStyle` optionally overrides the label (the outfit
+// builder's small tile uses a smaller font).
+export const AddCard = ({ label, width, height, onPress, labelStyle }) => (
   <PressableScale
     onPress={onPress}
     accessibilityRole="button"
@@ -19,7 +21,7 @@ export const AddCard = ({ label, width, height, onPress }) => (
     style={[styles.card, { width, minHeight: height ?? width }, height ? { height } : null]}
   >
     <Feather name="plus" size={iconSizes.regular} color={ink.main} />
-    <Text style={styles.label}>{label}</Text>
+    <Text style={[styles.label, labelStyle]}>{label}</Text>
   </PressableScale>
 );
 
