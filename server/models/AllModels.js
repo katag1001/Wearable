@@ -215,6 +215,11 @@ name: { type: String, required: true },
 // The item photo in Cloudflare R2 (services/photoKeys.js): the files are
 // <imageKey>-900.webp and <imageKey>-300.webp. "" = no photo.
 imageKey: { type: String, default: "" },
+// PHOTO-MASK: which parts of the photo are clothing, as a small grid
+// (services/photoMaskService.js) - so the outfit canvas only picks the
+// piece on the clothing itself. Set by the server on saving a photo, never
+// by the app. "" = none (no photo, no see-through parts, or not made yet).
+photoMask: { type: String, default: "" },
 
 userId: {
 type: mongoose.Schema.Types.ObjectId,
@@ -528,6 +533,8 @@ name: { type: String, required: true },
 // The item photo in Cloudflare R2 (services/photoKeys.js): the files are
 // <imageKey>-900.webp and <imageKey>-300.webp. "" = no photo.
 imageKey: { type: String, default: "" },
+// PHOTO-MASK: as on clothes (services/photoMaskService.js).
+photoMask: { type: String, default: "" },
 
 userId: {
 type: mongoose.Schema.Types.ObjectId,

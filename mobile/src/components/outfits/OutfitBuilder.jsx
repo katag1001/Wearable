@@ -99,6 +99,13 @@ const LAYERS = [
   { key: "stickers", label: "Stickers" },
   { key: "words", label: "Text" },
 ];
+
+// SHOES-TOP: the top line - the layers, with Shoes after Clothes.
+const TOP_CHIPS = [
+  LAYERS[0],
+  { key: "shoes", label: "Shoes" },
+  ...LAYERS.slice(1),
+];
 const DECORATION_GROUPS = {
   backgrounds: BACKGROUND_GROUPS,
   stickers: STICKER_GROUPS,
@@ -125,7 +132,7 @@ const FontTile = ({ font, onPress }) => (
   </PressableScale>
 );
 // The tile that adds one of your own, first in Mine.
-const ADD_OWN = { id: "add-own", label: "Add your own" };
+const ADD_OWN = { id: "add-own", label: "Add" };
 
 export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   const { selectedItems, selectedShoes } = builder;
@@ -141,6 +148,8 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   // What the row picks from (LAYERS), each decoration layer's chip, and
   // their search (the clothes have the builder's).
   const [layer, setLayer] = useState("clothes");
+  // SHOES-TOP: the clothes group to go back to from Shoes.
+  const lastClothesGroup = useRef(builder.groups[0].key);
   const [decorationGroup, setDecorationGroup] = useState({
     backgrounds: BACKGROUND_GROUPS[0].key,
     stickers: STICKER_GROUPS[0].key,
@@ -179,8 +188,11 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
 
   // Picks a photo (camera or library), keeps it on the phone (a sticker
   // cut out first) and puts it on the outfit.
-  const addOwn = async (kind, source) => {
-    setAddingOwn(true);
+  // STICKER-CUT: `cutOut` - a sticker's background cut out (the user's
+  // choice; was always).
+  const addOwn = async (kind, source, cutOut = true) => {
+    // STICKER-CUT: "cutting" or "adding" (was true), for the tile's label.
+    setAddingOwn(kind === "stickers" && cutOut ? "cutting" : "adding");
 
     try {
       if (kind === "backgrounds") {
@@ -190,13 +202,14 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
         return;
       }
 
-      const added = await addMySticker(source);
+      const added = await addMySticker(source, { cutOut });
 
       if (!added?.item) return;
 
       builder.arrange([...pieces, newStickerPiece(added.item.id, added.item)]);
 
-      if (!added.cutOut) {
+      // Only when a cut-out was asked for and the phone couldn't do it.
+      if (cutOut && !added.cutOut) {
         showDialog(
           "Added as it is",
           "This phone couldn't cut the background out of that photo, so the whole photo is your sticker."
@@ -215,15 +228,20 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   const chooseOwn = (kind) => {
     if (addingOwn) return;
 
-    const [title, message] =
-      kind === "backgrounds"
-        ? ["Add your own background", "It's kept on this phone only."]
-        : ["Add your own sticker", "The background is cut out, and it's kept on this phone only."];
+    // STICKER-CUT: a background goes straight to the phone's photos (was a
+    // Take a photo / Choose a photo dialog).
+    if (kind === "backgrounds") {
+      addOwn(kind, "library");
+      return;
+    }
 
-    showDialog(title, message, [
+    // STICKER-CUT: a sticker asks whether to cut the background out (was
+    // always cut out, the message said so), then goes straight to the
+    // phone's photos (no Take a photo / Choose a photo step any more).
+    showDialog("Add your own sticker", "Cut the background out, or keep the whole photo? It's kept on this phone only.", [
       { text: "Cancel", style: "cancel" },
-      { text: "Take a photo", onPress: () => addOwn(kind, "camera") },
-      { text: "Choose a photo", onPress: () => addOwn(kind, "library") },
+      { text: "Cut out background", onPress: () => addOwn(kind, "library", true) },
+      { text: "Keep whole photo", onPress: () => addOwn(kind, "library", false) },
     ]);
   };
 
@@ -321,6 +339,27 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
     setLayer(key);
     setDecorationSearch("");
   };
+
+  // SHOES-TOP: the top line's chip on show - Shoes is the clothes layer on
+  // the shoes category (always offered, so a wardrobe with no shoes can add
+  // some from the + card here).
+  const topChip =
+    layer === "clothes" ? (builder.category === SHOES_CATEGORY ? "shoes" : "clothes") : layer;
+  const chooseTopChip = (key) => {
+    if (key === "shoes") {
+      chooseLayer("clothes");
+      if (builder.category !== SHOES_CATEGORY) {
+        lastClothesGroup.current = builder.category;
+        builder.chooseCategory(SHOES_CATEGORY);
+      }
+    } else if (key === "clothes") {
+      chooseLayer("clothes");
+      // Back to the clothes group left for Shoes.
+      if (builder.category === SHOES_CATEGORY) builder.chooseCategory(lastClothesGroup.current);
+    } else {
+      chooseLayer(key);
+    }
+  };
   // How much of the outfit's space the open clothes panel covers (the
   // space is laid out to the panel's peek), so the hanger sits above it.
   const hangerBottom = Math.max(0, panelHeight - PULL_UP_PEEK - space.sm);
@@ -395,13 +434,15 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
         <View style={styles.picker}>
           <View style={styles.controls}>
             {/* What the row picks from - slides sideways, like the chips under it. */}
+            {/* SHOES-TOP: Shoes is on this line now, after Clothes (it was
+                the last chip of the clothes groups line). */}
             <ChipRow scroll>
-              {LAYERS.map((option) => (
+              {TOP_CHIPS.map((option) => (
                 <Chip
                   key={option.key}
                   label={option.label}
-                  selected={layer === option.key}
-                  onPress={() => chooseLayer(option.key)}
+                  selected={topChip === option.key}
+                  onPress={() => chooseTopChip(option.key)}
                 />
               ))}
             </ChipRow>
@@ -432,29 +473,27 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
               />
             ) : (
               <SearchToggle
-                key="clothes"
+                // SHOES-TOP: its own per Clothes / Shoes, so the search
+                // starts closed on switching.
+                key={topChip}
                 searchFirst
-                placeholder={builder.category === SHOES_CATEGORY ? "Search shoes…" : "Search clothing…"}
+                placeholder={topChip === "shoes" ? "Search shoes…" : "Search clothing…"}
                 value={builder.searchTerm}
                 onChangeText={builder.setSearchTerm}
+                // SHOES-TOP: Shoes has no groups - just the glass on the line.
                 leading={
-                  <ChipRow scroll>
-                    {builder.groups.map((group) => (
-                      <Chip
-                        key={group.key}
-                        label={group.label}
-                        selected={builder.category === group.key}
-                        onPress={() => builder.chooseCategory(group.key)}
-                      />
-                    ))}
-                    {builder.hasFootwear ? (
-                      <Chip
-                        label="Shoes"
-                        selected={builder.category === SHOES_CATEGORY}
-                        onPress={() => builder.chooseCategory(SHOES_CATEGORY)}
-                      />
-                    ) : null}
-                  </ChipRow>
+                  topChip === "shoes" ? null : (
+                    <ChipRow scroll>
+                      {builder.groups.map((group) => (
+                        <Chip
+                          key={group.key}
+                          label={group.label}
+                          selected={builder.category === group.key}
+                          onPress={() => builder.chooseCategory(group.key)}
+                        />
+                      ))}
+                    </ChipRow>
+                  )
                 }
               />
             )}
@@ -476,13 +515,16 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
                   layer === "words" ? (
                     <FontTile font={item} onPress={() => startWords(item)} />
                   ) : item === ADD_OWN ? (
-                    <ImageTile
-                      placeholder={
-                        !addingOwn ? "+ Add your own" : layer === "stickers" ? "Cutting out…" : "Adding…"
+                    // ADD-TILE: the same + card as "Add an item" (was an
+                    // ImageTile with a "+ Add your own" placeholder).
+                    <AddCard
+                      label={
+                        !addingOwn ? ADD_OWN.label : addingOwn === "cutting" ? "Cutting out…" : "Adding…"
                       }
-                      label={ADD_OWN.label}
+                      width={TILE_SIZE}
+                      height={TILE_SIZE}
+                      labelStyle={styles.addLabel}
                       onPress={() => chooseOwn(layer)}
-                      style={styles.tile}
                     />
                   ) : layer === "stickers" ? (
                     <ImageTile

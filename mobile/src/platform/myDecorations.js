@@ -120,14 +120,15 @@ const shrink = async (uri, { maxSide, format }) => {
 // cut out first. Resolves { item, cutOut } - cutOut false if a sticker
 // couldn't be cut out, so it's kept as it is - or null if the user
 // cancelled. Throws imagePicker's PermissionDeniedError, or if it can't be
-// saved.
-const add = async (kind, source) => {
+// saved. STICKER-CUT: `cutOut: false` keeps a sticker's whole photo (the
+// user chose not to cut its background out).
+const add = async (kind, source, { cutOut = true } = {}) => {
   const spec = KINDS[kind];
   const photo = await pickImage(source, { aspect: spec.aspect });
 
   if (!photo) return null;
 
-  const cut = spec.cutOut ? await cutOutPhoto(photo) : null;
+  const cut = spec.cutOut && cutOut ? await cutOutPhoto(photo) : null;
   const shrunk = await shrink(cut?.image?.uri ?? photo.uri, spec);
   const id = `${spec.prefix}${Date.now().toString(36)}`;
 
@@ -157,7 +158,7 @@ const useList = (kind) =>
 // Stickers: { id, label, name, source, mine }.
 export const useMyStickers = () => useList("stickers");
 export const myStickerById = (id) => byId("stickers", id);
-export const addMySticker = (source) => add("stickers", source);
+export const addMySticker = (source, options) => add("stickers", source, options); // STICKER-CUT: options
 export const deleteMySticker = (id) => remove("stickers", id);
 
 // Backgrounds: { id, label, name, source, mine }.

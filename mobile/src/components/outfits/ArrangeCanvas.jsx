@@ -78,6 +78,9 @@ const BIN_REACH = 52;
 // Closer than this (as a share of the canvas, or radians), two positions
 // are the same.
 const SAME = 1e-6;
+// PHOTO-HIT: how far outside a piece (px) a touch still picks it, so small
+// pieces stay easy to grab.
+const HIT_SLOP = 6;
 
 const toPixel = ({ x, y, w, r }, width, height) => ({
   x: x * width,
@@ -93,6 +96,103 @@ const samePlace = (a, b) =>
   Math.abs(a.y - b.y) < SAME &&
   Math.abs(a.w - b.w) < SAME &&
   Math.abs((a.r || 0) - (b.r || 0)) < SAME;
+
+// PHOTO-HIT: half a piece's width and height at its size `w` (see
+// halfSize in ArrangeCanvas) - `sizes` words' measured sizes, `ratios`
+// photos' own height / width.
+const pieceHalfSize = (key, w, canvasWidth, sizes, ratios) => {
+  "worklet";
+  const base = canvasWidth * MAX_PIECE_WIDTH;
+  const scale = base ? w / base : 1;
+  const own = sizes[key];
+
+  if (own) return { halfWidth: (own.width * scale) / 2, halfHeight: (own.height * scale) / 2 };
+
+  const boxHeight = w * PHOTO_ASPECT;
+  const ratio = ratios[key];
+
+  if (!ratio) return { halfWidth: w / 2, halfHeight: boxHeight / 2 };
+
+  // Taller than the box: it fills the height; otherwise the width.
+  return ratio > PHOTO_ASPECT
+    ? { halfWidth: boxHeight / ratio / 2, halfHeight: boxHeight / 2 }
+    : { halfWidth: w / 2, halfHeight: (w * ratio) / 2 };
+};
+
+// PHOTO-MASK (new): an item's photoMask ("<cols>.<rows>.<hex>", server
+// services/photoMaskService.js) as { cols, rows, cells } - cells row by
+// row, 1 = clothing - or null (none, or not one we can read).
+const decodeMask = (text) => {
+  if (!text) return null;
+
+  const [colsText, rowsText, hex] = String(text).split(".");
+  const cols = Number(colsText);
+  const rows = Number(rowsText);
+
+  if (!(cols > 0) || !(rows > 0) || !hex || hex.length * 4 < cols * rows) return null;
+
+  const cells = [];
+  for (let i = 0; i < cols * rows; i += 1) {
+    const nibble = parseInt(hex[i >> 2], 16);
+    cells.push((nibble >> (3 - (i & 3))) & 1);
+  }
+
+  return { cols, rows, cells };
+};
+
+// PHOTO-MASK (new): whether the point (u, v) - shares (0-1) of the photo's
+// width and height - is on clothing in `mask`, or within one cell of it
+// (so edges, thin straps and cuffs stay easy to grab).
+const onClothing = (mask, u, v) => {
+  "worklet";
+  const { cols, rows, cells } = mask;
+  const col = Math.min(cols - 1, Math.max(0, Math.floor(u * cols)));
+  const row = Math.min(rows - 1, Math.max(0, Math.floor(v * rows)));
+
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      const c = col + dx;
+      const r = row + dy;
+      if (c >= 0 && c < cols && r >= 0 && r < rows && cells[r * cols + c]) return true;
+    }
+  }
+
+  return false;
+};
+
+// HIT-DEBUG (TEMPORARY - remove once the touch areas are checked): draws
+// each piece's touch area as a thin red outline (without the HIT_SLOP
+// margin, which adds 6px all round). Set false or delete to hide.
+const SHOW_HIT_AREAS = true;
+
+const HitArea = ({ pieceKey, positions, size, sizes, ratios }) => {
+  const style = useAnimatedStyle(() => {
+    const place = positions.value[pieceKey];
+
+    if (!place) return { opacity: 0 };
+
+    const { halfWidth, halfHeight } = pieceHalfSize(
+      pieceKey,
+      place.w,
+      size.value.width,
+      sizes.value,
+      ratios.value
+    );
+
+    return {
+      opacity: 1,
+      width: halfWidth * 2,
+      height: halfHeight * 2,
+      transform: [
+        { translateX: place.x - halfWidth },
+        { translateY: place.y - halfHeight },
+        { rotate: `${place.r || 0}rad` },
+      ],
+    };
+  });
+
+  return <Animated.View style={[styles.piece, styles.hitArea, style]} pointerEvents="none" />;
+};
 
 // A piece's live style: where it is, how big and how turned, as a
 // transform of a box laid out once (`boxWidth` x `boxHeight`, the piece at
@@ -120,7 +220,31 @@ const usePlacedStyle = (pieceKey, positions, active, lifted, base, boxWidth, box
 // A photo (clothes, shoes, a sticker). Redrawn only when its photo or the
 // canvas changes, with the same image source each time (a new one each
 // render could make the photo load again).
-const Piece = memo(function Piece({ pieceKey, item, canvasWidth, positions, active, lifted, imageSize }) {
+// PHOTO-HIT: `ratios` - each photo's own height / width, noted once it
+// loads, so touches (pieceAt) and keeping it on the card (keepInside) use
+// the area the photo really fills in its 3:4 box, not the whole box.
+const Piece = memo(function Piece({
+  pieceKey,
+  item,
+  canvasWidth,
+  positions,
+  active,
+  lifted,
+  imageSize,
+  ratios,
+  masks,
+}) {
+  // PHOTO-MASK: the item's clothing mask (server photoMaskService), for
+  // pieceAt - or none (stickers, photos with no see-through parts).
+  const photoMask = item.photoMask;
+  useEffect(() => {
+    const mask = decodeMask(photoMask);
+    const next = { ...masks.value };
+    if (mask) next[pieceKey] = mask;
+    else delete next[pieceKey];
+    masks.value = next;
+  }, [photoMask, pieceKey, masks]);
+
   const baseWidth = canvasWidth * MAX_PIECE_WIDTH;
   const baseHeight = baseWidth * PHOTO_ASPECT;
   const source = useMemo(
@@ -128,6 +252,12 @@ const Piece = memo(function Piece({ pieceKey, item, canvasWidth, positions, acti
     [item.source, item.imageKey, imageSize]
   );
   const style = usePlacedStyle(pieceKey, positions, active, lifted, baseWidth, baseWidth, baseHeight);
+
+  // PHOTO-HIT (new).
+  const loaded = (event) => {
+    const { width, height } = event?.source ?? {};
+    if (width > 0 && height > 0) ratios.value = { ...ratios.value, [pieceKey]: height / width };
+  };
 
   return (
     <Animated.View
@@ -139,6 +269,7 @@ const Piece = memo(function Piece({ pieceKey, item, canvasWidth, positions, acti
         style={styles.photo}
         contentFit="contain"
         accessibilityLabel={item.name}
+        onLoad={loaded}
       />
     </Animated.View>
   );
@@ -213,6 +344,10 @@ export const ArrangeCanvas = ({
   // size at their largest, as measured ({ width, height }).
   const turnable = useSharedValue({});
   const sizes = useSharedValue({});
+  // PHOTO-HIT: key -> a photo's own height / width, once it's loaded.
+  const ratios = useSharedValue({});
+  // PHOTO-MASK: key -> a photo's clothing mask ({ cols, rows, cells }).
+  const masks = useSharedValue({});
   const size = useSharedValue({ width, height });
   const selected = useSharedValue(selectedKey ?? "");
   // The piece the current touch is moving, resizing or turning ("" for
@@ -345,8 +480,17 @@ export const ArrangeCanvas = ({
     if (piece) latest.current.onRemove?.(piece);
   }, []);
 
-  // The top-most piece under (px, py), or "": its box - a photo's, or the
-  // words' measured size - at its size and turn.
+  // PHOTO-HIT (new): half a piece's width and height at its size `w` - the
+  // words' measured size, or the area its photo fills in its 3:4 box
+  // (contentFit "contain", centred), or the whole box until the photo's
+  // loaded. Was the whole box for every photo.
+  const halfSize = (key, w) => {
+    "worklet";
+    return pieceHalfSize(key, w, size.value.width, sizes.value, ratios.value);
+  };
+
+  // The top-most piece under (px, py), or "": the area it fills
+  // (halfSize), at its size and turn, plus HIT_SLOP all round.
   const pieceAt = (px, py) => {
     "worklet";
     const keys = order.value;
@@ -358,10 +502,10 @@ export const ArrangeCanvas = ({
       const place = placed[key];
 
       if (place && base) {
-        const scale = place.w / base;
-        const own = sizes.value[key];
-        const halfWidth = own ? (own.width * scale) / 2 : place.w / 2;
-        const halfHeight = own ? (own.height * scale) / 2 : (place.w * PHOTO_ASPECT) / 2;
+        // PHOTO-HIT: was the whole 3:4 box for a photo.
+        const { halfWidth: ownHalfWidth, halfHeight: ownHalfHeight } = halfSize(key, place.w);
+        const halfWidth = ownHalfWidth + HIT_SLOP;
+        const halfHeight = ownHalfHeight + HIT_SLOP;
         // The touch in the piece's own (unturned) frame.
         const turn = -(place.r || 0);
         const dx = px - place.x;
@@ -370,7 +514,15 @@ export const ArrangeCanvas = ({
         const localY = dx * Math.sin(turn) + dy * Math.cos(turn);
 
         if (Math.abs(localX) <= halfWidth && Math.abs(localY) <= halfHeight) {
-          return key;
+          // PHOTO-MASK: with a mask, only on (or next to) the clothing
+          // itself - else the next piece down gets the chance.
+          const mask = masks.value[key];
+          // (Only once the photo's shape is known, so the grid lines up.)
+          if (!mask || !ratios.value[key] || !ownHalfWidth || !ownHalfHeight) return key;
+
+          const u = (localX + ownHalfWidth) / (2 * ownHalfWidth);
+          const v = (localY + ownHalfHeight) / (2 * ownHalfHeight);
+          if (onClothing(mask, u, v)) return key;
         }
       }
     }
@@ -384,11 +536,8 @@ export const ArrangeCanvas = ({
   const keepInside = (key, place) => {
     "worklet";
     const { width: canvasWidth, height: canvasHeight } = size.value;
-    const base = canvasWidth * MAX_PIECE_WIDTH;
-    const own = sizes.value[key];
-    const scale = base ? place.w / base : 1;
-    const halfWidth = own ? (own.width * scale) / 2 : place.w / 2;
-    const halfHeight = own ? (own.height * scale) / 2 : (place.w * PHOTO_ASPECT) / 2;
+    // PHOTO-HIT: the area the photo fills (was its whole 3:4 box).
+    const { halfWidth, halfHeight } = halfSize(key, place.w);
     const turn = place.r || 0;
     const cos = Math.abs(Math.cos(turn));
     const sin = Math.abs(Math.sin(turn));
@@ -575,9 +724,24 @@ export const ArrangeCanvas = ({
               active={active}
               lifted={lifted}
               imageSize={imageSize}
+              ratios={ratios}
+              masks={masks}
             />
           )
         )}
+        {/* HIT-DEBUG (TEMPORARY) */}
+        {SHOW_HIT_AREAS
+          ? pieces.map((piece) => (
+              <HitArea
+                key={`hit-${piece.key}`}
+                pieceKey={piece.key}
+                positions={positions}
+                size={size}
+                sizes={sizes}
+                ratios={ratios}
+              />
+            ))
+          : null}
         {binShown ? <Bin overBin={overBin} /> : null}
       </View>
     </GestureDetector>
@@ -592,6 +756,11 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 0,
     top: 0,
+  },
+  // HIT-DEBUG (TEMPORARY).
+  hitArea: {
+    borderWidth: 1,
+    borderColor: "red",
   },
   wordsBox: {
     alignItems: "center",

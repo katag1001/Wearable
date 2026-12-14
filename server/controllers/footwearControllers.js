@@ -7,6 +7,7 @@ const {
   destroyItemImages,
   imageProblem,
 } = require("../services/imageService.js");
+const { withPhotoMask } = require("../services/photoMaskService.js"); // PHOTO-MASK
 const { pickFields } = require("../services/requestFields.js");
 const { FOOTWEAR_FIELDS } = require("../constants/editableFields.js");
 // Checks shared/footwearMatrices.json when the server starts.
@@ -72,7 +73,8 @@ exports.createFootwear = async (req, res) => {
     }
 
     const item = new Footwear({
-      ...fields,
+      // PHOTO-MASK: with its photo's clothing mask (services/photoMaskService.js).
+      ...(await withPhotoMask(fields)),
       userId,
     });
 
@@ -182,7 +184,8 @@ exports.updateFootwear = async (req, res) => {
 
     const updatedItem = await Footwear.findOneAndUpdate(
       { _id: id, userId },
-      { $set: fields },
+      // PHOTO-MASK: a new photo gets its clothing mask (was { $set: fields }).
+      { $set: await withPhotoMask(fields, existingItem.imageKey) },
       { new: true, runValidators: true }
     );
 

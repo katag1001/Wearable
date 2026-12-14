@@ -13,6 +13,7 @@ const {
   imageProblem,
 } = require("../services/imageService.js");
 const { deleteUserFiles } = require("../services/photoService.js");
+const { withPhotoMask } = require("../services/photoMaskService.js"); // PHOTO-MASK
 const { pickFields } = require("../services/requestFields.js");
 const { savedPattern } = require("../services/patternLevelService.js");
 const {
@@ -393,7 +394,8 @@ if (imageError) {
 }
 
 const item = new Clothes({
-  ...fields,
+  // PHOTO-MASK: with its photo's clothing mask (services/photoMaskService.js).
+  ...(await withPhotoMask(fields)),
   userId,
 });
 
@@ -525,7 +527,8 @@ if (imageError) {
 
 const updatedItem = await Clothes.findOneAndUpdate(
 { _id: id, userId },
-{ $set: fields },
+// PHOTO-MASK: a new photo gets its clothing mask (was { $set: fields }).
+{ $set: await withPhotoMask(fields, existingItem.imageKey) },
 { new: true, runValidators: true }
 );
 
