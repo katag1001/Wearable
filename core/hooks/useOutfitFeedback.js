@@ -47,6 +47,12 @@ export const useOutfitFeedback = ({ today, onClose, startStep = "choose" }) => {
   const todayTag = today.todayCollection ? null : today.todayTag ?? null;
   const offersTag = Boolean(todayTag && outfit?.matchId?.tags?.includes(todayTag));
 
+  // WEATHER-FEEDBACK-FIT (new): "too hot" / "too cold" - only offered for
+  // an outfit that fits today's weather (fitsToday; lists from before it
+  // read as fitting). One shown although it doesn't fit was already known
+  // to be wrong for today, and the server wouldn't move its range.
+  const offersTemperature = outfit?.fitsToday !== false;
+
   // "choose" (the options), "mismatch" (picking the two items) or
   // "tights" (this outfit, or its skirt / dress / shorts).
   const [step, setStep] = useState(startStep);
@@ -75,6 +81,7 @@ export const useOutfitFeedback = ({ today, onClose, startStep = "choose" }) => {
 
     dislike: () => run(DISLIKE, () => today.dislike(matchId)),
 
+    offersTemperature, // WEATHER-FEEDBACK-FIT
     tooHot: () => run(TOO_HOT, () => today.giveTemperatureFeedback(matchId, TOO_HOT)),
     tooCold: () => run(TOO_COLD, () => today.giveTemperatureFeedback(matchId, TOO_COLD)),
 

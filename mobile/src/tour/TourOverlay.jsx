@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, TextAction } from "../components/ui";
 import { motion, radii, space, tourBubble, type } from "../theme/soft";
+import { BubbleShape } from "../components/soft/BubbleShape"; // BUBBLE-SHAPE
 import { useTour } from "./TourProvider";
 
 // Space between the element and the tip of the arrow.
@@ -161,16 +162,15 @@ export const TourOverlay = () => {
             },
           ]}
         >
-          {/* Behind the card, so only its outer half (and shadow) shows. */}
-          <View
-            style={[
-              styles.arrow,
-              { left: arrowLeft },
-              below ? { top: -ARROW / 2 } : { bottom: -ARROW / 2 },
-            ]}
-          />
-
-          <View style={styles.card}>
+          {/* BUBBLE-SHAPE: card and arrow as one shape (was the arrow
+              behind a separate card, in a different white). */}
+          <BubbleShape
+            side={below ? "top" : "bottom"}
+            arrowPlace={{ left: arrowLeft }}
+            size={ARROW}
+            colours={tourBubble}
+            style={styles.card}
+          >
             <Text style={styles.count}>
               {tour.stepIndex + 1} of {tour.stepCount}
             </Text>
@@ -186,7 +186,7 @@ export const TourOverlay = () => {
                 <Button label={last ? "Done" : "Next"} onPress={tour.next} />
               </View>
             </View>
-          </View>
+          </BubbleShape>
         </Animated.View>
       ) : null}
     </View>
@@ -197,21 +197,10 @@ const styles = StyleSheet.create({
   bubble: {
     position: "absolute",
   },
+  // BUBBLE-SHAPE: corners, fill, shadow and the arrow are BubbleShape's.
   card: {
     padding: space.lg,
     gap: space.xs,
-    borderRadius: radii.card,
-    borderCurve: "continuous",
-    backgroundColor: tourBubble.fill,
-    boxShadow: tourBubble.shadow,
-  },
-  arrow: {
-    position: "absolute",
-    width: ARROW,
-    height: ARROW,
-    backgroundColor: tourBubble.arrow,
-    boxShadow: tourBubble.arrowShadow,
-    transform: [{ rotate: "45deg" }],
   },
   count: type.eyebrow,
   title: type.menuTitle,

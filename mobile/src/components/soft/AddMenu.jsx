@@ -19,8 +19,10 @@ import {
   View,
 } from "react-native";
 
-import { addMenuBubble, motion, radii, space } from "../../theme/soft";
+import { addMenuBubble, iconSizes, ink, motion, radii, space } from "../../theme/soft";
 import { ListRow } from "../ui/ListRow";
+import { BubbleShape } from "./BubbleShape"; // BUBBLE-SHAPE
+import { ThinIcons } from "./ThinIcons"; // ADD-MENU-ICONS
 
 // The bubble's arrow, like the tour's: a square turned 45°, half showing.
 const ARROW = 22;
@@ -32,10 +34,11 @@ const TAB_COUNT = 5;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
+// ADD-MENU-ICONS: each with a thin-line icon at the start (ThinIcons).
 const CHOICES = [
-  { label: "Add item", path: "/item/add" },
-  { label: "Add multiple", path: "/item/add-multiple" },
-  { label: "Build outfit", path: "/build-outfit" },
+  { label: "Add item", path: "/item/add", icon: "camera" },
+  { label: "Add multiple", path: "/item/add-multiple", icon: "images" },
+  { label: "Build outfit", path: "/build-outfit", icon: "shirt" },
 ];
 
 // `open` shows it; `onClose` is called to hide it. `bottom`: how far the
@@ -94,19 +97,26 @@ export const AddMenu = ({ open, onClose, bottom }) => {
           },
         ]}
       >
-        {/* Behind the card, so only its outer half (and shadow) shows. */}
-        <View style={[styles.arrow, { right: arrowRight }]} />
-
-        <View style={styles.card}>
+        {/* BUBBLE-SHAPE: card and arrow as one shape, the rows without
+            their boxes (was the arrow behind a separate card, boxed rows). */}
+        <BubbleShape
+          side="bottom"
+          arrowPlace={{ right: arrowRight }}
+          size={ARROW}
+          colours={addMenuBubble}
+          style={styles.card}
+        >
           {CHOICES.map((choice) => (
             <ListRow
               key={choice.path}
               label={choice.label}
               arrow={false}
+              boxed={false}
               onPress={() => choose(choice.path)}
+              leading={<ThinIcons name={choice.icon} size={iconSizes.regular} color={ink.main} />}
             />
           ))}
-        </View>
+        </BubbleShape>
       </Animated.View>
     </View>
   );
@@ -118,21 +128,11 @@ const styles = StyleSheet.create({
     right: space.sm,
     width: BUBBLE_WIDTH,
   },
+  // BUBBLE-SHAPE: the look (corners, fill, shadow) and the arrow are
+  // BubbleShape's now. Was also borderRadius radii.card, borderCurve,
+  // backgroundColor / boxShadow addMenuBubble, and an `arrow` style.
   card: {
-    padding: space.sm,
-    gap: space.xs,
-    borderRadius: radii.card,
-    borderCurve: "continuous",
-    backgroundColor: addMenuBubble.fill,
-    boxShadow: addMenuBubble.shadow,
-  },
-  arrow: {
-    position: "absolute",
-    bottom: -ARROW / 2,
-    width: ARROW,
-    height: ARROW,
-    backgroundColor: addMenuBubble.arrow,
-    boxShadow: addMenuBubble.arrowShadow,
-    transform: [{ rotate: "45deg" }],
+    padding: space.xs,
+    gap: 0,
   },
 });

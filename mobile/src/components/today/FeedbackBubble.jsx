@@ -19,14 +19,18 @@ import { Animated, Modal, Pressable, StyleSheet, useWindowDimensions, View } fro
 import { useOutfitFeedback } from "@core/hooks/useOutfitFeedback.js";
 import { DISLIKE, NOT_FOR_TAG, TOO_COLD, TOO_HOT } from "@core/today/outfitFeedback.js";
 
-import { addMenuBubble, iconSizes, motion, radii, space } from "../../theme/soft";
+import { addMenuBubble, iconSizes, ink, motion, radii, space } from "../../theme/soft";
 import { BubbleLoader } from "../soft/BubbleLoader";
 import { ListRow } from "../ui/ListRow";
+import { BubbleShape } from "../soft/BubbleShape"; // BUBBLE-SHAPE
+import { ThinIcons } from "../soft/ThinIcons"; // MENU-ICONS
 
 // The arrow, as AddMenu's: a square turned 45°, half showing.
 const ARROW = 22;
 const ARROW_REACH = ARROW * Math.SQRT1_2;
-const BUBBLE_WIDTH = 280;
+// Wide enough for "Too cold to wear this today 🥶" on one line (was 280,
+// which wrapped the emoji onto a second line).
+const BUBBLE_WIDTH = 320;
 const EDGE = space.sm;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -58,15 +62,27 @@ export const FeedbackBubble = ({ today, anchor, onClose, onMismatch }) => {
   };
 
   const choices = [
-    { key: DISLIKE, label: "Dislike this outfit", onPress: feedback.dislike },
-    { key: "mismatch", label: "Mismatch", onPress: onMismatch },
+    // MENU-ICONS: each row has its icon (thin line, as the card's corner).
+    { key: DISLIKE, icon: "thumbs-down", label: "Dislike this outfit", onPress: feedback.dislike },
+    { key: "mismatch", icon: "heart-broken", label: "Mismatch", onPress: onMismatch },
     feedback.offersTag
-      ? { key: NOT_FOR_TAG, label: `Not appropriate for ${feedback.todayTag}`, onPress: feedback.notForTag }
+      ? {
+          key: NOT_FOR_TAG,
+          icon: null, // MENU-ICONS: none asked for (an empty space keeps it in line)
+          label: `Not appropriate for ${feedback.todayTag}`,
+          onPress: feedback.notForTag,
+        }
       : null,
     // tooHot moves the range up (warmer days), so today was too cold for it.
     // Was "Today's weather too cold for this" / "...too hot for this".
-    { key: TOO_HOT, label: "Too cold to wear this today 🥶", onPress: feedback.tooHot },
-    { key: TOO_COLD, label: "Too hot to wear this today 🥵", onPress: feedback.tooCold },
+    // MENU-ICONS: the emojis (🥶 / 🥵) are now icons at the start.
+    // WEATHER-FEEDBACK-FIT: only for an outfit that fits today's weather.
+    feedback.offersTemperature
+      ? { key: TOO_HOT, icon: "snowflake", label: "Too cold to wear this today", onPress: feedback.tooHot }
+      : null,
+    feedback.offersTemperature
+      ? { key: TOO_COLD, icon: "sun", label: "Too hot to wear this today", onPress: feedback.tooCold }
+      : null,
   ].filter(Boolean);
 
   // The heart's centre, in the Modal's own space.
@@ -102,13 +118,31 @@ export const FeedbackBubble = ({ today, anchor, onClose, onMismatch }) => {
               },
             ]}
           >
-            {/* Behind the card, so only its outer half (and shadow) shows. */}
-            <View style={[styles.arrow, { right: arrowRight }]} />
-
-            <View style={styles.card} pointerEvents={feedback.saving ? "none" : "auto"}>
+            {/* BUBBLE-SHAPE: card and arrow as one shape, the rows without
+                their boxes. */}
+            <BubbleShape
+              side="bottom"
+              arrowPlace={{ right: arrowRight }}
+              size={ARROW}
+              colours={addMenuBubble}
+              style={styles.card}
+            >
+              <View pointerEvents={feedback.saving ? "none" : "auto"}>
               {choices.map((choice) => (
                 <View key={choice.key}>
-                  <ListRow label={choice.label} arrow={false} onPress={choice.onPress} />
+                  <ListRow
+                    label={choice.label}
+                    arrow={false}
+                    boxed={false}
+                    onPress={choice.onPress}
+                    leading={
+                      choice.icon ? (
+                        <ThinIcons name={choice.icon} size={iconSizes.regular} color={ink.main} />
+                      ) : (
+                        <View style={styles.noIcon} />
+                      )
+                    }
+                  />
                   {/* Saving: the breathing bubble over the row picked. */}
                   {feedback.saving === choice.key ? (
                     <View style={styles.saving} pointerEvents="none">
@@ -117,7 +151,8 @@ export const FeedbackBubble = ({ today, anchor, onClose, onMismatch }) => {
                   ) : null}
                 </View>
               ))}
-            </View>
+              </View>
+            </BubbleShape>
           </Animated.View>
         ) : null}
       </View>
@@ -131,22 +166,13 @@ const styles = StyleSheet.create({
     right: EDGE,
     width: BUBBLE_WIDTH,
   },
-  card: {
-    padding: space.sm,
-    gap: space.xs,
-    borderRadius: radii.card,
-    borderCurve: "continuous",
-    backgroundColor: addMenuBubble.fill,
-    boxShadow: addMenuBubble.shadow,
+  // MENU-ICONS: holds the icon's place on a row without one.
+  noIcon: {
+    width: iconSizes.regular,
   },
-  arrow: {
-    position: "absolute",
-    bottom: -ARROW / 2,
-    width: ARROW,
-    height: ARROW,
-    backgroundColor: addMenuBubble.arrow,
-    boxShadow: addMenuBubble.arrowShadow,
-    transform: [{ rotate: "45deg" }],
+  // BUBBLE-SHAPE: the look and the arrow are BubbleShape's.
+  card: {
+    padding: space.xs,
   },
   saving: {
     position: "absolute",

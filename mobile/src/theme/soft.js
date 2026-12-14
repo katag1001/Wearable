@@ -370,6 +370,15 @@ export const type = {
     lineHeight: 22,
     color: ink.main,
   },
+  // BUBBLE-SHAPE (new): a speech-bubble menu's row (ListRow boxed={false} -
+  // the + menu, Today's broken heart) - menuLabel in the regular weight,
+  // so it reads black rather than grey.
+  bubbleMenuLabel: {
+    fontFamily: fonts.regular,
+    fontSize: textSizes.lg,
+    lineHeight: 22,
+    color: ink.main,
+  },
   menuText: {
     ...SMALL_CAPS,
     fontSize: textSizes.xxs,
@@ -642,8 +651,11 @@ const BUBBLE_EDGE = "0px 1px 4px rgba(0, 0, 0, 0.12)";
 
 export const tourBubble = {
   fill: surface.milk,
-  // The arrow is solid white, with the same close shadow round its edge.
+  // BUBBLE-SHAPE: the arrow is drawn in `fill` too (soft/BubbleShape), so
+  // card and arrow are one shape. `arrow` (was solid white, used for it)
+  // is no longer read.
   arrow: surface.white,
+  // The same close shadow round the arrow's edge.
   arrowShadow: BUBBLE_EDGE,
   shadow: `${BUBBLE_EDGE}, 0px 12px 32px rgba(255, 255, 255, 0.12)`,
 };
