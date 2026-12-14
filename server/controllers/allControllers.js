@@ -1057,7 +1057,8 @@ exports.dislikeMatch = async (req, res) => {
 };
 
 // "Too hot" / "too cold" on the Today page: moves the outfit's range a
-// degree and hides it from today's list (temperatureFeedbackService.js).
+// degree (WEATHER-FEEDBACK-FIT: only if it fits today's weather) and hides
+// it from today's list (temperatureFeedbackService.js).
 // Body: { feel: "too_hot" | "too_cold" }.
 exports.giveTemperatureFeedback = async (req, res) => {
   const userId = req.user?.userId;

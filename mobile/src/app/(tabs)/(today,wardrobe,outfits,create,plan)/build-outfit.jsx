@@ -130,7 +130,10 @@ export default function BuildOutfitScreen() {
   return (
     <SafeAreaView
       style={[styles.screen, { paddingTop: headerSpace }]}
-      edges={["bottom"]}
+      // PANEL-BOTTOM: no edges, so the clothes panel sits right on the tab
+      // bar (which already keeps clear of the phone's bottom edge), as on
+      // Plan's Build your own. Was edges={["bottom"]} - a gap under it.
+      edges={[]}
     >
       <Atmosphere />
 

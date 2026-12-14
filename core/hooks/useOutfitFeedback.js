@@ -28,7 +28,9 @@ import { useMismatchPicker } from "./useMismatchPicker.js";
  *
  * `today`: useToday (or useTodayLook).
  */
-export const useOutfitFeedback = ({ today, onClose }) => {
+// FEEDBACK-BUBBLE: `startStep` (new) - the step it opens on ("mismatch"
+// when the phone's bubble hands over to the Mismatch page).
+export const useOutfitFeedback = ({ today, onClose, startStep = "choose" }) => {
   // Fixed when the screen opens.
   const [outfit] = useState(today.selectedOutfit);
   const matchId = outfit?.matchId?._id;
@@ -47,7 +49,7 @@ export const useOutfitFeedback = ({ today, onClose }) => {
 
   // "choose" (the options), "mismatch" (picking the two items) or
   // "tights" (this outfit, or its skirt / dress / shorts).
-  const [step, setStep] = useState("choose");
+  const [step, setStep] = useState(startStep);
 
   // Which action is saving (DISLIKE, TOO_HOT, TOO_COLD, "mismatch",
   // NO_TIGHTS_OUTFIT, NO_TIGHTS_ITEM or NOT_FOR_TAG), or null.

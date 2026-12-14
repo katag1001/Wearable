@@ -2,8 +2,9 @@
 // then today's outfit filling the rest of the page - swipe to pick one with
 // its shoes (OutfitPicker). Wearing it leaves the page as it is - only the
 // buttons change, to Change outfit - with bubbles rising over it. The broken
-// heart shows OutfitFeedback in place of the page (the outfits stay loaded
-// behind it). The pencil edits the outfit on Build outfit (EDIT-BUTTON:
+// heart opens FeedbackBubble over the page (FEEDBACK-BUBBLE - was
+// OutfitFeedback in place of the page); its Mismatch shows OutfitFeedback's
+// Mismatch page in place of the page (the outfits stay loaded behind it). The pencil edits the outfit on Build outfit (EDIT-BUTTON:
 // replaced Change shoes, which showed ShoeChooser in place of the page). Tapping "[tag] outfit" slides up TagPicker
 // to pick another tag for today (today only) - or a collection; while
 // today's list is a collection's, the line is the collection's name
@@ -47,6 +48,7 @@ import {
   TopPanel,
   WeatherIcon,
 } from "../../../components/soft";
+import { FeedbackBubble } from "../../../components/today/FeedbackBubble"; // FEEDBACK-BUBBLE
 import { OutfitFeedback } from "../../../components/today/OutfitFeedback";
 import { OutfitPicker } from "../../../components/today/OutfitPicker";
 // TOP-NOTES (new): the notes in the top panel (components/today/notesPlacement.js).
@@ -91,7 +93,12 @@ export default function TodayScreen() {
   // Over the whole page while true.
   const [celebrating, setCelebrating] = useState(false);
   // EDIT-BUTTON: choosingShoes (Change shoes open) removed.
+  // FEEDBACK-BUBBLE: now only the Mismatch page (was the whole broken
+  // heart page).
   const [givingFeedback, setGivingFeedback] = useState(false);
+  // FEEDBACK-BUBBLE (new): the broken heart's position while its bubble is
+  // open, or null.
+  const [feedbackAnchor, setFeedbackAnchor] = useState(null);
   const [pickingTag, setPickingTag] = useState(false);
   // TOP-NOTES (new): the notes hidden with their X in the top panel (by
   // key - each outfit's own). Under the card, OutfitPicker keeps its own.
@@ -212,7 +219,8 @@ export default function TodayScreen() {
         today={today}
         worn={showingWorn}
         onCelebrate={() => setCelebrating(true)}
-        onNotThisOutfit={() => setGivingFeedback(true)}
+        // FEEDBACK-BUBBLE: was () => setGivingFeedback(true).
+        onNotThisOutfit={setFeedbackAnchor}
         pageNotes={pageNotes}
         // TODAY-EMPTY #12: for the empty card's weather words.
         weatherBand={weatherBandOf(weather.weather)}
@@ -221,7 +229,14 @@ export default function TodayScreen() {
   };
 
   if (givingFeedback) {
-    return <OutfitFeedback today={today} onClose={() => setGivingFeedback(false)} />;
+    // FEEDBACK-BUBBLE: straight onto Mismatch (was the choices first).
+    return (
+      <OutfitFeedback
+        today={today}
+        startStep="mismatch"
+        onClose={() => setGivingFeedback(false)}
+      />
+    );
   }
 
   // EDIT-BUTTON: Change shoes (ShoeChooser in place of the page, saving
@@ -363,6 +378,19 @@ export default function TodayScreen() {
         onPickCollection={(collection) => today.pickCollection(collection, weather.weather)}
         onClose={() => setPickingTag(false)}
       />
+
+      {/* FEEDBACK-BUBBLE (new): the broken heart's choices. */}
+      {feedbackAnchor ? (
+        <FeedbackBubble
+          today={today}
+          anchor={feedbackAnchor}
+          onClose={() => setFeedbackAnchor(null)}
+          onMismatch={() => {
+            setFeedbackAnchor(null);
+            setGivingFeedback(true);
+          }}
+        />
+      ) : null}
 
       {celebrating ? (
         <BubbleCelebration onDone={() => setCelebrating(false)} />

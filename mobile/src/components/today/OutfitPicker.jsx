@@ -2,7 +2,8 @@
 // swiped like cards (next rejects the one being left). Tapping the outfit
 // opens it full screen to change its details. The heart wears the outfit and its shoes today
 // (playing onCelebrate), the broken heart opens "not this outfit"
-// (onNotThisOutfit - dislike, too hot, too cold or a mismatch), and the
+// (onNotThisOutfit({ x, y, width, height }) - its place in the window, for
+// FeedbackBubble to point at), and the
 // pencil under it edits the outfit - its items and shoes - on Build outfit
 // (EDIT-BUTTON: replaced the shoe button, Change shoes).
 //
@@ -30,7 +31,7 @@
 
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react"; // FEEDBACK-BUBBLE: useRef
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { getTodayDate } from "@core/utils/dates.js"; // TODAY-EMPTY #7
@@ -70,6 +71,16 @@ export const OutfitPicker = ({
   const shoe = worn ? today.wornShoe : today.selectedShoe;
   // The notes hidden with their X (by key - each outfit's own).
   const [dismissed, setDismissed] = useState(() => new Set());
+  // FEEDBACK-BUBBLE (new): the broken heart, measured when tapped so its
+  // bubble can point at it.
+  const heartRef = useRef(null);
+
+  const notThisOutfit = () => {
+    const heart = heartRef.current;
+
+    if (!heart) return;
+    heart.measureInWindow((x, y, width, height) => onNotThisOutfit({ x, y, width, height }));
+  };
 
   const openOutfit = () => {
     // With the stars picked here, which the outfit screen saves.
@@ -454,14 +465,18 @@ export const OutfitPicker = ({
                 on the worn outfit. */}
             {worn ? null : (
               <View style={styles.cornerButtons}>
+                {/* FEEDBACK-BUBBLE: wrapped so it can be measured. */}
+                <View ref={heartRef} collapsable={false}>
                 <IconButton
                   icon="heart-broken"
                   iconSet={ThinIcons} // EDIT-BUTTON: thin line (was MaterialCommunityIcons "heart-broken-outline")
                   label="Not this outfit"
                   tone="soft"
                   size="regular" // EDIT-BUTTON: was "small"
-                  onPress={onNotThisOutfit}
+                  // FEEDBACK-BUBBLE: was onPress={onNotThisOutfit} (no position).
+                  onPress={notThisOutfit}
                 />
+                </View>
                 <IconButton
                   icon="pencil"
                   iconSet={ThinIcons} // EDIT-BUTTON: thin line (was MaterialCommunityIcons "pencil-outline")

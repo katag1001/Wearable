@@ -1,7 +1,8 @@
 // Picking the two items of an outfit that don't go together: the hint, the
 // item tiles, then - once two items of different subtypes are picked - the
 // "Always mismatch crop tops with waistcoats" tick box, then Confirm
-// mismatch and Back. Used by Today's broken heart (OutfitFeedback) and the
+// mismatch (MISMATCH-NO-BACK: Back under it removed - the page's own X
+// or back arrow at the top closes it). Used by Today's broken heart (OutfitFeedback) and the
 // outfit screen's; the logic is useMismatchPicker.
 
 import { ScrollView, StyleSheet, Text, View } from "react-native";
@@ -21,10 +22,9 @@ export const MismatchPicker = ({
   onToggleAlways,
   saving,
   onConfirm,
-  onBack,
 }) => (
   <>
-    <Text style={styles.hint}>Choose the 2 items that don't go together.</Text>
+    <Text style={styles.hint}>Select the items that don't go together.</Text>
 
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.items}>
       <Grid columns={2}>
@@ -58,7 +58,6 @@ export const MismatchPicker = ({
         disabled={!canConfirm}
         loading={saving}
       />
-      <Button label="Back" variant="text" onPress={onBack} />
     </View>
   </>
 );

@@ -7,6 +7,10 @@
 // tag) takes the tag off it. Each moves on to the next outfit once saved. Shown in place of
 // the page, like ShoeChooser. Android's back button goes back a step, then
 // closes.
+// FEEDBACK-BUBBLE: on the phone it opens only as the Mismatch page
+// (`startStep="mismatch"`) - the choices are in Today's FeedbackBubble -
+// and Android's back button then closes it. The choices step below is
+// kept but no longer reached from Today.
 // Logic: useOutfitFeedback (shared with the web's popup).
 
 import { useEffect, useRef } from "react";
@@ -29,9 +33,9 @@ import { MismatchPicker } from "../outfits/MismatchPicker";
 import { Atmosphere, SheetHeader } from "../soft";
 import { Button } from "../ui";
 
-export const OutfitFeedback = ({ today, onClose }) => {
+export const OutfitFeedback = ({ today, onClose, startStep = "choose" }) => {
   const insets = useSafeAreaInsets();
-  const feedback = useOutfitFeedback({ today, onClose });
+  const feedback = useOutfitFeedback({ today, onClose, startStep });
   const picking = feedback.step === "mismatch";
   const choosingTights = feedback.step === "tights";
 
@@ -48,7 +52,8 @@ export const OutfitFeedback = ({ today, onClose }) => {
   const back = () => {
     if (feedback.saving) return;
 
-    if (feedback.step === "choose") onClose();
+    // FEEDBACK-BUBBLE: opened on a later step, back closes too.
+    if (feedback.step === "choose" || feedback.step === startStep) onClose();
     else feedback.backToChoices();
   };
 
@@ -86,7 +91,7 @@ export const OutfitFeedback = ({ today, onClose }) => {
           onToggleAlways={feedback.toggleAlways}
           saving={feedback.saving === "mismatch"}
           onConfirm={feedback.confirmMismatch}
-          onBack={back}
+          // MISMATCH-NO-BACK: onBack={back} removed (the picker's Back).
         />
       ) : choosingTights ? (
         <View style={styles.options}>

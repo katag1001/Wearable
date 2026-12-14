@@ -64,7 +64,7 @@ export const OutfitMismatch = ({ match, onClose, onRemoved }) => {
           onToggleAlways={mismatch.toggleAlways}
           saving={mismatch.saving === "mismatch"}
           onConfirm={mismatch.confirm}
-          onBack={back}
+          // MISMATCH-NO-BACK: onBack={back} removed (the picker's Back).
         />
       ) : (
         <View style={styles.options}>

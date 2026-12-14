@@ -1691,9 +1691,15 @@ closes the screen and shows the next outfit.
 
 - **Dislike this outfit** (`POST /match/:id/dislike`): the outfit is
   deleted, whatever it is (3.12), and leaves today's list.
-- **Today's weather too cold for this** / **too hot for this**
+- **Too cold to wear this today 🥶** / **Too hot to wear this today 🥵**
+  (mobile labels since 2026-12-14; were "Today's weather too cold / too
+  hot for this")
   (`PUT /match/:id/temperature-feedback`, `{ feel: "too_hot" | "too_cold" }`
-  respectively - the `feel` names are the old labels): the outfit's `min_temp` and
+  respectively - the `feel` names are the old labels).
+  **Only when the outfit fits today** (its Today row's `fitsToday`):
+  one shown although it doesn't fit (nothing else did) is just hidden for
+  the day - its range stays and it isn't marked as edited by hand
+  (WEATHER-FEEDBACK-FIT, 2026-12-14). Otherwise the outfit's `min_temp` and
   `max_temp` both move **`TEMPERATURE_FEEDBACK_SHIFT` = 1°** - up for
   too_hot / "weather too cold" (so it's suggested on warmer days), down
   for too_cold / "weather too hot". Its
