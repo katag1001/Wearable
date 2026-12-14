@@ -8,7 +8,8 @@ import { IconButton } from "./IconButton";
 
 export const SheetHeader = ({ title, onClose, style }) => (
   <View style={[styles.header, style]}>
-    <Text style={styles.title}>{title}</Text>
+    {/* WORDS-SHEET: no title - just the cross, still on the right. */}
+    {title ? <Text style={styles.title}>{title}</Text> : <View />}
     <IconButton icon="x" label="Close" tone="quiet" onPress={onClose} />
   </View>
 );

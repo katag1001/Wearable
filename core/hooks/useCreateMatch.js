@@ -16,6 +16,7 @@ import { FOOTWEAR_KEY, isTextKey, stickerIdOf, toSavedLayout } from "../outfits/
 import { savePlannedWorn } from "../plan/plannedWorn.js";
 import { forgetPlanSuggestions } from "../plan/suggestionsMemory.js";
 import { clothingGroupsFor, isInGroup } from "../wardrobe/clothingGroups.js";
+import { ALL_SHOES, footwearGroupsFor, isInFootwearGroup } from "../wardrobe/footwearGroups.js";
 import { useUserGender } from "./useUserGender.js";
 
 // The shoes' category, after the clothing ones. Shoes aren't part of the
@@ -33,7 +34,9 @@ export const SHOES_CATEGORY = "footwear";
  * Shoes (SHOES_CATEGORY) are browsed the same way - one pair per outfit
  * (picking another swaps it), optional. The pair goes to the front of the
  * outfit's shoes, so Today shows it first; an outfit built before gets
- * the shoes added instead.
+ * the shoes added instead. SHOE-GROUPS: the shoes have their own chips
+ * (`shoeGroups` - core/wardrobe/footwearGroups.js: All, Trainers, Boots,
+ * ...; `shoeGroup` / `chooseShoeGroup`), All to start with.
  *
  * `planDate` ("YYYY-MM-DD"): building the outfit for that day on the Plan
  * tab - one pair of shoes only, locked to the day; saving plans the outfit
@@ -81,6 +84,9 @@ export const useCreateMatch = ({ planDate = null, editing = null, startWith = nu
   // The group on show (a group's key, or SHOES_CATEGORY).
   const [category, setCategory] = useState(groups[0].key);
   const [searchTerm, setSearchTerm] = useState("");
+  // SHOE-GROUPS: the shoe chip on show.
+  const shoeGroups = footwearGroupsFor(gender);
+  const [shoeGroup, setShoeGroup] = useState(ALL_SHOES);
 
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
@@ -181,7 +187,12 @@ export const useCreateMatch = ({ planDate = null, editing = null, startWith = nu
 
   // The group's items (all of them, before the search).
   const itemsOf = (key) => {
-    if (key === SHOES_CATEGORY) return footwear;
+    // SHOE-GROUPS: just the chosen shoe group's (was every shoe).
+    if (key === SHOES_CATEGORY) {
+      const group = shoeGroups.find((entry) => entry.key === shoeGroup);
+
+      return footwear.filter((shoe) => isInFootwearGroup(shoe, group));
+    }
 
     const group = groups.find((entry) => entry.key === key);
 
@@ -201,6 +212,12 @@ export const useCreateMatch = ({ planDate = null, editing = null, startWith = nu
   // A new group starts with an empty search.
   const chooseCategory = (next) => {
     setCategory(next);
+    setSearchTerm("");
+  };
+
+  // SHOE-GROUPS: as a clothes group, with an empty search.
+  const chooseShoeGroup = (next) => {
+    setShoeGroup(next);
     setSearchTerm("");
   };
 
@@ -420,6 +437,9 @@ export const useCreateMatch = ({ planDate = null, editing = null, startWith = nu
     groups,
     category,
     chooseCategory,
+    shoeGroups,
+    shoeGroup,
+    chooseShoeGroup,
     searchTerm,
     setSearchTerm,
     categoryItems,

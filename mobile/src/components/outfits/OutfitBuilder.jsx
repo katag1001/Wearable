@@ -27,10 +27,12 @@
 // (platform/myDecorations.js): "Add your own" picks a photo (a sticker's
 // cut out on the phone; a background's cropped to the outfit's shape) and
 // puts it on the outfit; hold one to delete it from the phone.
-// Text (Handwritten, Bold, ...): tap a font to write words in it
-// (WordsSheet) - they're added in the middle, on top, to arrange like a
-// sticker; double-tap them on the outfit to change them. Stickers and
-// words turn with a two-finger twist.
+// TEXT-STRAIGHT: Text opens the words panel straight away (WordsSheet, in
+// the first font - its fonts and colours are in it); closing it or adding
+// the words goes back to Clothes. (Was its own row of font groups, a
+// search and font tiles to tap first.) The words are added in the middle,
+// on top, to arrange like a sticker; double-tap them on the outfit to
+// change them. Stickers and words turn with a two-finger twist.
 //
 // OUTFIT-CARD #9: the outfit's built on its card (OutfitFrame) - exactly
 // the shape and look of its card on the Outfits tab. The background fills
@@ -44,7 +46,7 @@
 import { useRef, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { router } from "expo-router";
-import { Animated, StyleSheet, Text, View } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
 
 import { SHOES_CATEGORY } from "@core/hooks/useCreateMatch.js";
 import { photoSource } from "@core/images/photoSource.js";
@@ -59,11 +61,10 @@ import {
   stickerKey,
 } from "@core/outfits/outfitLayout.js";
 
-import { iconSizes, ink, loaderSizes, radii, space, surface, textSizes, type } from "../../theme/soft";
-import { colors } from "../../theme/tokens";
+import { iconSizes, ink, loaderSizes, radii, space, textSizes } from "../../theme/soft";
 // ADD-TILE: AddCard (Button no longer used); CHIP-SEARCH: SearchToggle (TextField no longer used).
 import { AddCard, Chip, ChipRow, ImageTile, SearchToggle } from "../ui";
-import { BubbleLoader, LoopingRow, PULL_UP_PEEK, PressableScale, PullUpPanel } from "../soft";
+import { BubbleLoader, LoopingRow, PULL_UP_PEEK, PullUpPanel } from "../soft";
 import { useOutfitFollowsPanel } from "../today/useOutfitFollowsPanel";
 import { showDialog } from "../soft/Dialog";
 import { PermissionDeniedError } from "../../platform/imagePicker";
@@ -106,31 +107,17 @@ const TOP_CHIPS = [
   { key: "shoes", label: "Shoes" },
   ...LAYERS.slice(1),
 ];
+// TEXT-STRAIGHT: Text isn't a row any more (no words groups, search or
+// font tiles - FontTile is gone); new words start in this font.
 const DECORATION_GROUPS = {
   backgrounds: BACKGROUND_GROUPS,
   stickers: STICKER_GROUPS,
-  words: WORD_GROUPS,
 };
 const SEARCH_PLACEHOLDERS = {
   backgrounds: "Search backgrounds…",
   stickers: "Search stickers…",
-  words: "Search fonts…",
 };
-
-// A font in the Words row: "Aa" in it, with its name.
-const FontTile = ({ font, onPress }) => (
-  <PressableScale
-    onPress={onPress}
-    accessibilityRole="button"
-    accessibilityLabel={`Write in ${font.label}`}
-    style={fontTileStyles.tile}
-  >
-    <Text style={[fontTileStyles.sample, { fontFamily: font.family }]}>Aa</Text>
-    <Text style={fontTileStyles.name} numberOfLines={1}>
-      {font.label}
-    </Text>
-  </PressableScale>
-);
+const FIRST_FONT = WORD_GROUPS[0].items[0];
 // The tile that adds one of your own, first in Mine.
 const ADD_OWN = { id: "add-own", label: "Add" };
 
@@ -153,7 +140,6 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   const [decorationGroup, setDecorationGroup] = useState({
     backgrounds: BACKGROUND_GROUPS[0].key,
     stickers: STICKER_GROUPS[0].key,
-    words: WORD_GROUPS[0].key,
   });
   const [decorationSearch, setDecorationSearch] = useState("");
   const myStickers = useMyStickers();
@@ -274,8 +260,9 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   // words on the outfit being changed, or null for new ones), or null.
   const [writing, setWriting] = useState(null);
 
-  const startWords = (font) =>
-    setWriting({ words: { text: "", font: font.id, colour: DEFAULT_WORD_COLOUR }, editKey: null });
+  // TEXT-STRAIGHT: always in the first font (was the font tile tapped).
+  const startWords = () =>
+    setWriting({ words: { text: "", font: FIRST_FONT.id, colour: DEFAULT_WORD_COLOUR }, editKey: null });
 
   const editWords = (piece) =>
     setWriting({
@@ -343,10 +330,20 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
   // SHOES-TOP: the top line's chip on show - Shoes is the clothes layer on
   // the shoes category (always offered, so a wardrobe with no shoes can add
   // some from the + card here).
+  // TEXT-STRAIGHT: Text is lit while new words are being written.
   const topChip =
-    layer === "clothes" ? (builder.category === SHOES_CATEGORY ? "shoes" : "clothes") : layer;
+    writing && !writing.editKey
+      ? "words"
+      : layer === "clothes"
+        ? builder.category === SHOES_CATEGORY ? "shoes" : "clothes"
+        : layer;
   const chooseTopChip = (key) => {
-    if (key === "shoes") {
+    if (key === "words") {
+      // TEXT-STRAIGHT: straight to the words panel, with Clothes (and its
+      // group) underneath to come back to.
+      chooseTopChip("clothes");
+      startWords();
+    } else if (key === "shoes") {
       chooseLayer("clothes");
       if (builder.category !== SHOES_CATEGORY) {
         lastClothesGroup.current = builder.category;
@@ -480,9 +477,22 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
                 placeholder={topChip === "shoes" ? "Search shoes…" : "Search clothing…"}
                 value={builder.searchTerm}
                 onChangeText={builder.setSearchTerm}
-                // SHOES-TOP: Shoes has no groups - just the glass on the line.
+                // SHOE-GROUPS: Shoes has its own chips (All, Trainers,
+                // Boots, ... - core/wardrobe/footwearGroups.js). Was
+                // SHOES-TOP: no groups, just the glass on the line.
                 leading={
-                  topChip === "shoes" ? null : (
+                  topChip === "shoes" ? (
+                    <ChipRow scroll>
+                      {builder.shoeGroups.map((group) => (
+                        <Chip
+                          key={group.key}
+                          label={group.label}
+                          selected={builder.shoeGroup === group.key}
+                          onPress={() => builder.chooseShoeGroup(group.key)}
+                        />
+                      ))}
+                    </ChipRow>
+                  ) : (
                     <ChipRow scroll>
                       {builder.groups.map((group) => (
                         <Chip
@@ -512,9 +522,7 @@ export const OutfitBuilder = ({ builder, outfitAreaStyle }) => {
                 contentPadding={space.gutter}
                 keyExtractor={(item) => item.id}
                 renderItem={(item) =>
-                  layer === "words" ? (
-                    <FontTile font={item} onPress={() => startWords(item)} />
-                  ) : item === ADD_OWN ? (
+                  item === ADD_OWN ? (
                     // ADD-TILE: the same + card as "Add an item" (was an
                     // ImageTile with a "+ Add your own" placeholder).
                     <AddCard
@@ -668,27 +676,5 @@ const styles = StyleSheet.create({
   // ADD-TILE: the + card's label a touch smaller here (menuText is xxs, 11).
   addLabel: {
     fontSize: textSizes.xxxs,
-  },
-});
-
-const fontTileStyles = StyleSheet.create({
-  tile: {
-    width: TILE_SIZE,
-    height: TILE_SIZE,
-    borderRadius: radii.tile,
-    borderCurve: "continuous",
-    backgroundColor: surface.white,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    paddingHorizontal: 6,
-  },
-  sample: {
-    fontSize: 30,
-    color: colors.main,
-  },
-  name: {
-    ...type.caption,
-    color: ink.muted,
   },
 });

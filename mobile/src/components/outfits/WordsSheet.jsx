@@ -47,14 +47,20 @@ export const WordsSheet = ({ words, editing = false, onClose, onDone }) => {
   return (
     <Sheet
       visible={Boolean(words)}
-      title={editing ? "Change your text" : "Add text"}
+      // WORDS-SHEET: no title (was "Change your text" / "Add text"); the
+      // button is the big white "solid" pill, centred (was the default
+      // pill at its label's width, on the left).
       onClose={onClose}
       footer={
-        <Button
-          label={editing ? "Done" : "Add to outfit"}
-          onPress={() => onDone({ text: text.trim(), font: current.font, colour: current.colour })}
-          disabled={!ready}
-        />
+        <View style={styles.footer}>
+          <Button
+            label={editing ? "Done" : "Add to outfit"}
+            variant="solid"
+            onPress={() => onDone({ text: text.trim(), font: current.font, colour: current.colour })}
+            disabled={!ready}
+            style={styles.button}
+          />
+        </View>
       }
     >
       {current ? (
@@ -118,6 +124,15 @@ export const WordsSheet = ({ words, editing = false, onClose, onDone }) => {
 };
 
 const styles = StyleSheet.create({
+  // WORDS-SHEET: centres the button across the panel.
+  footer: {
+    flex: 1,
+    alignItems: "center",
+  },
+  // WORDS-SHEET: about the width of Today's Wear / Change outfit pills.
+  button: {
+    width: "60%",
+  },
   body: {
     gap: space.md,
     paddingBottom: space.sm,
