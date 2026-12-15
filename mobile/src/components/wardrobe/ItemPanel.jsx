@@ -1,38 +1,41 @@
 // What an existing item's pull-up panel holds (ItemPullUpView, on the
-// item page - app/.../item/edit.jsx). Two views:
+// item page - app/.../item/edit.jsx):
 //
-// - The buttons, one per row and all alike: View outfits (clothing only -
-//   the outfits with this item), Create outfit (Build outfit with it
-//   picked), Details, Delete - compact, to fit the panel part way up.
-// - Details, in their place, with a back arrow to the buttons: what the
-//   item is, read-only (itemSummary.js - "N/A" for what isn't set). The
-//   pencil opens the full form (every field, shape too) to change it, and
-//   it stays open until the page is left. The name isn't here: it's
-//   changed from the page's header.
+// - ITEM-TOP: the item's name (tap to rename it - `onRename`; it was the
+//   page's header).
+// - ITEM-TABS: then Outfits | Details tabs, as the Wardrobe page's
+//   Clothes | Outfits (soft/PageTabs). (Was a quiet Details link beside
+//   the name, opening a Details view with a back arrow.)
+//   - Outfits - ITEM-STRIP: a row of tiles that scrolls sideways
+//     (ItemOutfitsStrip): Create outfit, the item's best outfits (up to
+//     5), View more.
+//   - Details: what the item is, read-only (itemSummary.js - "N/A" for
+//     what isn't set). The pencil beside the name (Details only) opens the
+//     full form (every field, shape too) to change it, and it stays open
+//     until the page is left.
+// - Delete at the bottom, under either.
 //
 // Nothing is saved here: the page saves on leaving (useSaveItemOnLeave).
-// `onViewOutfits` null hides View outfits (footwear). Which view shows is
-// the page's (`showDetails` / `onShowDetails`): only Details scrolls.
+// `itemId` null shows no outfits (footwear). Which tab shows is the
+// page's (`showDetails` / `onShowDetails`): only Details scrolls, and
+// only with Details can the panel be pulled up fully (ItemPullUpView).
 
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { space } from "../../theme/soft";
 import { PageHeader } from "../soft/PageHeader";
+import { PageTabs } from "../soft/PageTabs";
 import { Button, FieldRow } from "../ui";
 import { ItemForm } from "./ItemForm";
 import { itemSummaryRows } from "./itemSummary";
+import { ItemOutfitsStrip } from "./ItemOutfitsStrip";
 
-const ItemButtons = ({ onViewOutfits, onCreateOutfit, onDetails, onDelete, deleting }) => (
-  <View style={styles.buttons}>
-    {onViewOutfits ? (
-      <Button label="View outfits" variant="secondary" compact onPress={onViewOutfits} />
-    ) : null}
-    <Button label="Create outfit" variant="secondary" compact onPress={onCreateOutfit} />
-    <Button label="Details" variant="secondary" compact onPress={onDetails} />
-    <Button label="Delete" variant="secondary" compact onPress={onDelete} loading={deleting} />
-  </View>
-);
+// ITEM-TABS (new).
+const TABS = [
+  { key: "outfits", label: "Outfits" },
+  { key: "details", label: "Details" },
+];
 
 const ItemSummary = ({ form }) => (
   <View>
@@ -46,38 +49,47 @@ export const ItemPanel = ({
   form,
   showDetails,
   onShowDetails,
+  name,
+  onRename,
+  itemId,
   onViewOutfits,
   onCreateOutfit,
+  onOpenOutfit,
   onDelete,
   deleting,
 }) => {
   // The full form, once the pencil's pressed - open until the page is left.
   const [editing, setEditing] = useState(false);
-
-  if (!showDetails) {
-    return (
-      <ItemButtons
-        onViewOutfits={onViewOutfits}
-        onCreateOutfit={onCreateOutfit}
-        onDetails={() => onShowDetails(true)}
-        onDelete={onDelete}
-        deleting={deleting}
-      />
-    );
-  }
+  const showPencil = showDetails && !editing;
 
   return (
-    <>
+    <View style={styles.panel}>
+      {/* ITEM-TOP: the name (tap to rename); ITEM-TABS: the pencil beside
+          it on Details (was in the Details view's own header). */}
       <PageHeader
-        title="Details"
-        onBack={() => onShowDetails(false)}
-        icon={editing ? undefined : "edit-2"}
+        title={name}
+        onTitlePress={onRename}
+        titleLabel="Rename item"
+        icon={showPencil ? "edit-2" : undefined}
         iconLabel="Edit details"
         onIconPress={() => setEditing(true)}
         small
       />
 
-      {editing ? (
+      <PageTabs
+        options={TABS}
+        value={showDetails ? "details" : "outfits"}
+        onChange={(key) => onShowDetails(key === "details")}
+      />
+
+      {!showDetails ? (
+        <ItemOutfitsStrip
+          itemId={itemId}
+          onCreateOutfit={onCreateOutfit}
+          onOpenOutfit={onOpenOutfit}
+          onViewMore={onViewOutfits}
+        />
+      ) : editing ? (
         <ItemForm
           form={form}
           showPhoto={false}
@@ -88,12 +100,26 @@ export const ItemPanel = ({
       ) : (
         <ItemSummary form={form} />
       )}
-    </>
+
+      {/* DANGER-BUTTON: see-through red with a trash icon (was variant secondary). */}
+      <Button
+        label="Delete"
+        variant="danger"
+        icon="trash-2"
+        iconPosition="start"
+        compact
+        onPress={onDelete}
+        loading={deleting}
+      />
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  buttons: {
-    gap: space.xs,
+  // ITEM-SPACING: room between the name, the tabs, what's under them and
+  // Delete, and under the panel's handle (was gap space.xs, no paddingTop).
+  panel: {
+    gap: space.md,
+    paddingTop: space.xs,
   },
 });

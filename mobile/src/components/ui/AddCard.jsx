@@ -13,14 +13,15 @@ import { CARD_PADDING, cardBox } from "./cardBox";
 
 // ADD-TILE: `labelStyle` optionally overrides the label (the outfit
 // builder's small tile uses a smaller font).
-export const AddCard = ({ label, width, height, onPress, labelStyle }) => (
+// ITEM-STRIP: `icon` swaps the + (the item page's View more: an arrow).
+export const AddCard = ({ label, width, height, onPress, labelStyle, icon = "plus" }) => (
   <PressableScale
     onPress={onPress}
     accessibilityRole="button"
     accessibilityLabel={label}
     style={[styles.card, { width, minHeight: height ?? width }, height ? { height } : null]}
   >
-    <Feather name="plus" size={iconSizes.regular} color={ink.main} />
+    <Feather name={icon} size={iconSizes.regular} color={ink.main} />
     <Text style={[styles.label, labelStyle]}>{label}</Text>
   </PressableScale>
 );

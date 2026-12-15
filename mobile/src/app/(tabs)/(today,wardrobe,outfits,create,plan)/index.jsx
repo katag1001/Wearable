@@ -39,7 +39,7 @@ import { weatherBandOf } from "@core/today/emptyCardMessage.js"; // TODAY-EMPTY 
 import {
   // LOOK-LOG #3: BottomPanel no longer used here.
   BubbleCelebration,
-  BubbleLoader,
+  // TODAY-LOADING: BubbleLoader no longer used here (LoadingStack has it).
   PageHeader,
   panelPage,
   PressableScale,
@@ -50,6 +50,7 @@ import {
 } from "../../../components/soft";
 import { FeedbackBubble } from "../../../components/today/FeedbackBubble"; // FEEDBACK-BUBBLE
 import { OutfitFeedback } from "../../../components/today/OutfitFeedback";
+import { LoadingStack } from "../../../components/today/LoadingStack"; // TODAY-LOADING
 import { OutfitPicker } from "../../../components/today/OutfitPicker";
 // TOP-NOTES (new): the notes in the top panel (components/today/notesPlacement.js).
 import { NOTE_ICONS_ON_CARD, NOTES_IN_TOP_PANEL } from "../../../components/today/notesPlacement";
@@ -197,15 +198,16 @@ export default function TodayScreen() {
     }
 
     if (!weather.ready && today.loading) {
-      return weather.error ? null : <BubbleLoader text="Loading outfits" />;
+      // TODAY-LOADING: the empty card stack with the bubble on it (was BubbleLoader on the page).
+      return weather.error ? null : <LoadingStack text="Loading outfits" />;
     }
 
     if (today.changingTag) {
-      return <BubbleLoader text="Finding your outfits" />;
+      return <LoadingStack text="Finding your outfits" />; // TODAY-LOADING: was BubbleLoader
     }
 
     if (today.loading || today.checkingToday) {
-      return <BubbleLoader text="Preparing today's outfits" />;
+      return <LoadingStack text="Preparing today's outfits" />; // TODAY-LOADING: was BubbleLoader
     }
 
     if (today.message) {

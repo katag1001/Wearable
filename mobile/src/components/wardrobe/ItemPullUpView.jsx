@@ -9,20 +9,29 @@
 // There's no Save or Cancel: the screen saves on leaving
 // (useSaveItemOnLeave), behind a "Saving…" cover. `scroll={false}` keeps
 // the panel's content still (the item's buttons, which fit).
+// ITEM-TABS: `expanded` (the Details tab) lets the panel be pulled up
+// fully; without it the panel goes no higher than part way. (ITEM-STRIP:
+// it used to slide the panel up and down by itself.)
+// ITEM-TOP: no stack header (the page hides it) - just the back arrow in
+// the photo's top-left corner ("Use original photo" moves under it), so
+// the photo runs up to the top of the page, below the status bar with
+// some room. The item's name is on the panel (ItemPanel). Fully open, the
+// panel stops below the arrow.
 
 import { useRef, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "../../theme/tokens";
-import { space } from "../../theme/soft";
+import { iconSizes, space } from "../../theme/soft";
 import {
   Atmosphere,
+  BackButton,
   BubbleLoader,
   IconButton,
   PULL_UP_PEEK,
   PullUpPanel,
   PullUpScrollView,
-  useHeaderSpace,
 } from "../soft";
 import { Button } from "../ui";
 import { DEFAULT_PHOTO_ASPECT, ItemPhoto } from "./ItemPhoto";
@@ -30,16 +39,33 @@ import { askForPhoto, shownPhotoSource, swapPhoto, swapPhotoLabel } from "./Phot
 import { usePhotoFollowsPanel } from "./usePhotoFollowsPanel";
 
 // How much of the page the details panel covers part way up (as on the
-// outfit screen). Fully open, it reaches the header.
-const PART_WAY = 0.42;
+// outfit screen). Fully open, it reaches the back arrow.
+// ITEM-SPACING / ITEM-TABS: taller, for the panel's roomier spacing and
+// its tabs (was 0.42, then 0.47).
+const PART_WAY = 0.52;
 
-export const ItemPullUpView = ({ form, scroll = true, children }) => {
-  const headerSpace = useHeaderSpace();
+// The panel's stops (below): tucked away, part way, fully open.
+const PART_WAY_STOP = 1;
+
+// ITEM-TOP: the room above the photo, below the status bar.
+const TOP_ROOM = space.sm;
+// ITEM-TOP: how far down the fully open panel starts - below the back
+// arrow in the photo's corner.
+const BACK_CLEARANCE = space.xxs + iconSizes.regular + space.sm;
+
+export const ItemPullUpView = ({ form, scroll = true, expanded = false, children }) => {
+  // ITEM-TOP: was the stack header's height (useHeaderSpace).
+  const insets = useSafeAreaInsets();
+  const headerSpace = insets.top + TOP_ROOM;
   const [pageHeight, setPageHeight] = useState(0);
   const panelOffset = useRef(new Animated.Value(0)).current;
   const [panelHeight, setPanelHeight] = useState(0);
   const [aspect, setAspect] = useState(DEFAULT_PHOTO_ASPECT);
   const partWay = Math.round(pageHeight * PART_WAY);
+  // ITEM-TABS: no sliding on its own any more (ITEM-STRIP slid it fully
+  // open with Details and back with a ref's goTo) - with Details the user
+  // can pull it up; leaving Details while it's up, PullUpPanel brings it
+  // back to part way, its new highest stop.
 
   const follow = usePhotoFollowsPanel({
     aspect,
@@ -75,6 +101,11 @@ export const ItemPullUpView = ({ form, scroll = true, children }) => {
           </Animated.View>
         </View>
 
+        {/* ITEM-TOP: the way back, on its own (was the stack header's). */}
+        <View style={styles.cornerBack}>
+          <BackButton />
+        </View>
+
         <IconButton
           icon="camera"
           label="Change photo"
@@ -97,11 +128,15 @@ export const ItemPullUpView = ({ form, scroll = true, children }) => {
 
       {pageHeight > 0 && (
         <PullUpPanel
-          stops={[PULL_UP_PEEK, partWay, "full"]}
-          initialStop={1}
+          // ITEM-SPACING: fully open only with Details showing - the
+          // buttons fill the part-way panel, so it stops there (was always
+          // [PULL_UP_PEEK, partWay, "full"]).
+          stops={expanded ? [PULL_UP_PEEK, partWay, "full"] : [PULL_UP_PEEK, partWay]}
+          initialStop={PART_WAY_STOP}
           offset={panelOffset}
           onHeight={setPanelHeight}
-          style={{ height: pageHeight }}
+          // ITEM-TOP: fully open, below the back arrow (was pageHeight).
+          style={{ height: pageHeight - BACK_CLEARANCE }}
           // Part way up, dragging the details moves the panel, so it opens
           // fully from anywhere on it; fully open, they scroll.
           dragContent
@@ -139,7 +174,7 @@ const styles = StyleSheet.create({
   photoArea: {
     flex: 1,
     marginHorizontal: space.gutter,
-    marginTop: space.xs,
+    // ITEM-TOP: the room's in TOP_ROOM now (was marginTop space.xs).
     marginBottom: PULL_UP_PEEK + space.sm,
   },
   cornerIcon: {
@@ -147,9 +182,16 @@ const styles = StyleSheet.create({
     top: space.xxs,
     right: space.xxs,
   },
-  cornerSwap: {
+  // ITEM-TOP (new).
+  cornerBack: {
     position: "absolute",
     top: space.xxs,
+    left: space.xxs,
+  },
+  // ITEM-TOP: under the back arrow (was top space.xxs).
+  cornerSwap: {
+    position: "absolute",
+    top: BACK_CLEARANCE,
     left: space.xxs,
   },
   details: {

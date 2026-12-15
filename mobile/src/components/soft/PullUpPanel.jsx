@@ -24,11 +24,14 @@
 // and the snap) and `onHeight(px)`; the page can then animate from them
 // without re-laying anything out (e.g. useOutfitFollowsPanel).
 //
+// ITEM-STRIP: `ref` gives the page `goTo(index)` - slide to a stop
+// smoothly, as a drag would (the item page's Details opens it fully).
+//
 // Below a stop that isn't fully open, the bottom of the panel is below the
 // screen. Scrolling content goes in a PullUpScrollView, which is padded by
 // that much (usePullUpBelowScreen), so it scrolls to its end at any stop.
 
-import { createContext, use, useEffect, useRef, useState } from "react";
+import { createContext, use, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Animated, PanResponder, StyleSheet, View } from "react-native";
 
 import { colors } from "../../theme/tokens";
@@ -56,6 +59,7 @@ export const PullUpPanel = ({
   onHeight,
   dragContent = false,
   style,
+  ref,
   children,
 }) => {
   const [height, setHeight] = useState(0);
@@ -63,11 +67,15 @@ export const PullUpPanel = ({
   const ownOffset = useRef(new Animated.Value(0)).current;
   const offset = givenOffset ?? ownOffset;
 
+  // ITEM-SPACING: the page can take stops away (the item page drops "full"
+  // when its Details close), so the stop it's at is kept in range.
+  const atStop = Math.min(stopIndex, stops.length - 1);
+
   // The pan handlers are made once, so they read the latest values here.
   const latest = useRef({});
   latest.current = {
     height,
-    stopIndex,
+    stopIndex: atStop,
     stops,
     initialStop,
     dragContent,
@@ -75,6 +83,10 @@ export const PullUpPanel = ({
 
   const offsetAt = (index) =>
     stopOffset(latest.current.stops[index], latest.current.height);
+
+  // ITEM-SPACING: how far up a drag can take it - its highest stop (was
+  // always fully open, 0).
+  const highestOffset = () => offsetAt(latest.current.stops.length - 1);
 
   const settle = (index) => {
     Animated.timing(offset, {
@@ -87,6 +99,11 @@ export const PullUpPanel = ({
 
   const settleRef = useRef(settle);
   settleRef.current = settle;
+
+  // ITEM-STRIP: the page moving it (see the top).
+  useImperativeHandle(ref, () => ({
+    goTo: (index) => settleRef.current(index),
+  }), []);
 
   // The stop to go to on letting go at `position` (px down from fully
   // open). Stops run from tucked away (0, the furthest down) upwards.
@@ -115,11 +132,11 @@ export const PullUpPanel = ({
     onPanResponderMove: (_, { dy }) => {
       const start = offsetAt(latest.current.stopIndex);
       const lowest = offsetAt(0);
-      offset.setValue(Math.min(lowest, Math.max(0, start + dy)));
+      offset.setValue(Math.min(lowest, Math.max(highestOffset(), start + dy)));
     },
     onPanResponderRelease: (_, { dy, vy }) => {
       const from = latest.current.stopIndex;
-      const position = Math.min(offsetAt(0), Math.max(0, offsetAt(from) + dy));
+      const position = Math.min(offsetAt(0), Math.max(highestOffset(), offsetAt(from) + dy));
       settleRef.current(stopAfterDrag(position, dy, vy));
     },
     onPanResponderTerminate: () => settleRef.current(latest.current.stopIndex),
@@ -131,7 +148,9 @@ export const PullUpPanel = ({
     PanResponder.create({
       onMoveShouldSetPanResponderCapture: (_, { dx, dy }) =>
         latest.current.dragContent &&
-        latest.current.stopIndex !== latest.current.stops.length - 1 &&
+        // ITEM-SPACING: not at "full" (was: not at the last stop - the item
+        // page's last can be part way).
+        latest.current.stops[latest.current.stopIndex] !== "full" &&
         Math.abs(dy) > TAP * 2 &&
         Math.abs(dy) > Math.abs(dx) * 1.5,
       onPanResponderTerminationRequest: () => false,
@@ -146,7 +165,7 @@ export const PullUpPanel = ({
       onPanResponderMove: (_, { dy }) => {
         const start = offsetAt(latest.current.stopIndex);
         const lowest = offsetAt(0);
-        offset.setValue(Math.min(lowest, Math.max(0, start + dy)));
+        offset.setValue(Math.min(lowest, Math.max(highestOffset(), start + dy)));
       },
       onPanResponderRelease: (_, { dy, vy }) => {
         const { stopIndex: from, initialStop: home } = latest.current;
@@ -157,25 +176,34 @@ export const PullUpPanel = ({
           return;
         }
 
-        const position = Math.min(offsetAt(0), Math.max(0, offsetAt(from) + dy));
+        const position = Math.min(offsetAt(0), Math.max(highestOffset(), offsetAt(from) + dy));
         settleRef.current(stopAfterDrag(position, dy, vy));
       },
       onPanResponderTerminate: () => settleRef.current(latest.current.stopIndex),
     })
   ).current;
 
+  // ITEM-TABS: a stop it was at taken away (the item page's Outfits tab
+  // drops "full"): slide to its new highest stop.
+  useEffect(() => {
+    if (height && stopIndex > stops.length - 1) {
+      settle(stops.length - 1);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stops.length]);
+
   // Tell the page its height whenever it changes (e.g. a new row of chips)
   // and stay at the same stop at the new height.
   useEffect(() => {
     if (!height) return;
 
-    offset.setValue(offsetAt(stopIndex));
+    offset.setValue(offsetAt(atStop));
     onHeight?.(height);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [height]);
 
-  const tucked = stopIndex === 0;
-  const belowScreen = height ? stopOffset(stops[stopIndex], height) : 0;
+  const tucked = atStop === 0;
+  const belowScreen = height ? stopOffset(stops[atStop], height) : 0;
 
   return (
     <Animated.View

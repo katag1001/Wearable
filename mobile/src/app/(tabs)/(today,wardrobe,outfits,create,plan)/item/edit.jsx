@@ -3,10 +3,14 @@
 // none, it's a new item added by hand (adding from a photo is
 // item/add.jsx). An existing item shows its photo filling the page with
 // its buttons and details on a pull-up panel (ItemPullUpView + ItemPanel,
-// like an outfit): View outfits (clothing only - item/outfits.jsx), Create
-// outfit (Build outfit with it picked), Details, Delete. Its name is the
-// page title - tap it to rename the item. Its changes save on going back,
-// or before View outfits / Create outfit open (useSaveItemOnLeave); a new
+// like an outfit): ITEM-TABS: Outfits | Details tabs - Outfits is
+// ITEM-STRIP's sideways row of Create outfit (Build outfit with it
+// picked), its best outfits and View more (clothing only -
+// item/outfits.jsx); Details its fields (then the panel can be pulled up
+// fully). Delete under both. ITEM-TOP: no
+// header bar, just a back arrow on the photo; its name tops the panel -
+// tap it to rename the item (it was the page title). Its changes save on going back,
+// or before an outfit, View more or Create outfit opens (useSaveItemOnLeave); a new
 // item is a plain scrolling form with Save. The form logic is useWardrobeItemForm, shared
 // with the web.
 
@@ -28,6 +32,7 @@ import {
 import { ItemForm } from "../../../../components/wardrobe/ItemForm";
 import { ItemPanel } from "../../../../components/wardrobe/ItemPanel";
 import { ItemPullUpView } from "../../../../components/wardrobe/ItemPullUpView";
+import { handOverOutfit } from "../../../../components/outfits/outfitHandoff";
 import { ItemSaved } from "../../../../components/wardrobe/ItemSaved";
 import { useSaveItemOnLeave } from "../../../../components/wardrobe/useSaveItemOnLeave";
 import { showDialog } from "../../../../components/soft/Dialog";
@@ -38,7 +43,7 @@ export default function EditItemScreen() {
 
   const [item] = useState(() => takeItem());
   const [deleting, setDeleting] = useState(false);
-  // The panel's Details view (else its buttons, which don't scroll).
+  // The panel's Details tab (else its Outfits tab, which doesn't scroll).
   const [showDetails, setShowDetails] = useState(false);
 
   const form = useWardrobeItemForm({
@@ -99,6 +104,13 @@ export default function EditItemScreen() {
       })
     );
 
+  // ITEM-STRIP: one of its outfits in the panel's strip.
+  const openOutfit = (match) =>
+    saveThenGo(() => {
+      handOverOutfit(match);
+      router.push("/outfit");
+    });
+
   const createOutfit = () =>
     saveThenGo(() =>
       router.push({
@@ -140,22 +152,22 @@ export default function EditItemScreen() {
   if (form.isUpdate) {
     return (
       <>
-        <Stack.Screen
-          options={{
-            headerShown: true,
-            title: form.formData.name.trim() || form.title,
-            onTitlePress: rename,
-            titleLabel: "Rename item",
-          }}
-        />
-        <ItemPullUpView form={form} scroll={showDetails}>
+        {/* ITEM-TOP: no header bar - ItemPullUpView draws its own back
+            arrow, and the name (tap to rename) is on the panel. Was
+            headerShown with the name as the title (onTitlePress: rename). */}
+        <Stack.Screen options={{ headerShown: false }} />
+        <ItemPullUpView form={form} scroll={showDetails} expanded={showDetails}>
           <ItemPanel
             form={form}
             showDetails={showDetails}
             onShowDetails={setShowDetails}
+            name={form.formData.name.trim() || form.title}
+            onRename={rename}
             // Outfits are found by their clothes, not their shoes.
-            onViewOutfits={kind === "clothing" ? viewOutfits : null}
+            itemId={kind === "clothing" ? item._id : null}
+            onViewOutfits={viewOutfits}
             onCreateOutfit={createOutfit}
+            onOpenOutfit={openOutfit}
             onDelete={confirmDelete}
             deleting={deleting}
           />

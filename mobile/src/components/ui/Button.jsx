@@ -13,6 +13,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../../theme/tokens";
 import {
+  danger,
   fonts,
   iconSizes,
   ink,
@@ -104,6 +105,13 @@ const styles = StyleSheet.create({
     backgroundColor: surface.white,
     boxShadow: shadows.outfitCard,
   },
+  // DANGER-BUTTON (new): pale red with a red edge (theme danger) - a
+  // destructive action (the item page's Delete).
+  danger: {
+    backgroundColor: danger.fill,
+    borderWidth: 1,
+    borderColor: danger.edge,
+  },
   outline: {
     minHeight: 46,
     borderRadius: radii.pill, // PILL: every button is a pill (was radii.button)
@@ -146,6 +154,14 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: textSizes.md, // was textSizes.xs (12)
     letterSpacing: 0, // OVERHAUL #13: type.label's caps spacing off
+    textTransform: "none",
+  },
+  // DANGER-BUTTON (new): as the secondary label, in red.
+  dangerLabel: {
+    color: danger.ink,
+    fontFamily: fonts.medium,
+    fontSize: textSizes.xs,
+    letterSpacing: 0,
     textTransform: "none",
   },
   outlineLabel: {

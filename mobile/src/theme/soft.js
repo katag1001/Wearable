@@ -224,6 +224,18 @@ export const semantic = {
   successWash: wash.mint,
 };
 
+// DANGER-BUTTON (new): a destructive button (ui/Button variant "danger" -
+// the item page's Delete): see-through, with its edge, label and trash
+// icon in a light red - lighter than the error rose-clay (#9A4E5C, which
+// it used first). (Was a pale red fill #F8E1E1, edge #E8B9B9.)
+const dangerRed = "#D9686E";
+
+export const danger = {
+  fill: "transparent",
+  edge: dangerRed,
+  ink: dangerRed,
+};
+
 // Family names as loaded in app/_layout.jsx.
 export const fonts = {
   light: "Inter_300Light",
