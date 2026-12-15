@@ -36,7 +36,8 @@ export const itemSummaryRows = (form) => {
     },
     // No pattern picked counts as Plain, as the form shows it.
     form.asksPattern && { key: "pattern", label: "Pattern", value: formData.pattern || "Plain" },
-    { key: "tags", label: "Tags", value: listOf(formData.tags) },
+    // ITEM-TAG-CHIPS: `chips` - the item page shows its tags as chips.
+    { key: "tags", label: "Tags", value: listOf(formData.tags), chips: formData.tags },
     form.asksLength && { key: "length", label: "Where it ends", value: orNotSet(formData.length) },
     form.asksRise && {
       key: "rise",

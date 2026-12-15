@@ -195,6 +195,10 @@ const styles = StyleSheet.create({
     left: space.xxs,
   },
   details: {
+    // ITEM-BOTTOM: at least the panel's showing part (PullUpScrollView pads
+    // off what's below the screen), so ItemPanel can put Delete at its
+    // bottom.
+    flexGrow: 1,
     paddingHorizontal: space.gutter,
     paddingBottom: space.lg,
     gap: space.sm,

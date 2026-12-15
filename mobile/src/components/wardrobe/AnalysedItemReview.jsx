@@ -105,7 +105,8 @@ export const AnalysedItemReview = ({
     ),
     type: (
       <>
-        <TypeChooser form={form} titled={false} />
+        {/* TYPE-SUGGEST: no "Suggested from the name" here. */}
+        <TypeChooser form={form} titled={false} suggest={false} />
         <Button
           label={`It's ${WARDROBE_KINDS[otherKind].label.toLowerCase()}, not ${WARDROBE_KINDS[kind].label.toLowerCase()}`}
           variant="text"

@@ -21,7 +21,9 @@ import {
 } from "@core/constants/optionsBank.js";
 import { visibleTagGroups } from "@core/utils/tagOptions.js";
 
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
+
+import { space } from "../../theme/soft";
 
 import { Chip, ChipRow, SectionTitle, SegmentedControl, TextAction } from "../ui";
 
@@ -175,12 +177,15 @@ export const PatternField = ({ form, titled = true }) => (
   </>
 );
 
-export const TagsField = ({ form, titled = true }) => {
+// ITEM-TAG-CHIPS: `showAll` - every tag straight away, with no Show all /
+// Show fewer (the item page's Details, opened by its arrow).
+export const TagsField = ({ form, titled = true, showAll = false }) => {
   const { formData } = form;
   // Only the item's own tags until "Show all" is pressed.
-  const [showAllTags, setShowAllTags] = useState(false);
+  const [showAllPressed, setShowAllTags] = useState(false);
+  const showAllTags = showAll || showAllPressed;
 
-  const toggle = (
+  const toggle = showAll ? null : (
     <TextAction
       label={showAllTags ? "Show fewer" : "Show all"}
       onPress={() => setShowAllTags(!showAllTags)}
@@ -189,9 +194,15 @@ export const TagsField = ({ form, titled = true }) => {
 
   return (
     <>
-      {titled ? <SectionTitle title="Tags" field right={toggle} /> : <SectionTitle right={toggle} />}
+      {titled ? (
+        <SectionTitle title="Tags" field right={toggle} />
+      ) : toggle ? (
+        <SectionTitle right={toggle} />
+      ) : null}
       {visibleTagGroups(formData.tags, showAllTags).map(({ group, tags }) => (
-        <View key={group}>
+        // TAG-GROUP-SPACE: room between a group's name (Everyday...) and
+        // its chips (was none).
+        <View key={group} style={styles.tagGroup}>
           {showAllTags ? <SectionTitle description={group} /> : null}
           <ChipRow>
             {tags.map((tag) => (
@@ -219,3 +230,10 @@ export const ItemDetailsPage = ({ form, shapeOpen = false }) => (
     {form.asksShape ? <ShapeFields form={form} alwaysOpen={shapeOpen} /> : null}
   </>
 );
+
+const styles = StyleSheet.create({
+  // TAG-GROUP-SPACE (new).
+  tagGroup: {
+    gap: space.xs,
+  },
+});

@@ -1,6 +1,9 @@
 // Picking the item's type on page one: suggestions from the name, then
 // (clothing) a category and the types in it, or (footwear) every type.
 // `titled={false}` leaves out the heading (the photo review has its own).
+// TYPE-SUGGEST: `suggest={false}` leaves out "Suggested from the name" -
+// only the hand-filled form (ItemForm, no AI) keeps it; the AI photo
+// review and the item page's Details don't.
 
 import { useState } from "react";
 
@@ -12,7 +15,7 @@ import {
 
 import { Chip, ChipRow, SectionTitle, TextAction } from "../ui";
 
-export const TypeChooser = ({ form, titled = true }) => {
+export const TypeChooser = ({ form, titled = true, suggest = true }) => {
   const { typeOptions, formData, chooseSubtype } = form;
 
   const [category, setCategory] = useState(() =>
@@ -39,7 +42,7 @@ export const TypeChooser = ({ form, titled = true }) => {
     <>
       {titled ? <SectionTitle title="Type" field /> : null}
 
-      {form.subtypeSuggestions.length > 0 && (
+      {suggest && form.subtypeSuggestions.length > 0 && (
         <>
           <SectionTitle description="Suggested from the name" />
           {typeChips(form.subtypeSuggestions)}

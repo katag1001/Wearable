@@ -9,10 +9,10 @@
 //   - Outfits - ITEM-STRIP: a row of tiles that scrolls sideways
 //     (ItemOutfitsStrip): Create outfit, the item's best outfits (up to
 //     5), View more.
-//   - Details: what the item is, read-only (itemSummary.js - "N/A" for
-//     what isn't set). The pencil beside the name (Details only) opens the
-//     full form (every field, shape too) to change it, and it stays open
-//     until the page is left.
+//   - Details - ITEM-FIELD-EDIT: what the item is (ItemDetailRows), each
+//     row with its own pencil that opens just that field's picker. (Was
+//     read-only rows, with one pencil beside the name opening the full
+//     form.)
 // - Delete at the bottom, under either.
 //
 // Nothing is saved here: the page saves on leaving (useSaveItemOnLeave).
@@ -20,15 +20,13 @@
 // page's (`showDetails` / `onShowDetails`): only Details scrolls, and
 // only with Details can the panel be pulled up fully (ItemPullUpView).
 
-import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { space } from "../../theme/soft";
 import { PageHeader } from "../soft/PageHeader";
 import { PageTabs } from "../soft/PageTabs";
-import { Button, FieldRow } from "../ui";
-import { ItemForm } from "./ItemForm";
-import { itemSummaryRows } from "./itemSummary";
+import { Button } from "../ui";
+import { ItemDetailRows } from "./ItemDetailRows";
 import { ItemOutfitsStrip } from "./ItemOutfitsStrip";
 
 // ITEM-TABS (new).
@@ -36,14 +34,6 @@ const TABS = [
   { key: "outfits", label: "Outfits" },
   { key: "details", label: "Details" },
 ];
-
-const ItemSummary = ({ form }) => (
-  <View>
-    {itemSummaryRows(form).map(({ key, label, value, swatches }) => (
-      <FieldRow key={key} label={label} value={value} swatches={swatches} />
-    ))}
-  </View>
-);
 
 export const ItemPanel = ({
   form,
@@ -58,23 +48,11 @@ export const ItemPanel = ({
   onDelete,
   deleting,
 }) => {
-  // The full form, once the pencil's pressed - open until the page is left.
-  const [editing, setEditing] = useState(false);
-  const showPencil = showDetails && !editing;
-
   return (
     <View style={styles.panel}>
-      {/* ITEM-TOP: the name (tap to rename); ITEM-TABS: the pencil beside
-          it on Details (was in the Details view's own header). */}
-      <PageHeader
-        title={name}
-        onTitlePress={onRename}
-        titleLabel="Rename item"
-        icon={showPencil ? "edit-2" : undefined}
-        iconLabel="Edit details"
-        onIconPress={() => setEditing(true)}
-        small
-      />
+      {/* ITEM-TOP: the name (tap to rename). ITEM-FIELD-EDIT: no pencil
+          beside it any more - each detail has its own. */}
+      <PageHeader title={name} onTitlePress={onRename} titleLabel="Rename item" small />
 
       <PageTabs
         options={TABS}
@@ -82,24 +60,21 @@ export const ItemPanel = ({
         onChange={(key) => onShowDetails(key === "details")}
       />
 
-      {!showDetails ? (
-        <ItemOutfitsStrip
-          itemId={itemId}
-          onCreateOutfit={onCreateOutfit}
-          onOpenOutfit={onOpenOutfit}
-          onViewMore={onViewOutfits}
-        />
-      ) : editing ? (
-        <ItemForm
-          form={form}
-          showPhoto={false}
-          showActions={false}
-          showName={false}
-          shapeOpen
-        />
-      ) : (
-        <ItemSummary form={form} />
-      )}
+      {/* ITEM-CENTRE: the tab's content takes the room between the tabs
+          and Delete - the outfits centred in it, the same space above and
+          below. */}
+      <View style={[styles.middle, !showDetails && styles.centred]}>
+        {!showDetails ? (
+          <ItemOutfitsStrip
+            itemId={itemId}
+            onCreateOutfit={onCreateOutfit}
+            onOpenOutfit={onOpenOutfit}
+            onViewMore={onViewOutfits}
+          />
+        ) : (
+          <ItemDetailRows form={form} />
+        )}
+      </View>
 
       {/* DANGER-BUTTON: see-through red with a trash icon (was variant secondary). */}
       <Button
@@ -121,5 +96,18 @@ const styles = StyleSheet.create({
   panel: {
     gap: space.md,
     paddingTop: space.xs,
+    // ITEM-BOTTOM: fills the panel's showing part, so Delete can sit at
+    // its bottom.
+    flexGrow: 1,
+  },
+  // ITEM-CENTRE (new): the room between the tabs and Delete, which it
+  // pushes to the panel's bottom (ITEM-BOTTOM did that with marginTop
+  // "auto" on Delete).
+  middle: {
+    flexGrow: 1,
+  },
+  // ITEM-CENTRE: the Outfits tab's strip, in the middle of that room.
+  centred: {
+    justifyContent: "center",
   },
 });
