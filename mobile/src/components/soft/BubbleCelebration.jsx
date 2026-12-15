@@ -14,19 +14,19 @@ import {
 
 import { Bubble } from "./Bubble";
 
-const BUBBLES = 18;
+const BUBBLES = 14;
 
 const between = (min, max) => min + Math.random() * (max - min);
 
 const makeBubble = (index, width, height) => ({
   key: index,
-  size: between(26, 78),
-  left: between(-10, width - 40),
+  size: between(40, 115),
+  left: between(-10, width - 60),
   variant: index % 3,
   rise: between(0.45, 0.95) * height,
   wobble: between(14, 32) * (Math.random() < 0.5 ? -1 : 1),
-  delay: between(0, 550),
-  duration: between(2200, 3200),
+  delay: between(0, 1800),
+  duration: between(3800, 5400),
   progress: new Animated.Value(0),
 });
 

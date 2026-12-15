@@ -102,6 +102,8 @@ export const Atmosphere = ({ weather }) => {
         </Defs>
 
         <Rect x="0" y="0" width="100" height="100" fill={surface.white} />
+        {/* PLAIN-WHITE-TRIAL: the coloured patches and the grain are off for
+            a look at a plain white page - uncomment both to bring them back.
         {PATCHES.map((_, index) => (
           <Rect
             key={index}
@@ -111,10 +113,10 @@ export const Atmosphere = ({ weather }) => {
             height="100"
             fill={`url(#patch${index})`}
           />
-        ))}
+        ))} */}
       </Svg>
 
-      <Image source={grain} resizeMode="repeat" style={styles.grain} />
+      {/* PLAIN-WHITE-TRIAL: <Image source={grain} resizeMode="repeat" style={styles.grain} /> */}
     </View>
   );
 };

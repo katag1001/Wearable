@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   },
   // WARDROBE-MERGE #8: room under the Wardrobe page's top panel.
   underPanel: {
-    paddingTop: space.md,
+    paddingTop: space.gridGutter, // GRID-EDGE: the same small space above the cards as at the sides (was space.md)
   },
   empty: {
     flex: 1,

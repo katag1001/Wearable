@@ -12,7 +12,7 @@ import {
 import { photoSource } from "@core/images/photoSource.js";
 
 import { colors } from "../../theme/tokens";
-import { radii, space, type } from "../../theme/soft";
+import { cardCorner, space, type } from "../../theme/soft";
 import { IconButton, PressableScale, SelectionHalo } from "../soft";
 import { EmptyState, SectionTitle, SelectedTick, TextField } from "../ui";
 
@@ -72,7 +72,7 @@ export const ItemFilterView = ({ panel }) => (
                 </Text>
                 {selected ? (
                   <>
-                    <SelectionHalo radius={radii.tile} />
+                    <SelectionHalo radius={cardCorner /* CARD-CORNER: was radii.tile */} />
                     <SelectedTick />
                   </>
                 ) : null}
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space.xxs,
     padding: space.xs,
-    borderRadius: radii.tile,
+    borderRadius: cardCorner /* CARD-CORNER: was radii.tile */,
     borderCurve: "continuous",
     backgroundColor: colors.itemBackground,
   },

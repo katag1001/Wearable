@@ -9,7 +9,7 @@ import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../../theme/tokens";
-import { radii, space, type } from "../../theme/soft";
+import { cardCorner, space, type } from "../../theme/soft";
 import { PressableScale } from "../soft/PressableScale";
 import { SelectedTick } from "./SelectedTick";
 
@@ -58,7 +58,7 @@ export const ImageTile = ({
 
 const styles = StyleSheet.create({
   tile: {
-    borderRadius: radii.tile,
+    borderRadius: cardCorner /* CARD-CORNER: was radii.tile */,
     borderCurve: "continuous",
     backgroundColor: colors.itemBackground,
     overflow: "hidden",

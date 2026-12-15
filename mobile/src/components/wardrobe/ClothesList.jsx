@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   // The same gutter and gaps as the outfit cards; room under the panel.
   list: {
     paddingHorizontal: space.gridGutter, // GRID-SPACING: was space.gutter
-    paddingTop: space.md,
+    paddingTop: space.gridGutter, // GRID-EDGE: the same small space above the cards as at the sides (was space.md)
     paddingBottom: space.lg,
     flexGrow: 1,
   },

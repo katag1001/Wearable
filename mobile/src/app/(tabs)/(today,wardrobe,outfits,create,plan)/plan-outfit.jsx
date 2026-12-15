@@ -9,6 +9,9 @@
 // The outfit is handed over by the outfit screen (outfitHandoff); with
 // nothing handed over it just goes back.
 // Logic: usePlanDates, usePlanPick.
+// PLAN-RETURN: once planned it goes straight back to the outfit (it used
+// to become the Plan tab's page for that day; that branch is kept below,
+// unused, in case it's wanted again).
 // PLAN-CHANGE: opened by the outfit screen's Change beside a planned day
 // (`moveFrom`), it's "Move this outfit": the day picked gets it and that
 // old day's plan is removed. Picking the old day itself just shows it.
@@ -90,7 +93,10 @@ export default function PlanOutfitScreen() {
     dates.reload();
     // Today itself was worn straight away - Today fetches its list again.
     markPlanChanged({ today: date === dates.today || (moved && moveFrom === dates.today) });
-    setPlanned({ date, celebrate: true });
+    // PLAN-RETURN: straight back to the outfit, which reads its planned
+    // days again on coming back (was setPlanned({ date, celebrate: true }) -
+    // staying here on the Plan tab's page for that day).
+    router.back();
   };
 
   const pickDay = (date) => {
@@ -100,8 +106,9 @@ export default function PlanOutfitScreen() {
     const existingId = existing?.outfit?.matchId?._id;
 
     if (existingId && String(existingId) === String(match._id)) {
-      dates.select(date);
-      setPlanned({ date, celebrate: false });
+      // PLAN-RETURN: already on that day - nothing to do, back to the
+      // outfit (was dates.select(date); setPlanned({ date, celebrate: false })).
+      router.back();
       return;
     }
 

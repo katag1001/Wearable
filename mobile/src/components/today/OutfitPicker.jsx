@@ -38,7 +38,7 @@ import { getTodayDate } from "@core/utils/dates.js"; // TODAY-EMPTY #7
 import { emptyCardMessage } from "@core/today/emptyCardMessage.js"; // TODAY-EMPTY #12
 
 import { handOverOutfit, handOverOutfitToEdit } from "../outfits/outfitHandoff"; // EDIT-BUTTON
-import { cardIconDisc, space } from "../../theme/soft"; // CARD-ICON-DISC: cardIconDisc
+import { cardIconDisc, radii, space } from "../../theme/soft"; // CARD-ICON-DISC: cardIconDisc; SQUARE-WEAR: radii
 import { IconButton } from "../soft/IconButton";
 import { ThinIcons } from "../soft/ThinIcons"; // EDIT-BUTTON
 import { Button } from "../ui/Button";
@@ -571,6 +571,7 @@ const styles = StyleSheet.create({
   },
   wear: {
     flex: 1,
+    borderRadius: radii.button, // SQUARE-WEAR: squared corners (was the pill, radii.pill)
   },
   // NOTE-ICONS (new): the tip icons in the card's top left, above the
   // photos like the broken heart.

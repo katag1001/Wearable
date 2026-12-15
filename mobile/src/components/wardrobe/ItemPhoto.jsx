@@ -8,7 +8,7 @@ import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../../theme/tokens";
-import { loaderSizes, radii, space, type } from "../../theme/soft";
+import { loaderSizes, cardCorner, space, type } from "../../theme/soft";
 import { BubbleLoader } from "../soft/BubbleLoader";
 import { PressableScale } from "../soft/PressableScale";
 
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   photo: {
-    borderRadius: radii.tile,
+    borderRadius: cardCorner /* CARD-CORNER: was radii.tile */,
     borderCurve: "continuous",
     backgroundColor: colors.itemBackground,
     overflow: "hidden",

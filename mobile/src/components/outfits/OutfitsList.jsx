@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
   },
   // WARDROBE-MERGE #10: room between the top panel and the first cards.
   listUnderPanel: {
-    paddingTop: space.md,
+    paddingTop: space.gridGutter, // GRID-EDGE: the same small space above the cards as at the sides (was space.md)
   },
   // Room to scroll the last cards out from under the selection bar.
   listUnderBar: {

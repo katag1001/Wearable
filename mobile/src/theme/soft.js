@@ -463,8 +463,8 @@ export const space = {
   // GRID-SPACING (new): the clothes / outfits / collections card grids sit
   // a little closer to the screen's edge than the page (was gutter, 24)
   // and closer together (was sm, 12).
-  gridGutter: 18,
-  cardGap: 10,
+  gridGutter: 8, // GRID-EDGE: almost touching the screen edge (was 18)
+  cardGap: 6, // GRID-EDGE: was 10
 };
 
 // OVERHAUL #16: the old big corners squared off at the root, so every
@@ -528,8 +528,8 @@ export const continuous = { borderCurve: "continuous" };
 // (were plum: SOFT "0px 8px 24px rgba(46, 40, 56, 0.06)", LIFTED
 // "0px 16px 40px rgba(46, 40, 56, 0.08)"). Every soft/raised/boxEdge
 // shadow follows.
-const SOFT = "0px 4px 16px rgba(0, 0, 0, 0.08)";
-const LIFTED = "0px 10px 28px rgba(0, 0, 0, 0.12)";
+const SOFT = "0px 4px 16px rgba(0, 0, 0, 0.10)"; // SHADOW-UP: was 0.08
+const LIFTED = "0px 10px 28px rgba(0, 0, 0, 0.14)"; // SHADOW-UP: was 0.12
 const TAB_ICON = `0px 4px 14px ${fade(accent.mid, 0.35)}`;
 
 // Nothing is outlined - no borders, rims or inset lines anywhere, so every
@@ -537,7 +537,7 @@ const TAB_ICON = `0px 4px 14px ${fade(accent.mid, 0.35)}`;
 export const shadows = {
   soft: SOFT,
   // Cast upwards, by the tab bar.
-  tabBar: "0px -6px 24px rgba(46, 40, 56, 0.04)",
+  tabBar: "0px -6px 24px rgba(46, 40, 56, 0.05)", // SHADOW-UP: was 0.04
   // The accent glow under the active tab icon.
   tabIcon: TAB_ICON,
   // Raised: buttons and every box (house boxes, outfit and item cards,
@@ -553,14 +553,14 @@ export const shadows = {
   tick: SOFT,
   // LOOK-LOG #3 (new): the top milk panel, lifted off the white page (it
   // used boxEdge, the soft shadow).
-  topPanel: "0px 6px 22px rgba(0, 0, 0, 0.10)",
+  topPanel: "0px 6px 22px rgba(0, 0, 0, 0.12)", // SHADOW-UP: was 0.10
   // LOOK-LOG #5 (new): Today's outfit card, and the cards peeking out
   // under it (today/OutfitStack).
-  outfitCard: "0px 4px 16px rgba(0, 0, 0, 0.08)",
-  stackCard: "0px 2px 6px rgba(0, 0, 0, 0.05)",
+  outfitCard: "0px 4px 16px rgba(0, 0, 0, 0.10)", // SHADOW-UP: was 0.08
+  stackCard: "0px 2px 6px rgba(0, 0, 0, 0.06)", // SHADOW-UP: was 0.05
   // OVERHAUL #9 (new): a pull-up panel, cast upwards (it used boxEdge,
   // the plum soft shadow).
-  pullUp: "0px -6px 22px rgba(0, 0, 0, 0.10)",
+  pullUp: "0px -6px 22px rgba(0, 0, 0, 0.12)", // SHADOW-UP: was 0.10
 };
 
 // LOOK-LOG #7 (new): a faint glow of bubble colour in the top milk panel's
@@ -588,10 +588,17 @@ export const weatherRainbow = [deep.blush, deep.lavender, "#7E9CCF", "#7FB5A1"];
 // (today/OutfitStack, mock-up "Stack 2"): white cards with a thin edge;
 // each one behind is `inset` narrower on each side and shows `peek` below
 // the one in front.
+// CARD-CORNER (new): the one corner every item and outfit card shares -
+// the grids (gridCard), Today's outfit card and its stack (outfitStack),
+// the outfit on its card (outfit screen, Plan, Build outfit), the item
+// page's photo and the item tiles (ImageTile, Build outfit's tiles, the
+// filter's items). Change it here and they all change together.
+export const cardCorner = 6;
+
 export const outfitStack = {
   fill: surface.white,
   edge: lines.hairline,
-  radius: radii.topPanel,
+  radius: cardCorner, // CARD-CORNER: was radii.topPanel (8)
   padding: space.sm,
   inset: 9,
   peek: 7,
@@ -615,7 +622,7 @@ export const cardIconDisc = {
 export const gridCard = {
   fill: surface.white,
   edge: lines.hairline,
-  radius: radii.topPanel,
+  radius: cardCorner, // CARD-CORNER / GRID-CORNERS: a touch squarer (was radii.topPanel, 8)
   shadow: shadows.outfitCard,
 };
 
@@ -669,7 +676,7 @@ export const houseBox = {
 // it, so a deeper shadow than the boxes' - a close one to define its edge
 // and a wide soft one to lift it.
 // OVERHAUL #28: neutral (was plum rgba(46, 40, 56, 0.12)).
-const BUBBLE_EDGE = "0px 1px 4px rgba(0, 0, 0, 0.12)";
+const BUBBLE_EDGE = "0px 1px 4px rgba(0, 0, 0, 0.14)"; // SHADOW-UP: was 0.12
 
 export const tourBubble = {
   fill: surface.milk,

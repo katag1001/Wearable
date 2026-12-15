@@ -61,7 +61,7 @@ import {
   stickerKey,
 } from "@core/outfits/outfitLayout.js";
 
-import { iconSizes, ink, loaderSizes, radii, space, textSizes } from "../../theme/soft";
+import { iconSizes, ink, loaderSizes, cardCorner, space, textSizes } from "../../theme/soft";
 // ADD-TILE: AddCard (Button no longer used); CHIP-SEARCH: SearchToggle (TextField no longer used).
 import { AddCard, Chip, ChipRow, ImageTile, SearchToggle } from "../ui";
 import { BubbleLoader, LoopingRow, PULL_UP_PEEK, PullUpPanel } from "../soft";
@@ -654,12 +654,12 @@ const styles = StyleSheet.create({
   tile: {
     width: TILE_SIZE,
     padding: space.sm + 2,
-    borderRadius: radii.tile,
+    borderRadius: cardCorner /* CARD-CORNER: was radii.tile */,
   },
   // A background fills its tile.
   backgroundTile: {
     width: TILE_SIZE,
-    borderRadius: radii.tile,
+    borderRadius: cardCorner /* CARD-CORNER: was radii.tile */,
   },
   // Exactly a tile tall (loading, or nothing in the group).
   rowStatus: {
