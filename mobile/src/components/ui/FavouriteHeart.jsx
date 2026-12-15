@@ -5,15 +5,16 @@
 // outline. The same heart set as the broken heart beside it. Position it
 // with `style`.
 
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+// THIN-HEART: was MaterialCommunityIcons "heart" / "heart-outline".
+import { ThinIcons } from "../soft/ThinIcons";
 
 import { hearts } from "../../theme/soft";
 import { IconButton } from "../soft/IconButton";
 
 export const FavouriteHeart = ({ favourite, onPress, size = "regular", style }) => (
   <IconButton
-    icon={favourite ? "heart" : "heart-outline"}
-    iconSet={MaterialCommunityIcons}
+    icon={favourite ? "heart-filled" : "heart"} // THIN-HEART
+    iconSet={ThinIcons} // THIN-HEART: thin line, as the broken heart and pencil
     label={favourite ? "Remove from favourites" : "Add to favourites"}
     accessibilityState={{ selected: !!favourite }}
     onPress={onPress}

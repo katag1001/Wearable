@@ -43,8 +43,9 @@ export const cardBox = {
 };
 
 // The hearts' place on a card (small icons: outfits/OutfitHearts).
+// CARD-HEART-CORNER: bottom right (was top: space.xs, right: space.xs).
 export const cardHeart = {
   position: "absolute",
-  top: space.xs,
+  bottom: space.xs,
   right: space.xs,
 };

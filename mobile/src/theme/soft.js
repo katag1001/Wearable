@@ -599,6 +599,15 @@ export const outfitStack = {
   behindShadow: shadows.stackCard,
 };
 
+// CARD-ICON-DISC (new): the white circle (no shadow) behind the broken
+// heart and pencil on Today's card - unseen on the white card, it shows
+// them up over an outfit's background.
+export const cardIconDisc = {
+  fill: surface.white,
+  radius: radii.pill,
+  padding: space.xs,
+};
+
 // WARDROBE-MERGE #2 (new): the cards in every grid (clothes, outfits,
 // collections, the + card) - Today's outfit card: white, a hairline edge,
 // squarer corners. ui/cardBox used surface.veil, radii.card (28) and

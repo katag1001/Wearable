@@ -192,14 +192,16 @@ export const outfitImagesHeight = (match, width, footwear) =>
 // its pieces where the user put them on the canvas, back to front, as
 // cut-outs with no tile behind them so they can overlap. Stickers are
 // never tappable.
-const ArrangedImages = ({ match, footwear, canvasWidth, imageSize, onItemPress, itemLabel, showLoading }) => {
+// CARD-BACKGROUND: `showBackground` false leaves the background off (Today
+// draws it across its whole card instead).
+const ArrangedImages = ({ match, footwear, canvasWidth, imageSize, onItemPress, itemLabel, showLoading, showBackground = true }) => {
   const canvasHeight = canvasWidth * CANVAS_ASPECT;
 
   return (
     <View style={[styles.canvas, { width: canvasWidth, height: canvasHeight }]}>
       {/* OUTFIT-CARD #3: behind the pieces, inside the canvas only (was
           drawn by OutfitImages across its whole space). */}
-      <OutfitBackground background={backgroundById(match.background)} />
+      {showBackground ? <OutfitBackground background={backgroundById(match.background)} /> : null}
       {outfitPieces(match, footwear).map((piece) => {
         const turn = piece.r ? { transform: [{ rotate: `${piece.r}rad` }] } : null;
 
@@ -278,6 +280,7 @@ export const OutfitImages = ({
   itemLabel = (item) => item.name,
   showLoading = false,
   card = false,
+  showBackground = true, // CARD-BACKGROUND: false - the caller draws it
   children,
 }) => {
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -388,6 +391,7 @@ export const OutfitImages = ({
           onItemPress={onItemPress}
           itemLabel={itemLabel}
           showLoading={showLoading}
+          showBackground={showBackground}
         />
       ) : null}
       {photoWidth > 0 && photoRows(rows, photoWidth, imageStyle)}

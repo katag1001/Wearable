@@ -38,7 +38,7 @@ import { getTodayDate } from "@core/utils/dates.js"; // TODAY-EMPTY #7
 import { emptyCardMessage } from "@core/today/emptyCardMessage.js"; // TODAY-EMPTY #12
 
 import { handOverOutfit, handOverOutfitToEdit } from "../outfits/outfitHandoff"; // EDIT-BUTTON
-import { space } from "../../theme/soft";
+import { cardIconDisc, space } from "../../theme/soft"; // CARD-ICON-DISC: cardIconDisc
 import { IconButton } from "../soft/IconButton";
 import { ThinIcons } from "../soft/ThinIcons"; // EDIT-BUTTON
 import { Button } from "../ui/Button";
@@ -49,6 +49,8 @@ import { NoteIcons } from "./NoteIcons"; // NOTE-ICONS
 import { buildOutfitNotes } from "./outfitNotes"; // TOP-NOTES
 import { OutfitDots } from "./OutfitDots";
 import { OutfitImages } from "./OutfitImages";
+import { OutfitBackground } from "../outfits/OutfitBackground"; // CARD-BACKGROUND
+import { backgroundById } from "../outfits/decorations"; // CARD-BACKGROUND
 import { OutfitStack, outfitCardStyle } from "./OutfitStack";
 import { SwipeDeck } from "./SwipeDeck";
 
@@ -438,12 +440,18 @@ export const OutfitPicker = ({
             accessibilityHint="Opens the outfit"
             style={styles.card}
           >
+            {/* CARD-BACKGROUND: the outfit's background fills the whole
+                card, edge to edge (was only behind the outfit's canvas,
+                inside the card's padding). */}
+            <OutfitBackground background={backgroundById(outfit.matchId?.background)} />
+
             {/* Shrinks to fit, so the page never scrolls. */}
             <OutfitImages
               match={outfit.matchId}
               footwear={shoe}
               fit
               imageStyle={styles.photo}
+              showBackground={false} // CARD-BACKGROUND
             />
 
             {/* NOTE-ICONS (new): the outfit's own tips as icons in the
@@ -473,6 +481,7 @@ export const OutfitPicker = ({
                   label="Not this outfit"
                   tone="soft"
                   size="regular" // EDIT-BUTTON: was "small"
+                  style={styles.iconDisc} // CARD-ICON-DISC
                   // FEEDBACK-BUBBLE: was onPress={onNotThisOutfit} (no position).
                   onPress={notThisOutfit}
                 />
@@ -483,6 +492,7 @@ export const OutfitPicker = ({
                   label="Edit outfit"
                   tone="soft"
                   size="regular" // EDIT-BUTTON: was "small"
+                  style={styles.iconDisc} // CARD-ICON-DISC
                   onPress={editOutfit}
                 />
               </View>
@@ -577,11 +587,19 @@ const styles = StyleSheet.create({
   // (top / right space.xs).
   cornerButtons: {
     position: "absolute",
-    bottom: space.lg, // EDIT-BUTTON: was space.sm
-    right: space.lg, // EDIT-BUTTON: was space.sm
-    gap: space.md,
+    // CARD-ICON-DISC: less the circle's padding, so the icons stay where
+    // they were (was space.lg / space.lg / gap space.md).
+    bottom: space.lg - cardIconDisc.padding, // EDIT-BUTTON: was space.sm
+    right: space.lg - cardIconDisc.padding, // EDIT-BUTTON: was space.sm
+    gap: space.xxs,
     alignItems: "center",
     zIndex: 2,
     elevation: 2,
+  },
+  // CARD-ICON-DISC (new): a white circle, no shadow, behind each icon.
+  iconDisc: {
+    backgroundColor: cardIconDisc.fill,
+    borderRadius: cardIconDisc.radius,
+    padding: cardIconDisc.padding,
   },
 });
