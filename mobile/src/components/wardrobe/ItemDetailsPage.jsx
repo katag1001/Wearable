@@ -199,26 +199,33 @@ export const TagsField = ({ form, titled = true, showAll = false }) => {
       ) : toggle ? (
         <SectionTitle right={toggle} />
       ) : null}
-      {visibleTagGroups(formData.tags, showAllTags).map(({ group, tags }) => (
-        // TAG-GROUP-SPACE: room between a group's name (Everyday...) and
-        // its chips (was none).
-        <View key={group} style={styles.tagGroup}>
-          {showAllTags ? <SectionTitle description={group} /> : null}
-          <ChipRow>
-            {tags.map((tag) => (
-              <Chip
-                key={tag}
-                label={tag}
-                selected={formData.tags.includes(tag)}
-                onPress={() => form.toggleTag(tag)}
-              />
-            ))}
-          </ChipRow>
-        </View>
-      ))}
+      <TagGroups selected={formData.tags} onToggle={form.toggleTag} showAll={showAllTags} />
     </>
   );
 };
+
+// OUTFIT-PANEL: the tag chips by group (TagsField's - pulled out so the
+// outfit screen's Tags row uses the same): `selected` lit, tapping one
+// calls `onToggle(tag)`. Without `showAll`, only the selected ones and no
+// group names.
+export const TagGroups = ({ selected, onToggle, showAll }) =>
+  visibleTagGroups(selected, showAll).map(({ group, tags }) => (
+    // TAG-GROUP-SPACE: room between a group's name (Everyday...) and
+    // its chips (was none).
+    <View key={group} style={styles.tagGroup}>
+      {showAll ? <SectionTitle description={group} /> : null}
+      <ChipRow>
+        {tags.map((tag) => (
+          <Chip
+            key={tag}
+            label={tag}
+            selected={selected.includes(tag)}
+            onPress={() => onToggle(tag)}
+          />
+        ))}
+      </ChipRow>
+    </View>
+  ));
 
 export const ItemDetailsPage = ({ form, shapeOpen = false }) => (
   <>

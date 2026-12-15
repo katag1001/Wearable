@@ -23,11 +23,12 @@ import { Animated, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "../../theme/tokens";
-import { iconSizes, space } from "../../theme/soft";
+import { space } from "../../theme/soft";
 import {
   Atmosphere,
   BackButton,
   BubbleLoader,
+  FLOATING_BACK_CLEARANCE,
   IconButton,
   PULL_UP_PEEK,
   PullUpPanel,
@@ -50,8 +51,8 @@ const PART_WAY_STOP = 1;
 // ITEM-TOP: the room above the photo, below the status bar.
 const TOP_ROOM = space.sm;
 // ITEM-TOP: how far down the fully open panel starts - below the back
-// arrow in the photo's corner.
-const BACK_CLEARANCE = space.xxs + iconSizes.regular + space.sm;
+// arrow in the photo's corner (OUTFIT-PANEL: shared, soft/BackButton).
+const BACK_CLEARANCE = FLOATING_BACK_CLEARANCE;
 
 export const ItemPullUpView = ({ form, scroll = true, expanded = false, children }) => {
   // ITEM-TOP: was the stack header's height (useHeaderSpace).

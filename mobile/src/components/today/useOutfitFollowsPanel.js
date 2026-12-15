@@ -11,6 +11,9 @@
 // drawn on an arrangement canvas (Build outfit's ArrangeCanvas), however
 // it's laid out. OUTFIT-CARD #5: `card`: the outfit's drawn on its card
 // (OutfitImages card mode) - sized by the card.
+// OUTFIT-SIDE: also `bottomStyle`, for something laid out at the bottom
+// of a space as tall as the outfit's (the outfit screen's side icons): it
+// moves up with the bottom of the space left showing above the panel.
 
 import { useState } from "react";
 
@@ -36,7 +39,7 @@ export const useOutfitFollowsPanel = ({
   const tuckedOffset = stopOffset(PULL_UP_PEEK, panelHeight);
 
   if (!space || !panelHeight || tuckedOffset <= openOffset) {
-    return { onLayout, style: null };
+    return { onLayout, style: null, bottomStyle: null };
   }
 
   const { width, height } = space;
@@ -56,6 +59,18 @@ export const useOutfitFollowsPanel = ({
 
   return {
     onLayout,
+    // OUTFIT-SIDE (new): the space left's bottom - up by as much as the
+    // panel covers of it.
+    bottomStyle: {
+      transform: [
+        {
+          translateY: panelOffset.interpolate({
+            ...range,
+            outputRange: [openHeight - height, 0],
+          }),
+        },
+      ],
+    },
     style: {
       transform: [
         {

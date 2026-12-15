@@ -1,27 +1,61 @@
-// An outfit's editable details: temperature range, tights (when its items
-// allow them) and tags. Its seasons come from its items. `card` is
-// useMatchCard, already editing (its draft). `top` sits above them, on
-// the left (the outfit screen's Plan).
+// An outfit's editable details - the outfit screen's Details tab
+// (outfit.jsx): temperature range, tights (when its items allow them) and
+// tags. Its seasons come from its items. `card` is useMatchCard, already
+// editing (its draft).
+//
+// OUTFIT-PANEL: laid out like an item's Details (wardrobe/ItemDetailRows):
+// - Temperature range stays as it was - its heading and slider, always
+//   showing.
+// - Tights and Tags are rows (ui/FieldRow) with a down arrow on the
+//   heading's line that opens just that one, one at a time: Tights a Yes /
+//   No switch, Tags every tag by group with the outfit's lit (TagGroups,
+//   shared with the item form). Closed, Tags shows the outfit's own as
+//   black chips.
+// (Was: Plan on top (`top`), a "Can wear with tights" chip, and the tags
+// with Show all / Show fewer.)
 
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
 
-import { visibleTagGroups } from "@core/utils/tagOptions.js";
 import { TEMPERATURE_RANGE } from "@core/matches/matchFields.js";
 
-import { Chip, ChipRow, RangeSlider, SectionTitle, TextAction } from "../ui";
+import { FieldRow, RangeSlider, SectionTitle, SegmentedControl } from "../ui";
+import { TagGroups } from "../wardrobe/ItemDetailsPage";
+import { NOT_SET } from "../wardrobe/itemSummary";
 
-export const OutfitDetails = ({ card, top }) => {
+const YES_NO = [
+  { key: "yes", label: "Yes" },
+  { key: "no", label: "No" },
+];
+
+export const OutfitDetails = ({ card }) => {
   const { draft } = card;
-  // Only the outfit's own tags until "Show all" is pressed.
-  const [showAllTags, setShowAllTags] = useState(false);
+  // The row that's open (its picker under it), or none.
+  const [openField, setOpenField] = useState(null);
 
   if (!draft) return null;
 
+  // A row with the item page's down arrow.
+  const row = (key, label, props, picker) => {
+    const open = openField === key;
+
+    return (
+      <FieldRow
+        label={label}
+        {...props}
+        actionIcon={open ? "chevron-up" : "chevron-down"}
+        actionLabel={open ? "Done with" : "Edit"}
+        onAction={() => setOpenField(open ? null : key)}
+        open={open}
+      >
+        {picker}
+      </FieldRow>
+    );
+  };
+
+  const tights = !!draft.wearWithTights;
+
   return (
     <>
-      {top ? <View style={styles.top}>{top}</View> : null}
-
       <SectionTitle title="Temperature range" field />
       <RangeSlider
         min={TEMPERATURE_RANGE.min}
@@ -31,51 +65,31 @@ export const OutfitDetails = ({ card, top }) => {
         onChange={card.setTemperature}
       />
 
-      {card.offersTights ? (
-        <>
-          <SectionTitle title="Tights" field />
-          <ChipRow>
-            <Chip
-              label="Can wear with tights"
-              selected={!!draft.wearWithTights}
-              onPress={card.toggleWearWithTights}
+      {card.offersTights
+        ? row(
+            "tights",
+            "Worn with tights",
+            { value: tights ? "Yes" : "No" },
+            <SegmentedControl
+              options={YES_NO}
+              value={tights ? "yes" : "no"}
+              // The card only toggles, so only when it's a change.
+              onChange={(key) => {
+                if ((key === "yes") !== tights) card.toggleWearWithTights();
+              }}
             />
-          </ChipRow>
-        </>
-      ) : null}
+          )
+        : null}
 
-      <SectionTitle
-        title="Tags"
-        field
-        right={
-          <TextAction
-            label={showAllTags ? "Show fewer" : "Show all"}
-            onPress={() => setShowAllTags(!showAllTags)}
-          />
-        }
-      />
-      {visibleTagGroups(draft.tags, showAllTags).map(({ group, tags }) => (
-        <View key={group}>
-          {showAllTags ? <SectionTitle description={group} /> : null}
-          <ChipRow>
-            {tags.map((tag) => (
-              <Chip
-                key={tag}
-                label={tag}
-                selected={draft.tags.includes(tag)}
-                onPress={() => card.toggleTag(tag)}
-              />
-            ))}
-          </ChipRow>
-        </View>
-      ))}
+      {row(
+        "tags",
+        "Tags",
+        {
+          value: draft.tags.length ? draft.tags.join(", ") : NOT_SET,
+          chips: draft.tags,
+        },
+        <TagGroups selected={draft.tags} onToggle={card.toggleTag} showAll />
+      )}
     </>
   );
 };
-
-const styles = StyleSheet.create({
-  top: {
-    flexDirection: "row",
-    justifyContent: "flex-start",
-  },
-});

@@ -5,7 +5,9 @@
 // its new list of collection ids once saved. (context/collections.md)
 
 import { useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
+
+import { space } from "../../theme/soft";
 
 import { useCollections } from "@core/hooks/useCollections.js";
 
@@ -52,7 +54,8 @@ export const OutfitCollections = ({ match, onChange }) => {
   };
 
   return (
-    <View>
+    // PLAN-SPACING: a little room under the title (was none).
+    <View style={styles.section}>
       <SectionTitle title="Collections" field />
       <ChipRow>
         {collections.collections.map((collection) => (
@@ -78,3 +81,10 @@ export const OutfitCollections = ({ match, onChange }) => {
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  // PLAN-SPACING (new).
+  section: {
+    gap: space.xs,
+  },
+});

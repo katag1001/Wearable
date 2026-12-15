@@ -9,6 +9,9 @@
 // The outfit is handed over by the outfit screen (outfitHandoff); with
 // nothing handed over it just goes back.
 // Logic: usePlanDates, usePlanPick.
+// PLAN-CHANGE: opened by the outfit screen's Change beside a planned day
+// (`moveFrom`), it's "Move this outfit": the day picked gets it and that
+// old day's plan is removed. Picking the old day itself just shows it.
 
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
@@ -17,6 +20,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { usePlanDates } from "@core/hooks/usePlanDates.js";
 import { usePlanPick } from "@core/hooks/usePlanPick.js";
 import { dayTitle } from "@core/plan/calendar.js";
+import { removePlan } from "@core/api/plan.js";
+import { forgetPlanSuggestions } from "@core/plan/suggestionsMemory.js";
 
 import { takeOutfitToPlan } from "../../../components/outfits/outfitHandoff";
 import { DateStrip } from "../../../components/plan/DateStrip";
@@ -24,6 +29,7 @@ import { markPlanChanged } from "../../../components/plan/planChanged";
 import { PlanDays } from "../../../components/plan/PlanDays";
 import {
   BackButton,
+  IconButton,
   BottomPanel,
   BubbleLoader,
   panelPage,
@@ -46,7 +52,10 @@ const TitleBar = ({ title }) => (
 );
 
 export default function PlanOutfitScreen() {
-  const [match] = useState(takeOutfitToPlan);
+  // PLAN-CHANGE: { match, moveFrom } (was just the match).
+  const [handed] = useState(takeOutfitToPlan);
+  const match = handed?.match ?? null;
+  const moveFrom = handed?.moveFrom ?? null;
   const dates = usePlanDates();
   const planPick = usePlanPick({ date: dates.today });
   // Once planned (or picked a day it's already on): the Plan tab's page.
@@ -62,12 +71,25 @@ export default function PlanOutfitScreen() {
   const plan = async (date) => {
     if (!(await planPick.pick(match, date))) return;
 
+    // PLAN-CHANGE: moving - off the day it was on.
+    const moved = moveFrom && moveFrom !== date;
+    if (moved) {
+      try {
+        await removePlan(moveFrom);
+        forgetPlanSuggestions();
+        dates.setPlan(moveFrom, null);
+      } catch (err) {
+        // It's on the new day; the old one just stays planned too.
+        console.error("Couldn't take the outfit off its old day:", err);
+      }
+    }
+
     // Shown straight away; the reload catches the rest.
     dates.setPlan(date, { date, outfit: { matchId: match }, footwear: null });
     dates.select(date);
     dates.reload();
     // Today itself was worn straight away - Today fetches its list again.
-    markPlanChanged({ today: date === dates.today });
+    markPlanChanged({ today: date === dates.today || (moved && moveFrom === dates.today) });
     setPlanned({ date, celebrate: true });
   };
 
@@ -111,8 +133,15 @@ export default function PlanOutfitScreen() {
   return (
     <SoftScreen scroll={false} edges={[]} contentStyle={panelPage}>
       <TopPanel>
-        <TitleBar title="Plan this outfit" />
-        <Text style={styles.hint}>Pick a day for this outfit</Text>
+        {/* PLAN-PICK-TOP: no title bar (was the back arrow and "Plan this
+            outfit" / PLAN-CHANGE's "Move this outfit"): the hint, bigger,
+            is the title, with a cross in the top right to go back. */}
+        <View style={styles.pickTop}>
+          <Text style={styles.pickTitle}>
+            {moveFrom ? `Pick a new day instead of ${dayTitle(moveFrom)}` : "Pick a day for this outfit"}
+          </Text>
+          <IconButton icon="x" label="Close" onPress={() => router.back()} />
+        </View>
         <DateStrip days={dates.days} selected={null} onSelect={pickDay} />
       </TopPanel>
 
@@ -149,7 +178,17 @@ const styles = StyleSheet.create({
     ...type.menuTitle,
     flex: 1,
   },
-  hint: type.todaySubline,
+  // PLAN-PICK-TOP (was hint: type.todaySubline): the title, the cross on
+  // its right.
+  pickTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: space.sm,
+  },
+  pickTitle: {
+    ...type.menuTitle,
+    flex: 1,
+  },
   note: {
     paddingHorizontal: space.gutter,
   },

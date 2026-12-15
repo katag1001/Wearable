@@ -20,20 +20,23 @@ let outfitEditResult = null;
 // [{ fromId, match, onList }] - an edit's outfit taking another's place
 // on Today (onList false: off today's list).
 let replacedOutfits = [];
-// The outfit plan-outfit.jsx plans.
+// The outfit plan-outfit.jsx plans: { match, moveFrom }.
 let outfitToPlan = null;
 
-export const handOverOutfitToPlan = (match) => {
-  outfitToPlan = match;
+// PLAN-CHANGE: `moveFrom` - a day it's planned for, to move to the day
+// picked (the outfit screen's Change). Null plans it for another day.
+export const handOverOutfitToPlan = (match, moveFrom = null) => {
+  outfitToPlan = { match, moveFrom };
 };
 
-// The outfit to plan (once), or null.
+// The outfit to plan (once) - { match, moveFrom } - or null.
+// (PLAN-CHANGE: was just the match.)
 export const takeOutfitToPlan = () => {
-  const match = outfitToPlan;
+  const handed = outfitToPlan;
 
   outfitToPlan = null;
 
-  return match;
+  return handed;
 };
 
 export const handOverOutfitToEdit = (match) => {

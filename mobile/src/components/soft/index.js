@@ -3,7 +3,7 @@
 
 export { AddMenu } from "./AddMenu";
 export { Atmosphere } from "./Atmosphere";
-export { BackButton } from "./BackButton";
+export { BackButton, FLOATING_BACK_CLEARANCE } from "./BackButton";
 export { Bubble } from "./Bubble";
 export { BubbleCelebration } from "./BubbleCelebration";
 export { BubbleLoader } from "./BubbleLoader";

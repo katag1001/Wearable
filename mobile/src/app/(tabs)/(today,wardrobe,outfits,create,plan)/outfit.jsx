@@ -25,25 +25,39 @@
 // hand (move, resize, layer; backgrounds, stickers, text). Coming back from a
 // saved edit, the screen switches to the outfit the edit became
 // (server/services/outfitEditService.js - it can be another outfit).
+//
+// OUTFIT-PANEL: laid out like an item's page (item/edit.jsx):
+// - No header bar (was "Outfit"): just the back arrow in the top-left
+//   corner, so the outfit runs up to the top of the page.
+// - The panel has Planning | Details tabs (soft/PageTabs), Planning first.
+//   Planning: Plan (not from Today) and the collections - the panel stops
+//   part way. Details: the temperature slider, then Tights and Tags rows
+//   with down arrows (OutfitDetails) - it can be pulled up fully.
+// - Delete outfit at the bottom of either (not from Today), the
+//   see-through red button with a trash icon (was a text button).
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Animated, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { deleteMatches } from "@core/api/matches.js";
 import { getErrorMessage } from "@core/api/errors.js";
 import { useMatchCard } from "@core/hooks/useMatchCard.js";
 import { useOutfitPlans } from "@core/hooks/useOutfitPlans.js";
+import { dayTitle } from "@core/plan/calendar.js";
 
 import { colors } from "../../../theme/tokens";
-import { space, type } from "../../../theme/soft";
+import { iconSizes, space, type } from "../../../theme/soft";
 import {
   Atmosphere,
+  BackButton,
+  FLOATING_BACK_CLEARANCE,
+  PageTabs,
   PULL_UP_PEEK,
   PullUpPanel,
   PullUpScrollView,
-  useHeaderSpace,
 } from "../../../components/soft";
 import { OutfitCollections } from "../../../components/collections/OutfitCollections";
 import { OutfitDetails } from "../../../components/outfits/OutfitDetails";
@@ -66,12 +80,24 @@ import { OutfitImages } from "../../../components/today/OutfitImages";
 import {
   useOutfitFollowsPanel,
 } from "../../../components/today/useOutfitFollowsPanel";
-import { Button, Message } from "../../../components/ui";
+import { Button, Message, SectionTitle, TextAction } from "../../../components/ui";
 import { showDialog } from "../../../components/soft/Dialog";
 
 // How much of the page the details panel covers part way up. Fully open,
-// it reaches the header.
-const PART_WAY = 0.42;
+// it reaches the back arrow (OUTFIT-PANEL: was the header).
+// OUTFIT-PANEL: a little taller, for the tabs (was 0.42).
+// PLAN-CHANGE: taller again, for the planned days - as the item page's
+// (was 0.47).
+const PART_WAY = 0.52;
+
+// OUTFIT-PANEL: the room above the outfit, below the status bar.
+const TOP_ROOM = space.sm;
+
+// OUTFIT-PANEL: the panel's tabs - Planning first.
+const TABS = [
+  { key: "planning", label: "Planning" },
+  { key: "details", label: "Details" },
+];
 
 // "Plan" (or "Planned for Fri 12 Dec") with a round calendar button on
 // its right, Today's own button in the small size: it lights up once the
@@ -127,9 +153,15 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
   // The broken heart, in place of the screen while open.
   const [mismatching, setMismatching] = useState(openedForMismatch);
 
-  // The page below the header, the details panel's position and height,
-  // and the outfit following it.
-  const headerSpace = useHeaderSpace();
+  // OUTFIT-PANEL: the panel's tab - Details lets it open fully.
+  const [tab, setTab] = useState("planning");
+  const onDetails = tab === "details";
+
+  // The page below the status bar (OUTFIT-PANEL: was below the header -
+  // useHeaderSpace), the details panel's position and height, and the
+  // outfit following it.
+  const insets = useSafeAreaInsets();
+  const headerSpace = insets.top + TOP_ROOM;
   const [pageHeight, setPageHeight] = useState(0);
   const panelOffset = useRef(new Animated.Value(0)).current;
   const [panelHeight, setPanelHeight] = useState(0);
@@ -187,8 +219,10 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
   if (!match) return null;
 
   // Plan: the outfit on a day of the Plan tab's calendar.
-  const planOutfit = () => {
-    handOverOutfitToPlan(match);
+  // PLAN-CHANGE: `moveFrom` - a day it's planned for, to move it to
+  // another (its Change); without, another day.
+  const planOutfit = (moveFrom = null) => {
+    handOverOutfitToPlan(match, moveFrom);
     router.push("/plan-outfit");
   };
 
@@ -244,7 +278,8 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
 
   return (
     <>
-      <Stack.Screen options={{ headerShown: true, title: "Outfit" }} />
+      {/* OUTFIT-PANEL: no header bar (was headerShown, title "Outfit"). */}
+      <Stack.Screen options={{ headerShown: false }} />
       <View
         style={[styles.screen, { paddingTop: headerSpace }]}
         onLayout={(event) =>
@@ -258,29 +293,45 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
             in the card's top right corner, over the outfit - they move
             and shrink with it. Were in the outfit space's corner, after
             the Animated.View, and the outfit had no card. */}
+        {/* OUTFIT-SIDE: three columns - the back arrow, the outfit, and
+            the heart, broken heart and pencil down the right side, off the
+            card, so they stay Today's size instead of shrinking with the
+            outfit (they were on the card, its top right corner; the arrow
+            was over the outfit's top left). */}
         <View style={styles.outfitArea}>
+          {/* OUTFIT-PANEL: the way back, on its own (was the header's). */}
+          <View style={styles.side}>
+            <BackButton />
+          </View>
+
           <View style={styles.fill} onLayout={follow.onLayout}>
             <Animated.View style={[styles.fill, follow.style]}>
-              <OutfitImages match={match} footwear={handedOver.footwear} fit card>
-                <OutfitHearts
-                  favourite={match.favourite}
-                  onFavourite={card.toggleFavourite}
-                  onMismatch={() => setMismatching(true)}
-                  onEdit={editItems}
-                  style={styles.cornerIcons}
-                />
-              </OutfitImages>
+              <OutfitImages match={match} footwear={handedOver.footwear} fit card />
             </Animated.View>
           </View>
+
+          {/* OUTFIT-SIDE: at the bottom of the space left showing (was
+              at the top of the column). */}
+          <Animated.View style={[styles.side, styles.sideBottom, follow.bottomStyle]}>
+            <OutfitHearts
+              favourite={match.favourite}
+              onFavourite={card.toggleFavourite}
+              onMismatch={() => setMismatching(true)}
+              onEdit={editItems}
+              style={styles.sideIcons}
+            />
+          </Animated.View>
         </View>
 
         {pageHeight > 0 && (
           <PullUpPanel
-            stops={[PULL_UP_PEEK, partWay, "full"]}
+            // OUTFIT-PANEL: fully open only on Details (was always).
+            stops={onDetails ? [PULL_UP_PEEK, partWay, "full"] : [PULL_UP_PEEK, partWay]}
             initialStop={1}
             offset={panelOffset}
             onHeight={setPanelHeight}
-            style={{ height: pageHeight }}
+            // OUTFIT-PANEL: fully open, below the back arrow (was pageHeight).
+            style={{ height: pageHeight - FLOATING_BACK_CLEARANCE }}
             // Part way up, dragging the details moves the panel, so it
             // opens fully from anywhere on it; fully open, they scroll.
             dragContent
@@ -288,35 +339,72 @@ function OutfitView({ handedOver, fromToday, openedForMismatch }) {
             <PullUpScrollView
               style={styles.fill}
               contentContainerStyle={styles.details}
+              // OUTFIT-PANEL: only Details scrolls (Planning stays part way).
+              scrollEnabled={onDetails}
+              keyboardShouldPersistTaps="handled"
             >
-              <OutfitDetails
-                card={card}
-                top={
-                  // No planning from Today.
-                  fromToday ? null : (
-                    <PlanButton
-                      label={plans.label}
-                      planned={plans.dates.length > 0}
-                      onPress={planOutfit}
-                    />
-                  )
-                }
-              />
+              <PageTabs options={TABS} value={tab} onChange={setTab} />
 
-              <OutfitCollections
-                match={match}
-                onChange={(collections) => {
-                  changeMatch({ collections });
-                  markOutfitsChanged();
-                }}
-              />
+              {onDetails ? (
+                <OutfitDetails card={card} />
+              ) : (
+                // PLAN-SPACING: a smaller gap between Plan and the
+                // collections than the panel's (md), making up for the
+                // room now under the Collections title.
+                <View style={styles.planningTab}>
+                  {/* No planning from Today. (OUTFIT-PANEL: was on top of
+                      the details.) */}
+                  {/* PLAN-CHANGE: the days it's planned for, each with Change
+                      (another day instead), then Plan for one more. (Was
+                      just Plan, reading "Planned for Fri 12 Dec +1".) */}
+                  {fromToday ? null : (
+                    <View style={styles.planning}>
+                      {plans.dates.length > 0 ? (
+                        <View>
+                          <SectionTitle title="Planned for" field />
+                          {plans.dates.map((date) => (
+                            <View key={date} style={styles.plannedDay}>
+                              <Text style={styles.plannedDayText}>{dayTitle(date)}</Text>
+                              <TextAction
+                                label="Change"
+                                accessibilityLabel={`Change ${dayTitle(date)}`}
+                                onPress={() => planOutfit(date)}
+                              />
+                            </View>
+                          ))}
+                        </View>
+                      ) : null}
+
+                      <View style={styles.planRow}>
+                        <PlanButton
+                          label={plans.dates.length > 0 ? "Plan another day" : "Plan"}
+                          planned={false}
+                          onPress={() => planOutfit()}
+                        />
+                      </View>
+                    </View>
+                  )}
+
+                  <OutfitCollections
+                    match={match}
+                    onChange={(collections) => {
+                      changeMatch({ collections });
+                      markOutfitsChanged();
+                    }}
+                  />
+                </View>
+              )}
 
               <Message text={error} />
 
               {!fromToday && (
                 <Button
                   label="Delete outfit"
-                  variant="text"
+                  // OUTFIT-PANEL: as the item page's Delete (was variant "text").
+                  variant="danger"
+                  icon="trash-2"
+                  iconPosition="start"
+                  compact
                   onPress={confirmDelete}
                   loading={deleting}
                   style={styles.delete}
@@ -341,26 +429,67 @@ const styles = StyleSheet.create({
   // Always laid out to the panel's tucked-away top (just the peek below).
   outfitArea: {
     flex: 1,
+    // OUTFIT-SIDE: the arrow, the outfit and the icons side by side.
+    flexDirection: "row",
+    gap: space.xs,
     marginHorizontal: space.gutter,
-    marginTop: space.xs,
+    // OUTFIT-PANEL: the room's in TOP_ROOM now (was marginTop space.xs).
     marginBottom: PULL_UP_PEEK + space.sm,
+  },
+  // PLAN-SPACING (new).
+  planningTab: {
+    gap: space.xs,
+  },
+  // PLAN-CHANGE (new): the planned days, then Plan.
+  planning: {
+    gap: space.sm,
+  },
+  plannedDay: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+    paddingVertical: space.xs,
+  },
+  plannedDayText: {
+    ...type.menuLabel,
+    flex: 1,
+  },
+  // OUTFIT-PANEL (new): Plan on the left of the Planning tab.
+  planRow: {
+    flexDirection: "row",
+    justifyContent: "flex-start",
   },
   // Fills the panel's visible part, so Delete outfit can sit at its bottom.
   details: {
     flexGrow: 1,
     paddingHorizontal: space.gutter,
     paddingBottom: space.lg,
-    gap: space.sm,
+    // OUTFIT-PANEL: roomier, as the item page's panel (was gap space.sm, no
+    // paddingTop).
+    gap: space.md,
+    paddingTop: space.xs,
   },
   // At the bottom of the panel, however short the details above it are.
   delete: {
     marginTop: "auto",
   },
   // The heart, with the broken heart straight underneath it.
-  cornerIcons: {
-    position: "absolute",
-    top: space.xxs,
-    right: space.xxs,
+  // OUTFIT-SIDE: the columns either side of the outfit, as wide as an
+  // icon (was cornerIcons - absolute in the card's top right).
+  side: {
+    width: iconSizes.regular,
+    paddingTop: space.xxs,
+  },
+  // OUTFIT-SIDE: the icons' column, its icons at its bottom.
+  sideBottom: {
+    justifyContent: "flex-end",
+    paddingTop: 0,
+    paddingBottom: space.xxs,
+  },
+  // OUTFIT-SIDE: spaced as Today's broken heart and pencil (was space.xs).
+  sideIcons: {
+    gap: space.md,
   },
   plan: {
     flexDirection: "row",
