@@ -26,7 +26,7 @@ const makeBubble = (index, width, height) => ({
   rise: between(0.45, 0.95) * height,
   wobble: between(14, 32) * (Math.random() < 0.5 ? -1 : 1),
   delay: between(0, 1800),
-  duration: between(3800, 5400),
+  duration: between(3400, 4900),
   progress: new Animated.Value(0),
 });
 

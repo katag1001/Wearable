@@ -46,6 +46,13 @@ export const Bubble = ({ size, variant = 0, opacity = 1, style }) => {
           ))}
         </LinearGradient>
 
+        {/* A faint coloured film that deepens towards the edge, so the
+            white shine has something to sit on against a white page. */}
+        <RadialGradient id={`film${id}`} cx="50%" cy="50%" r="50%">
+          <Stop offset="0.5" stopColor={iridescent[1]} stopOpacity="0" />
+          <Stop offset="1" stopColor={iridescent[1]} stopOpacity="0.095" />
+        </RadialGradient>
+
         <RadialGradient id={`body${id}`} cx="50%" cy="50%" r="50%">
           <Stop offset="0.55" stopColor={surface.white} stopOpacity="0" />
           <Stop offset="0.85" stopColor={surface.white} stopOpacity="0.08" />
@@ -58,6 +65,8 @@ export const Bubble = ({ size, variant = 0, opacity = 1, style }) => {
         </RadialGradient>
       </Defs>
 
+      <Circle cx="50" cy="50" r="46" fill={`url(#rim${id})`} fillOpacity={0.055} />
+      <Circle cx="50" cy="50" r="46" fill={`url(#film${id})`} />
       <Circle cx="50" cy="50" r="46" fill={`url(#body${id})`} />
 
       {RIM.map((stroke) => (
