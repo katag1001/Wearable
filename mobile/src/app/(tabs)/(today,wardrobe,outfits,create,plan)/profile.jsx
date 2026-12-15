@@ -1,9 +1,9 @@
 // Profile: the web's /user sidebar as a menu, opened from the person
 // button on Today and built like it (context/visual-language.md): the top
 // panel has a back arrow and the title, the bottom panel one box per
-// preferences screen (src/app/account/), then Log out and Delete account
-// along its foot. Log out confirms first; Delete account opens its own
-// screen (account/delete.jsx), where the user types DELETE. "Take the tour" goes back
+// preferences screen (src/app/account/). ACCOUNT: Log out and Delete
+// account moved from its foot into Account settings (account/account.jsx,
+// context/account-and-passwords-plan.md). "Take the tour" goes back
 // to Today and runs the app tour again (src/tour). Under the menu, the
 // weather data credits the sources' terms ask for
 // (server/services/weather/weatherSources.js).
@@ -11,7 +11,6 @@
 import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
-import { useSession } from "../../../auth/SessionProvider";
 import {
   BottomPanel,
   PageHeader,
@@ -19,13 +18,11 @@ import {
   SoftScreen,
   TopPanel,
 } from "../../../components/soft";
-import { ListRow, TextAction } from "../../../components/ui";
+import { ListRow } from "../../../components/ui";
 import { menuTints, space, type } from "../../../theme/soft";
-import { showDialog } from "../../../components/soft/Dialog";
 import { useTour } from "../../../tour/TourProvider";
 
 export default function ProfileScreen() {
-  const { logout } = useSession();
   const tour = useTour();
 
   // Profile only opens from Today, so back is Today.
@@ -33,12 +30,6 @@ export default function ProfileScreen() {
     router.back();
     tour.start();
   };
-
-  const confirmLogout = () =>
-    showDialog("Log out", "Are you sure you want to log out?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Log out", onPress: logout },
-    ]);
 
   return (
     <SoftScreen scroll={false} edges={[]} contentStyle={panelPage}>
@@ -61,7 +52,15 @@ export default function ProfileScreen() {
             onPress={() => router.push("/account/style")}
           />
           <ListRow
-            label="Settings"
+            label="Account settings"
+            text="Password, log out, delete account"
+            tint={menuTints.account}
+            onPress={() => router.push("/account/account")}
+          />
+          {/* ACCOUNT: was "Settings" - renamed so it isn't confused with
+              Account settings. */}
+          <ListRow
+            label="AI settings"
             text="AI photo analysis"
             tint={menuTints.settings}
             onPress={() => router.push("/account/settings")}
@@ -79,12 +78,6 @@ export default function ProfileScreen() {
           Langley Research Center's POWER Project, funded through the NASA
           Earth Science Division.
         </Text>
-
-        {/* Like Today's tag and season: two sublines, one each side. */}
-        <View style={styles.actions}>
-          <TextAction label="Log out" onPress={confirmLogout} />
-          <TextAction label="Delete account" tone="error" onPress={() => router.push("/account/delete")} />
-        </View>
       </BottomPanel>
     </SoftScreen>
   );
@@ -98,11 +91,6 @@ const styles = StyleSheet.create({
   },
   credits: {
     ...type.caption,
-    paddingTop: space.sm,
-  },
-  actions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
     paddingVertical: space.sm,
   },
 });

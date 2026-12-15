@@ -25,6 +25,38 @@ exports.loginLimiter = rateLimit({
   ),
 });
 
+// ACCOUNT (context/account-and-passwords-plan.md): wrong current
+// passwords on Change password, and the Forgot password steps.
+const PASSWORD_CHANGES_PER_15_MINUTES = 10;
+const RESET_REQUESTS_PER_HOUR = 5;
+const RESET_CONFIRMS_PER_15_MINUTES = 10;
+
+exports.changePasswordLimiter = rateLimit({
+  windowMs: FIFTEEN_MINUTES_MS,
+  limit: PASSWORD_CHANGES_PER_15_MINUTES,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: tooManyRequests("Too many tries. Please try again in 15 minutes."),
+});
+
+exports.resetRequestLimiter = rateLimit({
+  windowMs: ONE_HOUR_MS,
+  limit: RESET_REQUESTS_PER_HOUR,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: tooManyRequests("Too many codes asked for. Please try again later."),
+});
+
+exports.resetConfirmLimiter = rateLimit({
+  windowMs: FIFTEEN_MINUTES_MS,
+  limit: RESET_CONFIRMS_PER_15_MINUTES,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: tooManyRequests("Too many tries. Please try again in 15 minutes."),
+});
+
 exports.registerLimiter = rateLimit({
   windowMs: ONE_HOUR_MS,
   limit: REGISTRATIONS_PER_HOUR,

@@ -253,7 +253,8 @@ ${cards.join("\n")}
 /* -------------------- Run -------------------- */
 
 async function main() {
-  const email = process.argv[2];
+  // Emails are stored in lowercase (context/account-and-passwords-plan.md).
+  const email = process.argv[2]?.trim().toLowerCase();
 
   if (!email || email.startsWith("--")) {
     console.error("Usage: node server/scripts/evaluateItemAnalysis.js <email> [--limit N] [--model name] [--kind clothing|footwear]");

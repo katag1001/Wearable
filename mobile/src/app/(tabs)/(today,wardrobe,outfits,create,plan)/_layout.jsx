@@ -38,6 +38,10 @@ export default function TabStack() {
       <Stack.Screen name="account/style" />
       <Stack.Screen name="account/settings" />
       <Stack.Screen name="account/delete" />
+      {/* ACCOUNT: Account settings and Change password
+          (context/account-and-passwords-plan.md). */}
+      <Stack.Screen name="account/account" />
+      <Stack.Screen name="account/password" />
       <Stack.Screen name="item/add" />
       <Stack.Screen name="item/add-multiple" />
       {/* An item's View outfits: the Outfits list draws its own back arrow. */}

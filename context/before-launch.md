@@ -13,6 +13,24 @@ as you go; tick things off when they're done.
       variables (Production and Preview), and in `server/.env` for running
       locally.
 
+- [ ] **Switch on Forgot password (Resend).** Built 2026-12-15 but hidden:
+      the reset emails need a domain verified in Resend. Full steps:
+      "Switch-on checklist" in `context/account-and-passwords-plan.md`. In
+      short:
+      1. Resend: make the account, create an API key, add the domain, add
+         its DNS records (automatic on Cloudflare), wait for "Verified".
+      2. Vercel (Production + Preview) and `server/.env`:
+         `RESEND_API_KEY` and `EMAIL_FROM` (an address on the domain).
+         Redeploy.
+      3. Test a reset for an email that ISN'T the Resend account's.
+      4. `SHOW_FORGOT_PASSWORD = true` in
+         `mobile/src/auth/forgotPassword.js` (it's `__DEV__` now - only
+         Expo Go shows the button), then eas update.
+      Until then, with no `RESEND_API_KEY` set, the server prints reset
+      codes in its logs instead of emailing them - nobody can reach the
+      button in the real app, but make sure the key is set before
+      switching it on.
+
 ## Must take out
 
 - [ ] **The "background removed by Cloudflare" notice.** While testing, the

@@ -4,11 +4,15 @@ import { router } from "expo-router";
 import { getErrorMessage } from "@core/api/errors.js";
 
 import { useSession } from "../../auth/SessionProvider";
+import { SHOW_FORGOT_PASSWORD } from "../../auth/forgotPassword";
 import { Button, Message, Screen, TextField } from "../../components/ui";
 
 // On success the root layout's guards open the app (or the style quiz).
+// ACCOUNT (context/account-and-passwords-plan.md): says why, when the
+// server ended the login (password changed elsewhere - sessionMessage),
+// and offers "Forgot password?" while SHOW_FORGOT_PASSWORD is on.
 export default function LoginScreen() {
-  const { login } = useSession();
+  const { login, sessionMessage } = useSession();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,7 +41,7 @@ export default function LoginScreen() {
       centered
       edges={["top", "bottom"]}
     >
-      <Message text={message} />
+      <Message text={message || sessionMessage} />
 
       <TextField
         label="Email"
@@ -65,6 +69,13 @@ export default function LoginScreen() {
         disabled={!canSubmit}
         loading={submitting}
       />
+      {SHOW_FORGOT_PASSWORD ? (
+        <Button
+          label="Forgot password?"
+          variant="text"
+          onPress={() => router.push("/forgot-password")}
+        />
+      ) : null}
       <Button
         label="Create an account"
         variant="text"

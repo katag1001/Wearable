@@ -49,14 +49,14 @@ export default function SettingsScreen() {
 
   if (settings.loading) {
     return (
-      <Screen pageTitle="Settings" onBack={() => router.back()} scroll={false}>
+      <Screen pageTitle="AI settings" onBack={() => router.back()} scroll={false}>
         <Loading text="Loading your settings…" />
       </Screen>
     );
   }
 
   return (
-    <Screen pageTitle="Settings" onBack={() => router.back()}>
+    <Screen pageTitle="AI settings" onBack={() => router.back()}>
       <SectionTitle title="AI photo analysis" description={AI_SETTINGS_DESCRIPTION} />
       {AI_CHOICES.map((option) => (
         <ChoiceCard

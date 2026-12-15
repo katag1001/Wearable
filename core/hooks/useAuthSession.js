@@ -8,6 +8,7 @@ import {
   saveSessionEmail,
   saveSessionFirstName,
 } from "../auth/session.js";
+import { onSessionEnded } from "../auth/sessionEnded.js";
 import { checkNeedsStyleQuiz } from "../auth/styleQuizStatus.js";
 
 /*
@@ -21,6 +22,11 @@ import { checkNeedsStyleQuiz } from "../auth/styleQuizStatus.js";
  * login is kept - the screens will show their own load errors - so
  * opening the app offline doesn't log you out. `firstName` is for the
  * greeting: "" for an account without one.
+ *
+ * ACCOUNT (context/account-and-passwords-plan.md): when the server ends
+ * the login (password changed on another device), the app logs out and
+ * `sessionMessage` says why, for the login screen. `startSession` logs
+ * in with a login-shaped answer (a password reset logs straight in).
  */
 export const useAuthSession = () => {
   const [isCheckingToken, setIsCheckingToken] = useState(true);
@@ -28,6 +34,7 @@ export const useAuthSession = () => {
   const [userEmail, setUserEmail] = useState("");
   const [firstName, setFirstName] = useState("");
   const [needsStyleQuiz, setNeedsStyleQuiz] = useState(false);
+  const [sessionMessage, setSessionMessage] = useState("");
 
   const refreshStyleQuizStatus = useCallback(async () => {
     const needed = await checkNeedsStyleQuiz();
@@ -82,12 +89,10 @@ export const useAuthSession = () => {
   }, [refreshStyleQuizStatus]);
 
   /* -------------------- LOGIN -------------------- */
-  // Throws on failure - the form shows the message (core/api/errors.js).
-  const login = useCallback(
-    async (email, password) => {
-      const data = await loginRequest(email, password);
-
-      if (!data.token) {
+  // { token, email, firstName } from login, or a password reset.
+  const startSession = useCallback(
+    async (data, email = "") => {
+      if (!data?.token) {
         throw new Error("Login failed");
       }
 
@@ -100,9 +105,16 @@ export const useAuthSession = () => {
 
       setUserEmail(signedInEmail);
       setFirstName(signedInFirstName);
+      setSessionMessage("");
       setLoggedIn(true);
     },
     [refreshStyleQuizStatus]
+  );
+
+  // Throws on failure - the form shows the message (core/api/errors.js).
+  const login = useCallback(
+    async (email, password) => startSession(await loginRequest(email, password), email),
+    [startSession]
   );
 
   /* -------------------- LOGOUT -------------------- */
@@ -113,7 +125,18 @@ export const useAuthSession = () => {
     setUserEmail("");
     setFirstName("");
     setNeedsStyleQuiz(false);
+    setSessionMessage("");
   }, []);
+
+  // ACCOUNT: the server ended this login (core/api/client.js).
+  useEffect(
+    () =>
+      onSessionEnded((message) => {
+        logout();
+        setSessionMessage(message || "Please log in again.");
+      }),
+    [logout]
+  );
 
   const completeStyleQuiz = useCallback(() => {
     setNeedsStyleQuiz(false);
@@ -125,7 +148,9 @@ export const useAuthSession = () => {
     userEmail,
     firstName,
     needsStyleQuiz,
+    sessionMessage,
     login,
+    startSession,
     logout,
     completeStyleQuiz,
   };

@@ -25,8 +25,27 @@ answer: { type: mongoose.Schema.Types.Mixed },
 
 const userSchema = new mongoose.Schema(
 {
-email: { type: String, unique: true, required: true },
+// Always lowercase (server/utils/normalizeEmail.js), so capitals never make
+// a second account.
+email: { type: String, unique: true, required: true, lowercase: true, trim: true },
 password: { type: String, required: true },
+// Every login token carries this number (`tv`); raising it on a password
+// change or reset ends every older login (services/passwordService.js).
+// Accounts made before it existed have none: counts as 0.
+tokenVersion: { type: Number, default: 0 },
+// A "Forgot password" code waiting to be used: its hash, when it stops
+// working and how many wrong tries it has had. Cleared once used.
+passwordReset: {
+  type: new mongoose.Schema(
+    {
+      codeHash: { type: String },
+      expiresAt: { type: Date },
+      attempts: { type: Number, default: 0 },
+    },
+    { _id: false }
+  ),
+  default: undefined,
+},
 // What the apps greet the user by ("Hey Katy"). Not unique. Accounts made
 // before sign-up asked for it have none.
 firstName: { type: String, trim: true, maxlength: 50 },

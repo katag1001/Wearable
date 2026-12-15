@@ -185,6 +185,7 @@ export const menuTints = {
   style: loved.mid,
   settings: accent.mid,
   tour: mid.mint,
+  account: mid.peach, // ACCOUNT
 };
 
 // The ring around a selected tile (soft/SelectionHalo): one plain colour.

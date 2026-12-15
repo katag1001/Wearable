@@ -1,7 +1,9 @@
-const jwt = require("jsonwebtoken");
-const jwt_secret = process.env.JWT_SECRET;
+const { checkLoginToken } = require("../services/sessionService.js");
 
-exports.authMiddleware = (req, res, next) => {
+// Lets a request through only with a valid login token that is still the
+// user's current login (a password change ends older ones -
+// services/sessionService.js). A database error is a 500, never a logout.
+exports.authMiddleware = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -12,22 +14,24 @@ exports.authMiddleware = (req, res, next) => {
     });
   }
 
-  const token = authHeader.split(" ")[1];
+  let result;
 
   try {
-    const decoded = jwt.verify(token, jwt_secret);
-
-    req.user = {
-      userId: decoded.userId,
-      email: decoded.email,
-    };
-
-    next();
+    result = await checkLoginToken(authHeader.split(" ")[1]);
   } catch (err) {
-    console.log(`[auth] ${req.method} ${req.originalUrl} rejected -`, err.message);
-    return res.status(401).json({
-      ok: false,
-      message: "Invalid or expired token",
-    });
+    console.error(`[auth] ${req.method} ${req.originalUrl} - couldn't check the login:`, err.message);
+    return res.status(500).json({ ok: false, message: "Couldn't check your login. Please try again." });
   }
+
+  if (!result.ok) {
+    console.log(`[auth] ${req.method} ${req.originalUrl} rejected -`, result.body.code || result.body.message);
+    return res.status(result.status).json(result.body);
+  }
+
+  req.user = {
+    userId: result.decoded.userId,
+    email: result.decoded.email,
+  };
+
+  next();
 };

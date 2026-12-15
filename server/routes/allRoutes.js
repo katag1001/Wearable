@@ -10,12 +10,23 @@ const weatherControllers = require("../controllers/weatherControllers");
 const collectionControllers = require("../controllers/collectionControllers");
 const { authMiddleware } = require("../middleware/authMiddleware");
 const { adminMiddleware } = require("../middleware/adminMiddleware");
-const { loginLimiter, registerLimiter } = require("../middleware/rateLimits");
+const accountControllers = require("../controllers/accountControllers");
+const {
+  changePasswordLimiter,
+  loginLimiter,
+  registerLimiter,
+  resetConfirmLimiter,
+  resetRequestLimiter,
+} = require("../middleware/rateLimits");
 
 /* USER ROUTES */
 router.post("/users/register", registerLimiter, allControllers.createItemregister);
 router.post("/users/login", loginLimiter, allControllers.login);
 router.post("/users/verify_token", allControllers.verify_token);
+// ACCOUNT: passwords (context/account-and-passwords-plan.md).
+router.put("/users/password", changePasswordLimiter, authMiddleware, accountControllers.changePassword);
+router.post("/users/password-reset/request", resetRequestLimiter, accountControllers.requestPasswordReset);
+router.post("/users/password-reset/confirm", resetConfirmLimiter, accountControllers.confirmPasswordReset);
 router.delete(
   "/users/delete",
   authMiddleware,

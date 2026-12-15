@@ -3,6 +3,7 @@ import { router } from "expo-router";
 
 import { register } from "@core/api/auth.js";
 import { getErrorMessage } from "@core/api/errors.js";
+import { PASSWORD_HINT } from "@core/constants/passwords.js";
 
 import { Button, Message, Screen, TextField } from "../../components/ui";
 import { markTourPending } from "../../tour/tourStorage";
@@ -84,6 +85,8 @@ export default function RegisterScreen() {
         secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
+        // ACCOUNT: the 8-character rule (server checks it too).
+        placeholder={PASSWORD_HINT}
       />
       <TextField
         label="Confirm password"

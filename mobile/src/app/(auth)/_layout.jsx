@@ -1,4 +1,5 @@
-// Log in and Register - only reachable while logged out (see ../_layout.jsx).
+// Log in, Register and Forgot password - only reachable while logged out
+// (see ../_layout.jsx).
 
 import { Stack } from "expo-router";
 
@@ -12,6 +13,7 @@ export default function AuthLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="login" />
       <Stack.Screen name="register" />
+      <Stack.Screen name="forgot-password" />
     </Stack>
   );
 }

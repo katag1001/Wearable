@@ -25,6 +25,11 @@ export const saveSession = (token, email, firstName = "") => {
   storage.setItem(STORAGE_KEYS.firstName, firstName);
 };
 
+// ACCOUNT: after a password change the server sends a fresh token.
+export const saveSessionToken = (token) => {
+  getStorage().setItem(STORAGE_KEYS.token, token);
+};
+
 export const saveSessionFirstName = (firstName) => {
   getStorage().setItem(STORAGE_KEYS.firstName, firstName);
 };

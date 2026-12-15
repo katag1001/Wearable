@@ -1,7 +1,13 @@
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
 const validator = require("validator");
-const jwt_secret = process.env.JWT_SECRET;
+// ACCOUNT: passwords, login tokens and emails (context/account-and-passwords-plan.md).
+const {
+  hashPassword,
+  newPasswordProblem,
+  passwordMatches,
+  signLoginToken,
+} = require("../services/passwordService.js");
+const { checkLoginToken, tokenFromHeader } = require("../services/sessionService.js");
+const { normalizeEmail } = require("../utils/normalizeEmail.js");
 
 const { User, Match, PendingMatch, Today, Clothes, Preferences, Footwear } = require("../models/AllModels.js");
 const { processMatches, addOutersToOutfit } = require("../services/matchService");
@@ -131,35 +137,23 @@ function outersInBackground(userId, matchId) {
 
 // Also sends the user's first name, so a session restored on app start
 // has it ("" if the account has none, or the database can't be reached).
+// A token from before a password change is refused with SESSION_ENDED
+// (services/sessionService.js).
 exports.verify_token = async (req, res) => {
-const authHeader = req.headers.authorization;
-
-if (!authHeader) {
-return res.status(401).json({ ok: false, message: "No token provided" });
-}
-
-const token = authHeader.startsWith("Bearer ")
-? authHeader.slice(7)
-: authHeader;
-
-let decoded;
+let result;
 
 try {
-decoded = jwt.verify(token, jwt_secret);
+result = await checkLoginToken(tokenFromHeader(req.headers.authorization), "firstName");
 } catch (err) {
-return res.status(401).json({ ok: false, message: "Invalid token" });
+console.error("verify_token: couldn't check the login -", err.message);
+return res.status(500).json({ ok: false, message: "Couldn't check your login. Please try again." });
 }
 
-let firstName = "";
-
-try {
-const user = await User.findById(decoded.userId).select("firstName").lean();
-firstName = user?.firstName || "";
-} catch (err) {
-console.error("verify_token: couldn't load the first name -", err.message);
+if (!result.ok) {
+return res.status(result.status).json(result.body);
 }
 
-return res.json({ ok: true, decoded, firstName });
+return res.json({ ok: true, decoded: result.decoded, firstName: result.user.firstName || "" });
 };
 
 /* -------------------- USER CONTROLLERS -------------------- */
@@ -168,7 +162,9 @@ return res.json({ ok: true, decoded, firstName });
 const MAX_FIRST_NAME_LENGTH = 50;
 
 exports.createItemregister = async (req, res) => {
-  const { email, password, password2 } = req.body;
+  const { password, password2 } = req.body;
+  // ACCOUNT: lowercase, so capitals can't make a second account.
+  const email = normalizeEmail(req.body.email);
   const firstName =
     typeof req.body.firstName === "string" ? req.body.firstName.trim() : "";
 
@@ -186,10 +182,13 @@ exports.createItemregister = async (req, res) => {
     });
   }
 
-  if (password !== password2) {
+  // ACCOUNT: the new-password rules (8+ characters, matching).
+  const passwordProblem = newPasswordProblem(password, password2);
+
+  if (passwordProblem) {
     return res.status(400).json({
       ok: false,
-      message: "Passwords must match",
+      message: passwordProblem,
     });
   }
 
@@ -210,13 +209,10 @@ exports.createItemregister = async (req, res) => {
       });
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const hash = await bcrypt.hash(password, salt);
-
     // Create the user
     await User.create({
       email,
-      password: hash,
+      password: await hashPassword(password),
       firstName,
     });
 
@@ -304,8 +300,11 @@ exports.deleteUser = async (req, res) => {
   }
 };
 
+// The password length is NOT checked here - older short passwords still
+// work; the 8-character rule is only for setting a new one.
 exports.login = async (req, res) => {
-const { email, password } = req.body;
+const { password } = req.body;
+const email = normalizeEmail(req.body.email); // ACCOUNT
 
 if (!email || !password) {
 return res.status(400).json({ ok: false, message: "All fields are required" });
@@ -321,19 +320,13 @@ if (!user) {
 return res.status(401).json({ ok: false, message: "Invalid credentials" });
 }
 
-const match = await bcrypt.compare(password, user.password);
+const match = await passwordMatches(password, user.password);
 if (!match) {
   return res.status(401).json({ ok: false, message: "Invalid credentials" });
 }
 
-const token = jwt.sign(
-  {
-    userId: user._id,
-    email: user.email,
-  },
-  jwt_secret,
-  { expiresIn: "365d" }
-);
+// ACCOUNT: carries the user's tokenVersion (services/passwordService.js).
+const token = signLoginToken(user);
 
 return res.json({
   ok: true,

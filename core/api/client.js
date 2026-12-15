@@ -9,6 +9,7 @@
 
 import axios from "axios";
 
+import { isSessionEndedError, reportSessionEnded } from "../auth/sessionEnded.js";
 import { getCoreConfig } from "../config.js";
 import { STORAGE_KEYS } from "../storageKeys.js";
 
@@ -29,6 +30,17 @@ const createApi = (urlOf) => {
     }
 
     return request;
+  });
+
+  // ACCOUNT: a login the server has ended (password changed elsewhere)
+  // logs the app out (core/auth/sessionEnded.js). The error still reaches
+  // the caller as before.
+  instance.interceptors.response.use(undefined, (error) => {
+    if (isSessionEndedError(error)) {
+      reportSessionEnded(error.response.data.message);
+    }
+
+    return Promise.reject(error);
   });
 
   return instance;
