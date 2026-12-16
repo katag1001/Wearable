@@ -1,28 +1,28 @@
 {
-  "_about": "Messages shown on Today about the weather (server/services/todaySelectionService.js decides the level, core/today/weatherNotice.js picks one, one a day). noneFit: there are outfits, but none really fits today - shown on the first outfit only. someFit: some outfits fit and come first, then ones that don't quite - shown on the first one that doesn't. Each clears once you swipe past it. Edit freely: each list needs at least one message. Bands: cold below 10C, mild 10-20C, hot above 20C (today's daytime average). WEATHER-NOTES (2026-12-13): replaced few/shopping.",
+  "_about": "Messages shown on Today about the weather (server/services/todaySelectionService.js decides the level, core/today/weatherNotice.js picks one, one a day). noneFit: there are outfits, but none really fits today - shown on the first outfit only. someFit: some outfits fit and come first, then ones that don't quite - shown on the first one that doesn't. Each clears once you swipe past it. Edit freely: each list needs at least one message, each at most shared/noteLimits.json maxChars characters (two lines in the note; server/specs/noteLimits.spec.js checks). Bands: cold below 10C, mild 10-20C, hot above 20C (today's daytime average). WEATHER-NOTES (2026-12-13): replaced few/shopping.",
   "noneFit": {
     "cold": [
-      "You might be a bit chilly today, but these are the warmest outfits in your wardrobe.",
-      "Brrr! Nothing's quite made for this cold, so here are your cosiest outfits."
+      "Might be a bit chilly today, but these are your warmest outfits.",
+      "Brrr! Nothing's made for this cold, so here are your cosiest outfits."
     ],
     "mild": [
-      "Tricky weather! Nothing's a perfect fit today, but these are your best bets.",
-      "In-between weather! Nothing quite matches it, but here are your closest outfits."
+      "Tricky weather! Nothing's a perfect fit, but these are your best bets.",
+      "In-between weather! Nothing quite fits, so here are your closest outfits."
     ],
     "hot": [
-      "You might be a bit warm today, but these are the coolest outfits in your wardrobe.",
-      "Phew! Nothing's quite made for this heat, so here are your breeziest outfits."
+      "Might be a bit warm today, but these are your coolest outfits.",
+      "Phew! Nothing's made for this heat, so here are your breeziest outfits."
     ]
   },
   "someFit": {
     "cold": [
-      "That's all your outfits made for this cold. These next ones might be a bit chilly."
+      "That's all your outfits for this cold. The next ones might be chilly."
     ],
     "mild": [
-      "That's all your outfits made for today's weather. These next ones might not be quite right."
+      "That's all your outfits for today. The next ones might not quite suit."
     ],
     "hot": [
-      "That's all your outfits made for this heat. These next ones might be a bit warm."
+      "That's all your outfits for this heat. The next ones might be a bit warm."
     ]
   },
   "emptyCard": {

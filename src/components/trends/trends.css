@@ -170,3 +170,22 @@
 .trends-card--ended {
   opacity: .55;
 }
+
+/* TREND-IMAGE (new): the trend's picture on the form, and its picker. */
+.trends-image img {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+}
+
+.trends-file {
+  cursor: pointer;
+}
+
+.trends-file input {
+  display: none;
+}

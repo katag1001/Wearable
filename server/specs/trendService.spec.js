@@ -6,7 +6,6 @@ const {
   activeTrends,
   trendsOn,
   trendPoints,
-  showsTrendNote,
 } = require("../services/trendService.js");
 const { todayScoreBreakdown, trendNoteOf } = require("../services/todayScoreService.js");
 
@@ -80,15 +79,37 @@ test("trend points by level, capped for two or more trends", () => {
   assert.equal(trendPoints(1, null), 0);
 });
 
-test("the Today score adds trend points, and only 4-5 get the note", () => {
+// TODAY-ACTIONS: everyone gets the note now (was only levels 4-5).
+test("the Today score adds trend points, and every level gets the note", () => {
   const match = { score: 70, colors: ["Burgundy"], clothes: [item({ colors: ["Burgundy"] })] };
   const context = { trends: [burgundy], trendsLevel: 5 };
 
   assert.equal(todayScoreBreakdown(match, context).trend, 6);
   assert.equal(todayScoreBreakdown(match, context).total, 76);
-  assert.deepEqual(trendNoteOf(match, context), { label: "Burgundy", plural: false });
-  assert.equal(trendNoteOf(match, { ...context, trendsLevel: 3 }), null);
-  assert.equal(showsTrendNote(4), true);
+  assert.deepEqual(trendNoteOf(match, context), { label: "Burgundy", plural: false, imageKey: null });
+  assert.deepEqual(trendNoteOf(match, { ...context, trendsLevel: 1 }), {
+    label: "Burgundy",
+    plural: false,
+    imageKey: null,
+  });
+});
+
+// TREND-IMAGE (new).
+test("a trend's picture is optional and must be a trend picture key", () => {
+  const key = "trends/0b8e7c52-3b6f-4a51-9b1e-6a3c2d1e4f50.webp";
+
+  assert.equal(checkTrend(burgundy).trend.imageKey, null);
+  assert.equal(checkTrend({ ...burgundy, imageKey: "" }).trend.imageKey, null);
+  assert.equal(checkTrend({ ...burgundy, imageKey: key }).trend.imageKey, key);
+  assert.ok(checkTrend({ ...burgundy, imageKey: "user-1/photo-large.webp" }).error);
+  assert.ok(checkTrend({ ...burgundy, imageKey: "trends/../secret.webp" }).error);
+});
+
+test("the trend note carries the trend's picture", () => {
+  const key = "trends/0b8e7c52-3b6f-4a51-9b1e-6a3c2d1e4f50.webp";
+  const match = { score: 70, colors: ["Burgundy"], clothes: [item({ colors: ["Burgundy"] })] };
+
+  assert.equal(trendNoteOf(match, { trends: [{ ...burgundy, imageKey: key }] }).imageKey, key);
 });
 
 test("a trend can be limited to some genders", () => {

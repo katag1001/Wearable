@@ -368,8 +368,9 @@ export const useTodayFootwear = ({ outfits, wornMatchId, todayTag }) => {
   return {
     loading: !data,
     error,
-    // The running shoe trends - empty unless the user cares a lot about
-    // trends (core/today/trendNote.js shoeTrendNoteText).
+    // The running shoe trends - for everyone (TODAY-ACTIONS; was empty
+    // unless the user cared a lot about trends) - core/today/trendNote.js
+    // shoeTrendNoteOf.
     shoeTrends: data?.shoeTrends || [],
     hasFootwear: byId.size > 0,
     shoesFor,

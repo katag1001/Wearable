@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddMenu, TabButton, tabIcon } from "../../components/soft";
 import { OutfitRebuildProvider } from "../../outfitRebuild/OutfitRebuildProvider";
-import { ink, lines, surface, type } from "../../theme/soft"; // LOOK-LOG #3: shadows -> lines
+import { ink, shadows, surface, type } from "../../theme/soft"; // LOOK-LOG #3: shadows -> lines; TAB-SHADOW: lines -> shadows
 import { TourOverlay } from "../../tour/TourOverlay";
 import { TourProvider } from "../../tour/TourProvider";
 
@@ -58,10 +58,11 @@ export default function TabsLayout() {
                 height: BAR_HEIGHT + insets.bottom,
                 paddingTop: 8,
                 backgroundColor: surface.white, // LOOK-LOG #3: was surface.milk
-                // LOOK-LOG #3: a thin line on top, no shadow. Was
-                // borderTopWidth: 0 and boxShadow: shadows.tabBar.
-                borderTopWidth: StyleSheet.hairlineWidth,
-                borderTopColor: lines.hairline,
+                // TAB-SHADOW: the top milk panel's shadow, cast upwards, and
+                // no line (LOOK-LOG #3's thin line on top: borderTopWidth
+                // StyleSheet.hairlineWidth, borderTopColor lines.hairline).
+                borderTopWidth: 0,
+                boxShadow: shadows.tabBar,
                 elevation: 0,
               },
               tabBarLabelStyle: {

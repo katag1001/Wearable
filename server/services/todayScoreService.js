@@ -10,7 +10,7 @@
 // web Today page only, to see how scores are being moved).
 
 const { FAVOURITE_ITEM_BONUS } = require("../constants/todayOutfits.js");
-const { showsTrendNote, trendPoints, trendsOn } = require("./trendService.js");
+const { trendPoints, trendsOn } = require("./trendService.js");
 
 // `match.clothes` must be populated (subtype, colors, pattern, favourite).
 const itemsOf = (match) => (match.clothes || []).filter(Boolean);
@@ -34,14 +34,15 @@ function todayScoreBreakdown(match, { trends = [], trendsLevel }) {
 
 const todayScoreOf = (match, context) => todayScoreBreakdown(match, context).total;
 
-// { label, plural } of the first trend the outfit is on, for users who
-// care a lot about trends - or null.
-function trendNoteOf(match, { trends = [], trendsLevel }) {
-  if (!showsTrendNote(trendsLevel)) return null;
-
+// { label, plural, imageKey } of the first trend the outfit is on - or
+// null. TODAY-ACTIONS: for everyone (was only users who care a lot about
+// trends, level 4+); TREND-IMAGE: with its picture's key (or null).
+function trendNoteOf(match, { trends = [] }) {
   const [trend] = trendsOn(itemsOf(match), trends);
 
-  return trend ? { label: trend.label, plural: Boolean(trend.plural) } : null;
+  return trend
+    ? { label: trend.label, plural: Boolean(trend.plural), imageKey: trend.imageKey || null }
+    : null;
 }
 
 module.exports = { todayScoreOf, todayScoreBreakdown, trendNoteOf };

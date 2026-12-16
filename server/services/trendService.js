@@ -21,10 +21,10 @@ const COLOURS = require("../../shared/colors.json").map(({ name }) => name);
 const PATTERNS = require("../../shared/patterns.json");
 const FABRICS = require("../../shared/fabrics.json").map(({ name }) => name);
 const footwearByGender = require("../../shared/footwearByGender.json");
+const { isTrendImageKey } = require("./trendImageService.js"); // TREND-IMAGE
 const {
   TREND_POINTS,
   DEFAULT_TRENDS_LEVEL,
-  TREND_NOTE_MIN_LEVEL,
   TREND_DEFAULT_MONTHS,
   TREND_MAX_PIECES,
   TREND_LABEL_MAX_LENGTH,
@@ -76,7 +76,8 @@ const toNameList = (value) =>
     .filter(Boolean);
 
 // { trend } ready to save, or { error }. `input` is { label, plural,
-// genders, pieces, until? } from the /trends page; `now` sets `added` and the
+// genders, pieces, until?, imageKey? } from the /trends page (TREND-IMAGE:
+// imageKey - its picture's, from POST /trends/image, or empty for none); `now` sets `added` and the
 // default end date (TREND_DEFAULT_MONTHS later).
 function checkTrend(input, now = new Date()) {
   const label = typeof input?.label === "string" ? input.label.trim() : "";
@@ -144,8 +145,23 @@ function checkTrend(input, now = new Date()) {
     }
   }
 
+  // TREND-IMAGE (new): the picture is optional.
+  const imageKey = input.imageKey || null;
+
+  if (imageKey && !isTrendImageKey(imageKey)) {
+    return { error: "That picture isn't one of the trend pictures." };
+  }
+
   return {
-    trend: { label, plural: input.plural === true, genders, pieces, added: input.added || now, until },
+    trend: {
+      label,
+      plural: input.plural === true,
+      genders,
+      pieces,
+      added: input.added || now,
+      until,
+      imageKey,
+    },
   };
 }
 
@@ -199,8 +215,8 @@ function trendPoints(count, level) {
   return count === 1 ? TREND_POINTS.one[resolved] : TREND_POINTS.max[resolved];
 }
 
-// Whether Today should say which trend an outfit is on.
-const showsTrendNote = (level) => levelOf(level) >= TREND_NOTE_MIN_LEVEL;
+// TODAY-ACTIONS: showsTrendNote (level 4+ only) is gone - Today says which
+// trend an outfit is on to everyone.
 
 module.exports = {
   PIECE_FIELDS,
@@ -211,5 +227,4 @@ module.exports = {
   trendsForGender,
   trendsOn,
   trendPoints,
-  showsTrendNote,
 };

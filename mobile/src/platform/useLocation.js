@@ -37,7 +37,10 @@ export const useLocation = () => {
             setState((prev) => ({
               ...prev,
               error:
-                "Location is off. Turn it on for LovedWornSeen in your phone's settings to get today's weather.",
+                // CAROUSEL: fits a Today note (shared/noteLimits.json). Was "Location is
+                // off. Turn it on for LovedWornSeen in your phone's settings to get
+                // today's weather."
+                "Location is off. Turn it on in your phone's settings to get the weather.",
             }));
           }
           return;

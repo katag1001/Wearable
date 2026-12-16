@@ -5,17 +5,20 @@
 // heart opens FeedbackBubble over the page (FEEDBACK-BUBBLE - was
 // OutfitFeedback in place of the page); its Mismatch shows OutfitFeedback's
 // Mismatch page in place of the page (the outfits stay loaded behind it). The pencil edits the outfit on Build outfit (EDIT-BUTTON:
-// replaced Change shoes, which showed ShoeChooser in place of the page). Tapping "[tag] outfit" slides up TagPicker
-// to pick another tag for today (today only) - or a collection; while
-// today's list is a collection's, the line is the collection's name
-// (context/collections.md). Drawn in the soft look
+// replaced Change shoes, which showed ShoeChooser in place of the page).
+// TODAY-ACTIONS: the Switch button under the cards (Tag or Collection)
+// slides up TagPicker to pick another tag for today (today only) - or a
+// collection (context/collections.md); the header's "[tag] outfit" line
+// just says which (the collection's name while it's a collection's) - it
+// was the way in, tapped. Drawn in the soft look
 // (context/visual-language.md), the atmosphere tinted by the weather.
 // The page is two tabs: the greeting, day and weather on one pulled down
 // from the top, everything else on one pulled up from the bottom, with a
 // strip of the weather-tinted atmosphere showing between them.
 // Logic: useWeather, useTodayLook - both shared with the web
 // homepage. While the app tour runs (src/tour) the outfit is its sample
-// outfit, and the tag line is one of its steps.
+// outfit. Today's notes sit in a fixed two-line room just under the top
+// panel (TopNoteLine), notes or none, so the cards never change size.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
@@ -32,8 +35,6 @@ import {
   takeRemovedOutfits,
   takeReplacedOutfits,
 } from "../../../components/outfits/outfitHandoff";
-// LOOK-LOG #4: OutfitRebuildNote no longer used here (its note is in pageNotes).
-import { NoteBanner } from "../../../components/today/NoteBanner";
 import { takePlanChanged, takeTodayCelebrate } from "../../../components/plan/planChanged";
 import { weatherBandOf } from "@core/today/emptyCardMessage.js"; // TODAY-EMPTY #12
 import {
@@ -42,18 +43,16 @@ import {
   // TODAY-LOADING: BubbleLoader no longer used here (LoadingStack has it).
   PageHeader,
   panelPage,
-  PressableScale,
   SoftNote,
   SoftScreen,
   TopPanel,
   WeatherIcon,
 } from "../../../components/soft";
 import { FeedbackBubble } from "../../../components/today/FeedbackBubble"; // FEEDBACK-BUBBLE
+import { BubbleHost } from "../../../components/soft/BubbleHost"; // BUBBLE-HOST
 import { OutfitFeedback } from "../../../components/today/OutfitFeedback";
 import { LoadingStack } from "../../../components/today/LoadingStack"; // TODAY-LOADING
 import { OutfitPicker } from "../../../components/today/OutfitPicker";
-// TOP-NOTES (new): the notes in the top panel (components/today/notesPlacement.js).
-import { NOTE_ICONS_ON_CARD, NOTES_IN_TOP_PANEL } from "../../../components/today/notesPlacement";
 import { buildOutfitNotes, emptyCardNotes } from "../../../components/today/outfitNotes";
 import { TopNoteLine } from "../../../components/today/TopNoteLine";
 // EDIT-BUTTON: ShoeChooser no longer used here.
@@ -65,7 +64,6 @@ import { space, type } from "../../../theme/soft";
 import { showDialog } from "../../../components/soft/Dialog";
 import { SampleOutfit } from "../../../tour/SampleOutfit";
 import { useTour } from "../../../tour/TourProvider";
-import { TourTarget } from "../../../tour/TourTarget";
 
 const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -100,9 +98,10 @@ export default function TodayScreen() {
   // FEEDBACK-BUBBLE (new): the broken heart's position while its bubble is
   // open, or null.
   const [feedbackAnchor, setFeedbackAnchor] = useState(null);
-  const [pickingTag, setPickingTag] = useState(false);
-  // TOP-NOTES (new): the notes hidden with their X in the top panel (by
-  // key - each outfit's own). Under the card, OutfitPicker keeps its own.
+  // TODAY-ACTIONS: the kind TagPicker is open on ("tags" | "collections" -
+  // Switch's choice), or null while it's shut. Was pickingTag (true/false).
+  const [switchKind, setSwitchKind] = useState(null);
+  // TOP-NOTES: the notes hidden with their X (by key - each outfit's own).
   const [dismissedNotes, setDismissedNotes] = useState(() => new Set());
 
   // Read by the focus check below, which is made once.
@@ -176,8 +175,7 @@ export default function TodayScreen() {
     Boolean(today.wornToday) &&
     !today.showSelector;
 
-  // LOOK-LOG #4 (new): the page's notes, shown as a caption under the
-  // outfit (mock-up C) - location and weather errors, the "few outfits fit
+  // LOOK-LOG #4 (new): the page's own notes - location and weather errors, the "few outfits fit
   // the weather" notice (shared/todayMessages.json - only while swiping,
   // not on the outfit worn today) and "Updating your outfits…". No cross:
   // they go when they're no longer true.
@@ -223,7 +221,10 @@ export default function TodayScreen() {
         onCelebrate={() => setCelebrating(true)}
         // FEEDBACK-BUBBLE: was () => setGivingFeedback(true).
         onNotThisOutfit={setFeedbackAnchor}
-        pageNotes={pageNotes}
+        // TODAY-ACTIONS: Switch - needs today's weather (a new tag can mean
+        // building today's list again).
+        onSwitch={setSwitchKind}
+        canSwitch={Boolean(weather.weather) && !today.changingTag}
         // TODAY-EMPTY #12: for the empty card's weather words.
         weatherBand={weatherBandOf(weather.weather)}
       />
@@ -252,38 +253,31 @@ export default function TodayScreen() {
       ? `${capitalise(today.todayTag)} outfit`
       : "Today";
 
-  // LOOK-LOG #4: worked out here, so the page knows whether the picker
-  // (which shows pageNotes itself) is on screen.
   const section = outfitSection();
 
-  // TOP-NOTES (new): the same notes the picker would show under the card
-  // (or, with something else in its place, the page's own), for the top
-  // panel's line.
+  // TOP-NOTES: the notes for the room under the top panel - the outfit on
+  // show's (with the page's own), else the page's own. Cleared with their
+  // X, the page's own too (for as long as Today is open; they come back
+  // next time the app starts).
   const shownOutfit = showingWorn ? today.wornOutfit : today.selectedOutfit;
-  const topNotes = !NOTES_IN_TOP_PANEL
-    ? []
-    : section?.type !== OutfitPicker
+  const notes = (
+    section?.type !== OutfitPicker
       ? pageNotes
       : shownOutfit
         ? buildOutfitNotes({
-            today,
             outfit: shownOutfit,
-            shoe: showingWorn ? today.wornShoe : today.selectedShoe,
             worn: showingWorn,
             pageNotes,
             dismissed: dismissedNotes,
           })
-        : emptyCardNotes({ today, worn: showingWorn, pageNotes });
-  // Cleared with their X - the page's own notes too (for as long as Today
-  // is open; they come back next time the app starts).
-  // NOTE-ICONS: with the outfit's tips on the card, only the page's own
-  // (`fixed`) notes here.
-  const visibleTopNotes = topNotes.filter(
-    (note) => !dismissedNotes.has(note.key) && (!NOTE_ICONS_ON_CARD || note.fixed)
-  );
+        : emptyCardNotes({ today, worn: showingWorn, pageNotes })
+  ).filter((note) => !dismissedNotes.has(note.key));
   const dismissNote = (key) => setDismissedNotes((last) => new Set(last).add(key));
 
+  // BUBBLE-HOST: the page's own layer for the bubbles pointing at things
+  // on it (Switch, Trends, the broken heart) - they were Modals.
   return (
+    <BubbleHost>
     <SoftScreen
       // LOOK-LOG #13: no weather, so the atmosphere matches Wardrobe's
       // (was weather={weather.weather}, which leaned it cold or warm).
@@ -313,19 +307,9 @@ export default function TodayScreen() {
         <View style={styles.header}>
           <View style={styles.column}>
             <Text style={styles.headline}>{capitalise(getTodayDayOfWeek())}</Text>
-            {/* Needs today's weather: a new tag can mean building today's
-                list again. */}
-            <TourTarget name="tag" style={styles.tag}>
-              <PressableScale
-                onPress={() => setPickingTag(true)}
-                disabled={!weather.weather || today.changingTag}
-                accessibilityRole="button"
-                accessibilityHint="Pick another tag or a collection for today's outfits"
-                hitSlop={8}
-              >
-                <Text style={styles.subline}>{tag}</Text>
-              </PressableScale>
-            </TourTarget>
+            {/* TODAY-ACTIONS: just says which - Switch changes it (was
+                tapped here, and the tour's "tag" step). */}
+            <Text style={styles.subline}>{tag}</Text>
           </View>
 
           {weather.weather ? (
@@ -348,44 +332,33 @@ export default function TodayScreen() {
           ) : null}
         </View>
 
-        {/* TOP-NOTES (new): today's notes, one line under the weather. */}
-        {NOTES_IN_TOP_PANEL ? <TopNoteLine notes={visibleTopNotes}onDismiss={dismissNote} /> : null}
       </TopPanel>
 
       {/* LOOK-LOG #3: the outfit straight on the white page - this was the
           bottom milk panel, <BottomPanel>, pulled up to meet the top one. */}
       <View style={styles.body}>
-        {/* LOOK-LOG #4: these four notes were house boxes here, above the
-            outfit:
-              <SoftNote text={location.error} />
-              <SoftNote text={weather.error} />
-              <SoftNote text={showingWorn ? null : today.weatherNoticeText} type="info" />
-              <OutfitRebuildNote />
-            Now they're `pageNotes`, in the caption under the outfit. */}
-        <View style={styles.outfit}>{section}</View>
+        {/* CAROUSEL: today's notes in their fixed room on the page, just
+            under the top panel. */}
+        <TopNoteLine notes={notes} onDismiss={dismissNote} />
 
-        {/* Nothing from the picker (a loader, a message): the notes on
-            their own at the bottom. */}
-        {/* TOP-NOTES: not while they're in the top panel. */}
-        {!NOTES_IN_TOP_PANEL && section?.type !== OutfitPicker && pageNotes.length ? (
-          <NoteBanner notes={pageNotes} />
-        ) : null}
+        <View style={styles.outfit}>{section}</View>
       </View>
 
       <TagPicker
-        visible={pickingTag}
+        visible={Boolean(switchKind)}
+        startKind={switchKind}
         todayTag={today.todayTag}
         todayCollection={today.todayCollection}
         onPick={(tagName) => today.pickTag(tagName, weather.weather)}
         onPickCollection={(collection) => today.pickCollection(collection, weather.weather)}
-        onClose={() => setPickingTag(false)}
+        onClose={() => setSwitchKind(null)}
       />
 
       {/* FEEDBACK-BUBBLE (new): the broken heart's choices. */}
       {feedbackAnchor ? (
         <FeedbackBubble
           today={today}
-          anchor={feedbackAnchor}
+          anchorRef={feedbackAnchor}
           onClose={() => setFeedbackAnchor(null)}
           onMismatch={() => {
             setFeedbackAnchor(null);
@@ -398,6 +371,7 @@ export default function TodayScreen() {
         <BubbleCelebration onDone={() => setCelebrating(false)} />
       ) : null}
     </SoftScreen>
+    </BubbleHost>
   );
 }
 
@@ -418,10 +392,6 @@ const styles = StyleSheet.create({
   waiting: {
     justifyContent: "flex-end",
   },
-  // Only as wide as its words, for the tour's ring round it.
-  tag: {
-    alignSelf: "flex-start",
-  },
   headline: type.todayHeadline,
   // The tag and season: the same light Inter as the line above, smaller,
   // in spaced capitals.
@@ -440,6 +410,8 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: space.gutter,
     paddingTop: space.sm,
+    // TodayCardLayout's PAGE_BOTTOM counts on this (its spaces under the
+    // Wear button) - change both together.
     paddingBottom: space.md,
     gap: space.sm,
   },

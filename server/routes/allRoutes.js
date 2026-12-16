@@ -10,6 +10,7 @@ const weatherControllers = require("../controllers/weatherControllers");
 const collectionControllers = require("../controllers/collectionControllers");
 const { authMiddleware } = require("../middleware/authMiddleware");
 const { adminMiddleware } = require("../middleware/adminMiddleware");
+const { TREND_IMAGE } = require("../constants/trends"); // TREND-IMAGE
 const accountControllers = require("../controllers/accountControllers");
 const {
   changePasswordLimiter,
@@ -109,6 +110,15 @@ router.put("/collections/:id/outfits", authMiddleware, collectionControllers.cha
 /* TREND ROUTES (admins only - the web /trends page) */
 const admin = [authMiddleware, adminMiddleware];
 router.get("/trends", admin, trendControllers.listTrends);
+// TREND-IMAGE (new): a trend's picture - uploaded by admins (the file as
+// the body), seen by any logged-in user (the app's Trends bubble).
+router.post(
+  "/trends/image",
+  admin,
+  express.raw({ type: TREND_IMAGE.types, limit: TREND_IMAGE.maxBytes }),
+  trendControllers.uploadTrendImage
+);
+router.get("/trends/image", authMiddleware, trendControllers.getTrendImage);
 router.post("/trends", admin, trendControllers.createTrend);
 router.delete("/trends", admin, trendControllers.clearTrends);
 router.put("/trends/:id", admin, trendControllers.updateTrend);

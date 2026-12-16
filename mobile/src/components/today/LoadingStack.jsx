@@ -1,33 +1,19 @@
-// TODAY-LOADING (new file): Today's card stack while the outfits load - the
-// same stack and front card as OutfitPicker (OutfitStack, outfitCardStyle),
-// empty, with the breathing bubble and its words on the front card. So the
-// page has its shape straight away and the outfit just fills the card.
-// Was BubbleLoader alone, straight on the page.
+// TODAY-LOADING: Today's card while the outfits load - the carousel's
+// middle card, in the same place and size (TodayCardLayout), empty, with
+// the breathing bubble and its words on it. So the page has its shape
+// straight away and the outfit just fills the card. TODAY-ACTIONS: was the
+// card on the old stack (OutfitStack).
 
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
-import { space } from "../../theme/soft";
 import { BubbleLoader } from "../soft/BubbleLoader";
-import { OutfitStack, outfitCardStyle } from "./OutfitStack";
+import { middleCardStyle } from "./outfitCardStyle";
+import { TodayCardLayout } from "./TodayCardLayout";
 
 export const LoadingStack = ({ text }) => (
-  <View style={styles.page}>
-    <OutfitStack>
-      <View style={styles.card}>
-        <BubbleLoader text={text} />
-      </View>
-    </OutfitStack>
-  </View>
+  <TodayCardLayout>
+    <View style={middleCardStyle}>
+      <BubbleLoader text={text} />
+    </View>
+  </TodayCardLayout>
 );
-
-const styles = StyleSheet.create({
-  // OutfitPicker's `picker`.
-  page: {
-    flex: 1,
-    gap: space.sm,
-  },
-  card: {
-    flex: 1,
-    ...outfitCardStyle,
-  },
-});

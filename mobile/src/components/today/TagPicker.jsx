@@ -1,12 +1,13 @@
-// Another tag for today's outfits, slid up from the Today header's
-// "[tag] outfit": every tag on any of the user's outfits, in the tag
+// Another tag for today's outfits, slid up from Today's Switch button
+// (TODAY-ACTIONS - was from the header's "[tag] outfit"): every tag on any of the user's outfits, in the tag
 // groups the tag pickers use, today's tag selected. Picking one closes it
 // and hands the tag to `onPick` (useToday's pickTag - today only).
 //
 // "Tags | Collections" at the top switches to the user's collections
 // (context/collections.md): picking one closes it and hands it to
 // `onPickCollection` (useToday's pickCollection). It opens on Collections
-// while today's list is a collection's (`todayCollection`).
+// while today's list is a collection's (`todayCollection`) - or on
+// `startKind` ("tags" | "collections"), the one picked in Switch's bubble.
 
 import { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -39,15 +40,18 @@ export const TagPicker = ({
   onPick,
   onPickCollection,
   onClose,
+  // TODAY-ACTIONS (new).
+  startKind = null,
 }) => {
   const matchesCache = usePagedCache("matches");
   const collections = useCollections();
-  const [kind, setKind] = useState(todayCollection ? "collections" : "tags");
+  const firstKind = startKind ?? (todayCollection ? "collections" : "tags");
+  const [kind, setKind] = useState(firstKind);
 
-  // Each opening starts on what today's list is.
+  // Each opening starts on the one asked for, else what today's list is.
   useEffect(() => {
-    if (visible) setKind(todayCollection ? "collections" : "tags");
-  }, [visible, todayCollection]);
+    if (visible) setKind(firstKind);
+  }, [visible, firstKind]);
 
   // The tags on the user's outfits (the Outfits filter's options), or
   // null while they load.

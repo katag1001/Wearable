@@ -25,6 +25,23 @@ export const photoUrl = (imageKey, wanted = photoSizes.large) =>
     ? `${getCoreConfig().photoApiUrl}/images/file?key=${encodeURIComponent(`${imageKey}-${storedSize(wanted)}.webp`)}`
     : null;
 
+// The login token for a picture request, as headers (none without one).
+const authHeaders = () => {
+  const token = getCoreConfig().storage.getItem(STORAGE_KEYS.token);
+
+  return token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+};
+
+// TREND-IMAGE (new): a trend's picture (trends/...webp - one size), for any
+// logged-in user: { uri, headers }, or null without one.
+export const trendImageSource = (imageKey) =>
+  imageKey
+    ? {
+        uri: `${getCoreConfig().photoApiUrl}/trends/image?key=${encodeURIComponent(imageKey)}`,
+        ...authHeaders(),
+      }
+    : null;
+
 // An image source for React Native / expo-image: { uri, headers }, or null
 // without a photo.
 export const photoSource = (imageKey, wanted) => {

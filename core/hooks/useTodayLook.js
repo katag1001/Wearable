@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { useToday } from "./useToday.js";
 import { useTodayFootwear } from "./useTodayFootwear.js";
-import { shoeTrendNoteText } from "../today/trendNote.js";
+import { shoeTrendNoteOf } from "../today/trendNote.js";
 
 /*
  * Today's outfits with their shoes: useToday (the outfits) plus
@@ -104,8 +104,10 @@ export const useTodayLook = (options) => {
     footwear,
     selectedShoe,
     wornShoe,
-    // "Ballet flats are really in right now." for a trendy shoe, or null.
-    shoeTrendNote: (shoe) => shoeTrendNoteText(shoe, footwear.shoeTrends),
+    // A trendy shoe's trend, { text, imageKey } ("Ballet flats are really
+    // in right now." and its picture), or null. TREND-IMAGE: was
+    // shoeTrendNote, the words alone.
+    shoeTrend: (shoe) => shoeTrendNoteOf(shoe, footwear.shoeTrends),
 
     markAsWornToday,
     wearing,

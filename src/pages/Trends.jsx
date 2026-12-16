@@ -96,6 +96,8 @@ const Trends = ({ logout }) => {
               <strong>
                 {trend.label}
                 {isShoeTrend(trend) && <span className="trends-card-meta"> · shoe (note only)</span>}
+                {/* TREND-IMAGE (new). */}
+                {trend.imageKey && <span className="trends-card-meta"> · picture</span>}
               </strong>
               <span>{trend.pieces.map(describePiece).join("  +  ")}</span>
               <span className="trends-card-meta">

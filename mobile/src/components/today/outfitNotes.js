@@ -1,30 +1,25 @@
-// TOP-NOTES (new): the notes Today shows - the page's own (`pageNotes`:
-// errors, the weather notice, the rebuild note) and the outfit's (outside
-// the weather, tights, trends). Moved out of OutfitPicker so both places
-// that can show them use the same list: under the outfit (NoteBanner) or,
-// with NOTES_IN_TOP_PANEL, in the top panel (TopNoteLine).
+// TOP-NOTES (new): the notes Today shows in the room under the top panel
+// (TopNoteLine) - the page's own (`pageNotes`: errors, the weather notice,
+// the rebuild note) and the outfit's (outside the weather, tights).
 // `dismissed`: the keys of the notes hidden with their X.
-
-import { trendNoteText } from "@core/today/trendNote.js";
+// TODAY-ACTIONS: an outfit's trend is no longer a note - the Trends
+// button has it (OutfitPicker's outfitTrend). Was the outfit's trend and
+// its shoe's, after tights.
 
 // The outfit on show's notes, after the page's. Each outfit's own are keyed
 // by the outfit, so hiding one hides it for that outfit only.
-export const buildOutfitNotes = ({ today, outfit, shoe, worn, pageNotes, dismissed }) => {
-  const trendNote = trendNoteText(outfit.trendNote);
-  const shoeTrendNote = today.shoeTrendNote(shoe);
+export const buildOutfitNotes = ({ outfit, worn, pageNotes, dismissed }) => {
   const outfitKey = outfit.matchId?._id ?? outfit._id;
 
-  // Tights only on today's list thanks to its tights range; trends (the
-  // outfit, or the shoe shown) for users who care a lot about trends.
-  // LOOK-LOG #4: the page's notes first (was only the outfit's).
+  // Tights only on today's list thanks to its tights range.
   return [
     ...pageNotes,
     outfit.outsideWeather && !worn
       ? { key: "weather", kind: "weather", text: "This one's outside today's weather." }
       : null,
-    outfit.withTights ? { key: "tights", kind: "tights", text: "Remember some tights today. It's a bit chilly out." } : null,
-    trendNote ? { key: "trend", kind: "trend", text: trendNote } : null,
-    shoeTrendNote ? { key: `shoe-${shoe?._id}`, kind: "trend", text: shoeTrendNote } : null,
+    outfit.withTights
+      ? { key: "tights", kind: "tights", text: "Remember some tights today. It's a bit chilly out." }
+      : null,
   ]
     .filter(Boolean)
     .map((note) => (note.fixed ? note : { ...note, key: `${outfitKey}-${note.key}` }))

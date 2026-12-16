@@ -498,21 +498,6 @@ export const iconSizes = {
   tiny: 14,
 };
 
-// NOTE-ICONS (new, Option A try-out): the outfit's tips as small round
-// icons in the card's top left (today/NoteIcons), and the dark bubble a
-// tap opens under them with the tip's words.
-export const noteIconLook = {
-  size: 30,
-  icon: iconSizes.tiny,
-  fill: surface.milk,
-  edge: lines.hairline,
-  ink: ink.main,
-  bubbleFill: ink.main,
-  bubbleText: surface.white,
-  bubbleRadius: radii.card,
-  bubbleWidth: 220,
-};
-
 // The breathing bubble (soft/BubbleLoader) when it isn't filling a page:
 // inside a button or on a photo still loading (small), or in a list's
 // footer, a row or a sheet (medium).
@@ -537,7 +522,9 @@ const TAB_ICON = `0px 4px 14px ${fade(accent.mid, 0.35)}`;
 export const shadows = {
   soft: SOFT,
   // Cast upwards, by the tab bar.
-  tabBar: "0px -6px 24px rgba(46, 40, 56, 0.05)", // SHADOW-UP: was 0.04
+  // TAB-SHADOW: the top milk panel's shadow (topPanel), cast upwards.
+  // Was "0px -6px 24px rgba(46, 40, 56, 0.05)" (SHADOW-UP: was 0.04).
+  tabBar: "0px -6px 22px rgba(0, 0, 0, 0.12)",
   // The accent glow under the active tab icon.
   tabIcon: TAB_ICON,
   // Raised: buttons and every box (house boxes, outfit and item cards,
@@ -557,7 +544,6 @@ export const shadows = {
   // LOOK-LOG #5 (new): Today's outfit card, and the cards peeking out
   // under it (today/OutfitStack).
   outfitCard: "0px 4px 16px rgba(0, 0, 0, 0.10)", // SHADOW-UP: was 0.08
-  stackCard: "0px 2px 6px rgba(0, 0, 0, 0.06)", // SHADOW-UP: was 0.05
   // OVERHAUL #9 (new): a pull-up panel, cast upwards (it used boxEdge,
   // the plum soft shadow).
   pullUp: "0px -6px 22px rgba(0, 0, 0, 0.12)", // SHADOW-UP: was 0.10
@@ -584,10 +570,6 @@ export const topPanelGlow = {
 // still shows on the milk.
 export const weatherRainbow = [deep.blush, deep.lavender, "#7E9CCF", "#7FB5A1"];
 
-// LOOK-LOG #5 (new): Today's outfit as a card on a small stack
-// (today/OutfitStack, mock-up "Stack 2"): white cards with a thin edge;
-// each one behind is `inset` narrower on each side and shows `peek` below
-// the one in front.
 // CARD-CORNER (new): the one corner every item and outfit card shares -
 // the grids (gridCard), Today's outfit card and its stack (outfitStack),
 // the outfit on its card (outfit screen, Plan, Build outfit), the item
@@ -595,15 +577,72 @@ export const weatherRainbow = [deep.blush, deep.lavender, "#7E9CCF", "#7FB5A1"];
 // filter's items). Change it here and they all change together.
 export const cardCorner = 6;
 
+// Today's outfit card (today/outfitCardStyle): white with a thin edge.
+// TODAY-ACTIONS: the card stack it sat on is gone (Today's cards are a
+// carousel, outfitCarousel below) - with its inset 9, peek 7, the stack's
+// shadow (outfitCard) and behindShadow (stackCard). The card's shadow is
+// outfitCarousel's.
 export const outfitStack = {
   fill: surface.white,
   edge: lines.hairline,
   radius: cardCorner, // CARD-CORNER: was radii.topPanel (8)
   padding: space.sm,
-  inset: 9,
-  peek: 7,
+};
+
+// CAROUSEL (new): Today's outfits as a row of cards
+// (today/OutfitCarousel): `peek` of the previous and next card shows at
+// each screen edge, `gap` between cards; a drag past `swipeShare` of a
+// card moves on; `shadow` round each card (today/outfitCardStyle - every
+// Today card). All the cards are the same height (sideScale, which made
+// the side ones 0.92 as tall, is gone).
+export const outfitCarousel = {
+  peek: 30,
+  gap: 12,
+  swipeShare: 0.25,
+  shadow: "0px 6px 22px rgba(0, 0, 0, 0.18)",
+};
+
+// TODAY-ACTIONS (new): the three round buttons at the bottom of
+// Today (today/TodayActions) - Switch, Wear (bigger, in the middle) and
+// Trends - white circles with the outfit card's shadow and a thin-line
+// icon; Trends' badge (a new trend on the outfit) a small dot with "1".
+export const todayActions = {
+  fill: surface.white,
   shadow: shadows.outfitCard,
-  behindShadow: shadows.stackCard,
+  icon: ink.main,
+  wearSize: 68,
+  wearIcon: 32,
+  sideSize: 50,
+  sideIcon: 22,
+  gap: space.lg,
+  badge: {
+    size: 18,
+    // How far it hangs over the circle's top right.
+    offset: -2,
+    fill: deep.lavender,
+    text: surface.white,
+    fontFamily: fonts.medium,
+    fontSize: textSizes.xxs,
+  },
+  // The trend bubble's picture: across the bubble, 3:2, rounded like the
+  // tiles, a pale fill while it loads.
+  trendImage: {
+    aspectRatio: 3 / 2,
+    radius: radii.tile,
+    fill: surface.pearl,
+  },
+  // The trend bubble's words.
+  trendTitle: {
+    fontFamily: fonts.medium,
+    fontSize: textSizes.sm,
+    color: ink.main,
+  },
+  trendText: {
+    fontFamily: fonts.regular,
+    fontSize: textSizes.sm,
+    lineHeight: 18,
+    color: ink.soft,
+  },
 };
 
 // CARD-ICON-DISC (new): the white circle (no shadow) behind the broken

@@ -377,11 +377,12 @@ const todaySchema = new mongoose.Schema({
     total: Number,
   },
 
-  // The trend the outfit is on, for users who care a lot about trends
-  // (constants/trends.js TREND_NOTE_MIN_LEVEL) - the Today card says so,
-  // using the trend's label as the whole note. null otherwise.
+  // The trend the outfit is on - Today's Trends button says so, using the
+  // trend's label as the whole note, with its picture (TREND-IMAGE:
+  // imageKey, or null). null otherwise. TODAY-ACTIONS: for everyone (was
+  // only users who care a lot about trends).
   trendNote: {
-    type: { label: String, plural: Boolean },
+    type: { label: String, plural: Boolean, imageKey: String },
     default: null,
   },
 
@@ -609,6 +610,9 @@ const trendSchema = new mongoose.Schema({
   // Stops counting after this (TREND_DEFAULT_MONTHS after it's added
   // unless set).
   until: { type: Date, required: true },
+  // TREND-IMAGE (new): its optional picture's key in R2 (trends/...webp -
+  // services/trendImageService.js), shown in the app's Trends bubble.
+  imageKey: { type: String, default: null },
 });
 
 // Weather shared between users (services/weatherService.js), each document

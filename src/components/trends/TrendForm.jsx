@@ -1,12 +1,18 @@
 import { useState } from "react";
 
+import { uploadTrendImage } from "@core/api/trends.js"; // TREND-IMAGE
+import { getErrorMessage } from "@core/api/errors.js"; // TREND-IMAGE
+
+import noteLimits from "../../../shared/noteLimits.json"; // CAROUSEL
 import NamePicker from "./NamePicker";
+import TrendImagePicker from "./TrendImagePicker"; // TREND-IMAGE
 import { emptyPiece, GENDER_OPTIONS, isShoeTrend, PIECE_FIELDS, SHOE_FIELDS } from "./trendOptions";
 
 const MAX_PIECES = 4;
 
-// Same as server/constants/trends.js TREND_LABEL_MAX_LENGTH.
-const TREND_LABEL_MAX_LENGTH = 120;
+// Same as server/constants/trends.js TREND_LABEL_MAX_LENGTH - the Today note
+// limit (CAROUSEL: shared/noteLimits.json, was 120).
+const TREND_LABEL_MAX_LENGTH = noteLimits.maxChars;
 
 // Shown under the Today note box, for ideas.
 const EXAMPLE_NOTES = [
@@ -35,12 +41,18 @@ const formFrom = (trend) => ({
   genders: trend?.genders || [],
   pieces: trend?.pieces?.length ? trend.pieces : [emptyPiece()],
   until: trend?.until ? dateInputValue(trend.until) : threeMonthsFromNow(),
+  // TREND-IMAGE (new): the saved picture's key, and a newly picked file
+  // (uploaded when the trend is saved).
+  imageKey: trend?.imageKey || null,
+  imageFile: null,
 });
 
 // Add or edit one trend. `onSave(trend)` resolves true when it saved.
 const TrendForm = ({ trend, onSave, onCancel }) => {
   const [form, setForm] = useState(() => formFrom(trend));
   const [saving, setSaving] = useState(false);
+  // TREND-IMAGE: the picture upload's error, if it failed.
+  const [imageError, setImageError] = useState("");
 
   const set = (changes) => setForm((current) => ({ ...current, ...changes }));
 
@@ -62,7 +74,21 @@ const TrendForm = ({ trend, onSave, onCancel }) => {
   const submit = async (event) => {
     event.preventDefault();
     setSaving(true);
-    const { shoe: _shoe, ...trendFields } = form;
+    setImageError("");
+    const { shoe: _shoe, imageFile, ...trendFields } = form;
+
+    // TREND-IMAGE: a newly picked picture is uploaded first, its key then
+    // saved with the trend.
+    if (imageFile) {
+      try {
+        trendFields.imageKey = (await uploadTrendImage(imageFile)).imageKey;
+      } catch (err) {
+        setImageError(getErrorMessage(err, "Couldn't upload the picture."));
+        setSaving(false);
+        return;
+      }
+    }
+
     const saved = await onSave(trendFields);
     setSaving(false);
 
@@ -154,6 +180,15 @@ const TrendForm = ({ trend, onSave, onCancel }) => {
           + Combine with another item
         </button>
       )}
+
+      {/* TREND-IMAGE (new). */}
+      <TrendImagePicker
+        imageKey={form.imageKey}
+        file={form.imageFile}
+        onPick={(imageFile) => set({ imageFile })}
+        onRemove={() => set({ imageFile: null, imageKey: null })}
+      />
+      {imageError && <p className="trends-error">{imageError}</p>}
 
       <label className="trends-field">
         <span>Ends</span>

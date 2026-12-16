@@ -1,0 +1,5 @@
+{
+  "_about": "CAROUSEL (2026-12-16): the longest a Today note may be, in characters, so it always fits the two lines kept for it in the top panel (mobile today/TopNoteLine - longer text would be cut off with '...'). Covers every note: the weather notices (todayMessages.json noneFit/someFit), the trend notes typed on the web Trends page (server/constants/trends.js TREND_LABEL_MAX_LENGTH, the form's limit too) and the app's own fixed notes. server/specs/noteLimits.spec.js checks the messages and the fixed notes.",
+  "maxChars": 75,
+  "lines": 2
+}

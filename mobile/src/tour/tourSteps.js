@@ -1,6 +1,8 @@
 // The app tour's steps, in order. Each speech bubble points at the
 // element registered under its `target` (useTourTarget / TourTarget):
-// Today's sample outfit and its buttons, the tag line, then the tabs.
+// Today's sample outfit and its buttons, then the tabs. TODAY-ACTIONS: the
+// round buttons under the card (Wear, Switch, Trends) - Switch was the
+// header's tag line (target "tag").
 
 export const TOUR_STEPS = [
   {
@@ -12,7 +14,8 @@ export const TOUR_STEPS = [
     target: "wear",
     title: "Wear it",
     // LOOK-LOG #3: was "Tap the heart to choose this outfit today. ..."
-    text: "Tap Wear this outfit to choose it for today. This way we can always recommend you new pieces and you can keep track of what you've worn.",
+    // TODAY-ACTIONS: was "Tap Wear this outfit to choose it for today. ..."
+    text: "Tap the shirt to wear this outfit today. This way we can always recommend you new pieces and you can keep track of what you've worn.",
   },
   {
     target: "mismatch",
@@ -20,9 +23,17 @@ export const TOUR_STEPS = [
     text: "If you get recommended something you don't love, or just isn't right for today, tap here to report it so that we can improve your recommendations for next time.",
   },
   {
-    target: "tag",
-    title: "Change the tag",
-    text: "If you set a schedule, you'll get recommended outfits that fit that perfectly. If you want something different today, just tap the tag at the top to change it around. Perfect when you need a spontaneous date outfit.",
+    // TODAY-ACTIONS: was target "tag", "Change the tag" - "...just tap
+    // the tag at the top to change it around...".
+    target: "switch",
+    title: "Switch it up",
+    text: "If you set a schedule, you'll get recommended outfits that fit that perfectly. If you want something different today, tap here to switch to another tag or one of your collections. Perfect when you need a spontaneous date outfit.",
+  },
+  {
+    // TODAY-ACTIONS (new).
+    target: "trends",
+    title: "Trends",
+    text: "When an outfit is on a current trend, a little 1 pops up here. Tap to see what's in right now.",
   },
   {
     // EDIT-BUTTON: was target "shoes", "Change shoes" - "If you love the

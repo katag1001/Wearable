@@ -9,12 +9,13 @@
 // offered (the user's call, 2026-12-14). A tap anywhere else, or Android's
 // back button, closes it.
 //
-// `anchor`: the broken heart's { x, y, width, height } in the window
-// (measureInWindow) - the bubble sits above it, right-aligned to the page.
-// Shown in a Modal so it covers the tab bar too. Logic: useOutfitFeedback.
+// `anchorRef`: the broken heart - the bubble sits above it, right-aligned
+// to the page. Drawn on the page's BubbleHost (PageOverlay) - it was a
+// Modal, whose positions never lined up with the page's on Android (it
+// came out over the pencil). Logic: useOutfitFeedback.
 
 import { useEffect, useRef, useState } from "react";
-import { Animated, Modal, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
 
 import { useOutfitFeedback } from "@core/hooks/useOutfitFeedback.js";
 import { DISLIKE, NOT_FOR_TAG, TOO_COLD, TOO_HOT } from "@core/today/outfitFeedback.js";
@@ -22,6 +23,7 @@ import { DISLIKE, NOT_FOR_TAG, TOO_COLD, TOO_HOT } from "@core/today/outfitFeedb
 import { addMenuBubble, iconSizes, ink, motion, radii, space } from "../../theme/soft";
 import { BubbleLoader } from "../soft/BubbleLoader";
 import { ListRow } from "../ui/ListRow";
+import { PageOverlay } from "../soft/BubbleHost"; // BUBBLE-HOST
 import { BubbleShape } from "../soft/BubbleShape"; // BUBBLE-SHAPE
 import { ThinIcons } from "../soft/ThinIcons"; // MENU-ICONS
 
@@ -35,30 +37,75 @@ const EDGE = space.sm;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-export const FeedbackBubble = ({ today, anchor, onClose, onMismatch }) => {
-  const { width, height } = useWindowDimensions();
-  const feedback = useOutfitFeedback({ today, onClose });
+// The bubble itself, on the page (PageOverlay): `anchor` the heart's
+// { x, y, width, height } on it, `pageWidth` the page's.
+const Bubble = ({ anchor, pageWidth, children }) => {
   const shown = useRef(new Animated.Value(0)).current;
-  // Where the Modal's own top-left sits in the window (0 unless the phone
-  // keeps it under the status bar), so the anchor lines up either way.
-  const [origin, setOrigin] = useState(null);
-  const rootRef = useRef(null);
+  // The bubble's own height: placed from the top (its top = the heart's
+  // top less its height).
+  const [height, setHeight] = useState(null);
+  const measured = height != null;
 
+  // Shown once it's measured (and in its place).
   useEffect(() => {
+    if (!measured) return;
     Animated.timing(shown, {
       toValue: 1,
       duration: motion.press,
       easing: motion.easing,
       useNativeDriver: true,
     }).start();
-  }, [shown]);
+  }, [shown, measured]);
+
+  const heartX = anchor.x + anchor.width / 2;
+  const arrowRight = clamp(
+    pageWidth - EDGE - heartX - ARROW / 2,
+    radii.tile / 2,
+    BUBBLE_WIDTH - radii.card - ARROW
+  );
+
+  return (
+    <Animated.View
+      accessibilityViewIsModal
+      onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+      style={[
+        styles.bubble,
+        {
+          // The arrow's tip space.xxs above the heart. Off the page until
+          // measured.
+          top: measured ? anchor.y - height - ARROW_REACH - space.xxs : -10000,
+          opacity: shown,
+          transform: [
+            {
+              scale: shown.interpolate({
+                inputRange: [0, 1],
+                outputRange: [motion.pressedScale, 1],
+              }),
+            },
+          ],
+        },
+      ]}
+    >
+      {/* BUBBLE-SHAPE: card and arrow as one shape, the rows without
+          their boxes. */}
+      <BubbleShape
+        side="bottom"
+        arrowPlace={{ right: arrowRight }}
+        size={ARROW}
+        colours={addMenuBubble}
+        style={styles.card}
+      >
+        {children}
+      </BubbleShape>
+    </Animated.View>
+  );
+};
+
+export const FeedbackBubble = ({ today, anchorRef, onClose, onMismatch }) => {
+  const feedback = useOutfitFeedback({ today, onClose });
 
   const close = () => {
     if (!feedback.saving) onClose();
-  };
-
-  const measureRoot = () => {
-    rootRef.current?.measureInWindow((x, y) => setOrigin({ x, y }));
   };
 
   const choices = [
@@ -85,78 +132,38 @@ export const FeedbackBubble = ({ today, anchor, onClose, onMismatch }) => {
       : null,
   ].filter(Boolean);
 
-  // The heart's centre, in the Modal's own space.
-  const heartX = anchor.x - (origin?.x ?? 0) + anchor.width / 2;
-  const heartTop = anchor.y - (origin?.y ?? 0);
-  const arrowRight = clamp(
-    width - EDGE - heartX - ARROW / 2,
-    radii.tile / 2,
-    BUBBLE_WIDTH - radii.card - ARROW
-  );
-
   return (
-    <Modal visible transparent animationType="none" onRequestClose={close} statusBarTranslucent>
-      <View ref={rootRef} style={StyleSheet.absoluteFill} onLayout={measureRoot}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close" />
-
-        {origin ? (
-          <Animated.View
-            accessibilityViewIsModal
-            style={[
-              styles.bubble,
-              {
-                bottom: height - heartTop + space.xxs + ARROW_REACH,
-                opacity: shown,
-                transform: [
-                  {
-                    scale: shown.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [motion.pressedScale, 1],
-                    }),
-                  },
-                ],
-              },
-            ]}
-          >
-            {/* BUBBLE-SHAPE: card and arrow as one shape, the rows without
-                their boxes. */}
-            <BubbleShape
-              side="bottom"
-              arrowPlace={{ right: arrowRight }}
-              size={ARROW}
-              colours={addMenuBubble}
-              style={styles.card}
-            >
-              <View pointerEvents={feedback.saving ? "none" : "auto"}>
-              {choices.map((choice) => (
-                <View key={choice.key}>
-                  <ListRow
-                    label={choice.label}
-                    arrow={false}
-                    boxed={false}
-                    onPress={choice.onPress}
-                    leading={
-                      choice.icon ? (
-                        <ThinIcons name={choice.icon} size={iconSizes.regular} color={ink.main} />
-                      ) : (
-                        <View style={styles.noIcon} />
-                      )
-                    }
-                  />
-                  {/* Saving: the breathing bubble over the row picked. */}
-                  {feedback.saving === choice.key ? (
-                    <View style={styles.saving} pointerEvents="none">
-                      <BubbleLoader size={iconSizes.regular} fill={false} />
-                    </View>
-                  ) : null}
+    <PageOverlay anchorRef={anchorRef} onClose={close}>
+      {({ anchor, width }) => (
+        <Bubble anchor={anchor} pageWidth={width}>
+          <View pointerEvents={feedback.saving ? "none" : "auto"}>
+          {choices.map((choice) => (
+            <View key={choice.key}>
+              <ListRow
+                label={choice.label}
+                arrow={false}
+                boxed={false}
+                onPress={choice.onPress}
+                leading={
+                  choice.icon ? (
+                    <ThinIcons name={choice.icon} size={iconSizes.regular} color={ink.main} />
+                  ) : (
+                    <View style={styles.noIcon} />
+                  )
+                }
+              />
+              {/* Saving: the breathing bubble over the row picked. */}
+              {feedback.saving === choice.key ? (
+                <View style={styles.saving} pointerEvents="none">
+                  <BubbleLoader size={iconSizes.regular} fill={false} />
                 </View>
-              ))}
-              </View>
-            </BubbleShape>
-          </Animated.View>
-        ) : null}
-      </View>
-    </Modal>
+              ) : null}
+            </View>
+          ))}
+          </View>
+        </Bubble>
+      )}
+    </PageOverlay>
   );
 };
 

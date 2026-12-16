@@ -14,9 +14,10 @@ const TREND_POINTS = {
 
 const DEFAULT_TRENDS_LEVEL = 1;
 
-// From this level up, Today says which trend an outfit is on
-// (the trend's label is the whole note).
-const TREND_NOTE_MIN_LEVEL = 4;
+// TODAY-ACTIONS: Today says which trend an outfit is on to everyone now
+// (the app's Trends button). Was TREND_NOTE_MIN_LEVEL = 4 - only users who
+// care a lot about trends got the note. The points above still follow the
+// level.
 
 // A trend saved without an end date ends this many months after it's added.
 const TREND_DEFAULT_MONTHS = 3;
@@ -24,13 +25,25 @@ const TREND_DEFAULT_MONTHS = 3;
 // The most pieces (items) one trend can combine.
 const TREND_MAX_PIECES = 4;
 
-const TREND_LABEL_MAX_LENGTH = 120;
+// CAROUSEL: the Today note limit (shared/noteLimits.json - two lines in
+// the app's top panel). Was 120.
+const TREND_LABEL_MAX_LENGTH = require("../../shared/noteLimits.json").maxChars;
+
+// TREND-IMAGE (new): a trend's optional picture (services/trendImageService.js)
+// - the upload's most bytes and types, and the WebP it's made into.
+const TREND_IMAGE = {
+  maxBytes: 8 * 1024 * 1024,
+  types: ["image/jpeg", "image/png", "image/webp"],
+  width: 900,
+  quality: 82,
+  cacheSeconds: 30 * 24 * 60 * 60,
+};
 
 module.exports = {
   TREND_POINTS,
   DEFAULT_TRENDS_LEVEL,
-  TREND_NOTE_MIN_LEVEL,
   TREND_DEFAULT_MONTHS,
   TREND_MAX_PIECES,
   TREND_LABEL_MAX_LENGTH,
+  TREND_IMAGE,
 };

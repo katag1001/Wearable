@@ -1,6 +1,6 @@
 
 const { Footwear, Trend } = require("../models/AllModels.js");
-const { isShoeTrend, showsTrendNote, trendsForGender } = require("../services/trendService.js");
+const { isShoeTrend, trendsForGender } = require("../services/trendService.js");
 const { findPage } = require("../services/queryHelpers.js");
 const {
   deleteReplacedImage,
@@ -236,22 +236,23 @@ exports.getTodayFootwear = async (req, res) => {
   }
 
   try {
-    const [items, { gender, colour, trends: trendsLevel }, running] = await Promise.all([
+    const [items, { gender, colour }, running] = await Promise.all([
       Footwear.find({ userId }).sort({ _id: -1 }).lean(),
       getUserMatchingPreferences(userId),
       Trend.find({ until: { $gte: new Date() } }).sort({ added: -1 }).lean(),
     ]);
 
-    const shoeTrends = showsTrendNote(trendsLevel)
-      ? trendsForGender(running, gender)
-          .filter(isShoeTrend)
-          .map(({ label, plural, pieces: [piece] }) => ({
-            label,
-            plural,
-            footwear: piece.footwear,
-            colour: piece.colour,
-          }))
-      : [];
+    // TODAY-ACTIONS: to everyone (was only users who care a lot about
+    // trends); TREND-IMAGE: with each one's picture key.
+    const shoeTrends = trendsForGender(running, gender)
+      .filter(isShoeTrend)
+      .map(({ label, plural, imageKey, pieces: [piece] }) => ({
+        label,
+        plural,
+        imageKey: imageKey || null,
+        footwear: piece.footwear,
+        colour: piece.colour,
+      }));
 
     return res.json({ items, gender, colourLevel: colour, shoeTrends });
   } catch (error) {
