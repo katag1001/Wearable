@@ -58,13 +58,14 @@ test("buildClothingFilter keeps items with any chosen tag and any chosen subtype
   const filter = buildClothingFilter(
     USER,
     parseClothingQuery({
-      tags: "Work,Party",
+      tags: "Business casual,Party,Old tag",
       subtypes: "Jeans,Hoodie/sweatshirt",
     })
   );
 
   assert.deepEqual(filter.$and, [
-    { tags: { $in: ["Work", "Party"] } },
+    // A name with no code (ITEM-TAGS) is dropped.
+    { tags: { $in: ["Business casual", "Party"] } },
     { subtype: { $in: ["Jeans", "Hoodie/sweatshirt"] } },
   ]);
 });

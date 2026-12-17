@@ -10,6 +10,7 @@ const { Match, Clothes } = require("../models/AllModels.js");
 const { describeOutfit } = require("./outfitEvaluator.js");
 const { buildMatchingContext } = require("./matchService.js");
 const { UNPROTECTED_MATCH_FILTER } = require("./matchProtection.js");
+const { itemView } = require("../utils/outfitLabels.js");
 
 const SEASON_FLAGS = ["spring", "summer", "autumn", "winter"];
 const REFRESHED_FIELDS = ["min_temp", "max_temp", ...SEASON_FLAGS];
@@ -64,7 +65,8 @@ async function refreshOutfitTemperatures(userId, { gender, colour, temperature, 
     Clothes.find({ userId }).lean(),
   ]);
 
-  const itemsById = new Map(clothes.map((item) => [String(item._id), item]));
+  // ITEM-TAGS: lean items - tag names put back before describing outfits.
+  const itemsById = new Map(clothes.map((item) => [String(item._id), itemView(item)]));
   const context = buildMatchingContext({ gender, colour, temperature, formalityMixing });
   const updates = planTemperatureRefresh(matches, itemsById, context);
 

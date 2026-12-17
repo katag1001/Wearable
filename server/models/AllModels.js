@@ -251,11 +251,12 @@ imageKey: { type: String, default: "" },
 // by the app. "" = none (no photo, no see-through parts, or not made yet).
 photoMask: { type: String, default: "" },
 
+// No index of its own: queries on userId alone use the { userId, _id }
+// index below (a compound index serves queries on its first field).
 userId: {
 type: mongoose.Schema.Types.ObjectId,
 ref: "User",
 required: true,
-index: true,
 },
 
 // No temperature range here - only matches have one, worked out from their
@@ -269,10 +270,13 @@ type: { type: String, required: true },
 subtype: { type: String, required: true },
 
 lastWornDate: { type: Date, default: null },
-tags: { type: [String], required: false },
+// ITEM-TAGS: stored as codes (constants/outfitLabelCodes.js TAG_CODES),
+// read back as names (utils/outfitLabels.js). Assign a new array to change
+// one - never push into it in place.
+tags: { ...labelCodeField("tags"), required: false },
 // Occasions the photo analysis graded "possible" (tags are its "typical"
 // ones) - they count for people who mix more (services/occasionTagService.js).
-possibleTags: { type: [String], default: [] },
+possibleTags: { ...labelCodeField("tags"), default: [] },
 
 timesWorn: { type: Number, default: 0 },
 timesWornThisYear: { type: Number, default: 0 },
@@ -313,6 +317,11 @@ sleeves: { type: String, enum: [...SLEEVES, null], default: undefined },
 wearWithTights: { type: Boolean },
 
 analysis: { type: analysisSchema, default: undefined },
+}, {
+// ITEM-TAGS: responses and toObject() give the tag names
+// (utils/outfitLabels.js), without adding an `id` copy of `_id`.
+toJSON: { getters: true, virtuals: false },
+toObject: { getters: true, virtuals: false },
 });
 
 // My Clothes pages through a user's items newest first
@@ -376,16 +385,6 @@ const todaySchema = new mongoose.Schema({
   rank: {
     type: Number,
     default: null,
-  },
-
-  // The outfit's Today score and its parts when the list was built
-  // (todayScoreService.js todayScoreBreakdown) - shown on the web Today
-  // page only, to see how the scoring moves outfits.
-  scoreBreakdown: {
-    saved: Number,
-    trend: Number,
-    favouriteItem: Number,
-    total: Number,
   },
 
   // The trend the outfit is on - Today's Trends button says so, using the
@@ -529,11 +528,12 @@ const preferencesSchema = new mongoose.Schema({
 
 const matchScoreSchema = new mongoose.Schema({
 
+  // No index of its own: the { userId, subtypeA, subtypeB } index below
+  // serves queries on userId alone.
   userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
     required: true,
-    index: true,
   },
 
   subtypeA: { type: String, required: true },
@@ -567,11 +567,12 @@ imageKey: { type: String, default: "" },
 // PHOTO-MASK: as on clothes (services/photoMaskService.js).
 photoMask: { type: String, default: "" },
 
+// No index of its own: the { userId, _id } index below serves queries on
+// userId alone.
 userId: {
 type: mongoose.Schema.Types.ObjectId,
 ref: "User",
 required: true,
-index: true,
 },
 
 colors: { type: [String], required: true },
@@ -579,13 +580,19 @@ styles: { type: [String], required: true },
 subtype: { type: String, required: true },
 
 lastWornDate: { type: Date, default: null },
-tags: { type: [String], required: false },
+// ITEM-TAGS: codes, as on clothes.
+tags: { ...labelCodeField("tags"), required: false },
 
 timesWorn: { type: Number, default: 0 },
 timesWornThisYear: { type: Number, default: 0 },
 wornYear: { type: Number, default: null },
 
 analysis: { type: analysisSchema, default: undefined },
+}, {
+// ITEM-TAGS: responses and toObject() give the tag names
+// (utils/outfitLabels.js), without adding an `id` copy of `_id`.
+toJSON: { getters: true, virtuals: false },
+toObject: { getters: true, virtuals: false },
 });
 
 // The Footwear tab pages through a user's footwear newest first.

@@ -30,14 +30,14 @@ test("buildFootwearFilter combines colours, tags and subtypes (footwear has no s
     parseFootwearQuery({
       seasons: "winter,autumn",
       colors: "Black",
-      tags: "Work,Everyday",
+      tags: "Business casual,Errands",
       subtypes: "Ankle boots,Loafers",
     })
   );
 
   assert.deepEqual(filter.$and, [
     { colors: { $in: ["Black"] } },
-    { tags: { $in: ["Work", "Everyday"] } },
+    { tags: { $in: ["Business casual", "Errands"] } },
     { subtype: { $in: ["Ankle boots", "Loafers"] } },
   ]);
 });

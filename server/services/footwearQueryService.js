@@ -6,6 +6,7 @@ const {
   anyOfCondition,
   combineConditions,
 } = require("./queryHelpers.js");
+const { knownLabels } = require("../utils/outfitLabels.js");
 
 /*
  * Turns the Footwear tab's search / filters / page number (sent as
@@ -34,7 +35,10 @@ const colorsCondition = ({ colors }) => anyOfCondition("colors", colors);
 
 const stylesCondition = ({ styles }) => anyOfCondition("styles", styles);
 
-const tagsCondition = ({ tags }) => anyOfCondition("tags", tags);
+// ITEM-TAGS: tags are stored as codes - a name with no code is dropped,
+// and a filter of only such names matches nothing (an empty $in).
+const tagsCondition = ({ tags = [] }) =>
+  tags.length > 0 ? { tags: { $in: knownLabels("tags", tags) } } : null;
 
 const subtypesCondition = ({ subtypes }) =>
   anyOfCondition("subtype", subtypes);

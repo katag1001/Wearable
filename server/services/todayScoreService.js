@@ -6,8 +6,8 @@
 //  - trend points for being on current trends, by how much the user
 //    follows them (services/trendService.js);
 //  - FAVOURITE_ITEM_BONUS if any of its items is a favourite.
-// Pure - no DB access. todayScoreBreakdown gives the parts (shown on the
-// web Today page only, to see how scores are being moved).
+// Pure - no DB access. todayScoreBreakdown gives the parts (no longer
+// saved on Today entries - that test-only field was removed 2026-12-17).
 
 const { FAVOURITE_ITEM_BONUS } = require("../constants/todayOutfits.js");
 const { trendPoints, trendsOn } = require("./trendService.js");

@@ -463,7 +463,7 @@ Clothes.find({ userId }).select("type subtype").lean(),
 return res.json({
 colors,
 patterns,
-tags,
+tags: decodeLabels("tags", tags), // ITEM-TAGS: distinct gives the codes
 subtypesByType: groupSubtypesByType(typesAndSubtypes),
 });
 } catch (error) {
@@ -1407,7 +1407,7 @@ const buildToday = async ({
       ? findCollection(collectionPreferences?.collections, collectionId)
       : weekdayCollection(collectionPreferences, day_of_week);
 
-    const { rows, notice, breakdownOf, noteOf } = collection
+    const { rows, notice, noteOf } = collection
       ? await collectionRowsForToday({ userId, collection, todayRange, todayStart, hiddenIds })
       : await tagRowsForToday({ userId, todayRange, todayStart, hiddenIds, day_of_week, todayTag });
 
@@ -1447,7 +1447,6 @@ const buildToday = async ({
         outsideWeather,
         // WEATHER-NOTES (new): a collection's rows fit unless outside it.
         fitsToday: fitsToday ?? !outsideWeather,
-        scoreBreakdown: breakdownOf(match),
         trendNote: noteOf(match),
       }))
     );
@@ -1460,11 +1459,11 @@ const buildToday = async ({
 };
 
 // Today's list for a tag (the picked one, else the weekday's): { rows:
-// [{ match, withTights, outsideWeather, fitsToday }], notice, breakdownOf, noteOf }.
+// [{ match, withTights, outsideWeather, fitsToday }], notice, noteOf }.
 const tagRowsForToday = async ({ userId, todayRange, todayStart, hiddenIds, day_of_week, todayTag }) => {
   // Picking is shared with the Plan tab (services/dayOutfitService.js);
   // saving the list is Today's alone.
-  const { chosen, notice, breakdownOf, trendNoteOf: noteOf, temperature } =
+  const { chosen, notice, trendNoteOf: noteOf, temperature } =
     await selectOutfitsForDay({
       userId,
       todayRange,
@@ -1486,14 +1485,14 @@ const tagRowsForToday = async ({ userId, todayRange, todayStart, hiddenIds, day_
     fitsToday: fits(match),
   }));
 
-  return { rows, notice, breakdownOf, noteOf };
+  return { rows, notice, noteOf };
 };
 
 // Today's list from a collection (services/collectionDayService.js): the
 // outfits that fit the weather first - recently rejected ones kept out of
 // their top places - then the rest. No few-outfits notice.
 const collectionRowsForToday = async ({ userId, collection, todayRange, todayStart, hiddenIds }) => {
-  const { ordered, breakdownOf, trendNoteOf: noteOf } = await selectCollectionForDay({
+  const { ordered, trendNoteOf: noteOf } = await selectCollectionForDay({
     userId,
     collectionId: collection._id,
     todayRange,
@@ -1509,7 +1508,7 @@ const collectionRowsForToday = async ({ userId, collection, todayRange, todaySta
     ...outside,
   ];
 
-  return { rows, notice: null, breakdownOf, noteOf };
+  return { rows, notice: null, noteOf };
 };
 
 // Another tag for today, picked on the Today tab - today only, the weekly

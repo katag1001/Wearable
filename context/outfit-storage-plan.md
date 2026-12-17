@@ -162,3 +162,32 @@ It doesn't rematch or rescore anything. Deleted after it has run
 2. User reviews and commits; server deploys.
 3. Run the migration (user's go-ahead), check, delete the script.
 No new APK or eas update: the app gets the same JSON as before.
+
+## Follow-up 2026-12-17: items and leftovers (ITEM-TAGS) - BUILT, migrated
+
+Code comments are marked `ITEM-TAGS`. Run on the dev database with
+`server/scripts/migrateItemStorage.js --confirm` (one-off).
+
+- **Item tags as codes:** clothes `tags` + `possibleTags` and footwear
+  `tags` use the same append-only TAG_CODES as outfits
+  (`labelCodeField("tags")`, toJSON / toObject getters). Raw reads put the
+  names back with `itemView` / `decodeLabels`: the clothes and footwear
+  filter options (distinct), the Today shoe list
+  (`footwearControllers` lean), the planned shoe on the Plan list and the
+  temperature refresh's lean wardrobe. Tag filters drop names with no code
+  (`knownLabels`).
+- **Matching speed:** reading tags through the getter millions of times
+  slowed matching ~35%, so `processMatches` / `addOutersToOutfit` turn the
+  wardrobe into plain objects once (`plainItem`). Test wardrobe: 2.1 s
+  (was ~4.9 s on documents before this work), same 3,159 outfits.
+- **Indexes:** no userId-only index on clothes, footwear or match scores
+  (their compound indexes start with userId). Dropped by the script.
+- **Today `scoreBreakdown`** removed (test-only): no longer saved; the
+  score itself (todayScoreService) is unchanged.
+- **Preferences `favouriteColourFamilies`** removed from the saved data
+  (not in the schema since 2026-12-06).
+- **`footwearscores`** collection (empty, model removed in 2cb42fd) dropped.
+
+Both migration scripts are kept until the server is deployed: run each
+once more then (the old deployed code may have saved old-style data
+meanwhile), then delete them.

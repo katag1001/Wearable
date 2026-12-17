@@ -2,6 +2,7 @@
 const { Footwear, Trend } = require("../models/AllModels.js");
 const { isShoeTrend, trendsForGender } = require("../services/trendService.js");
 const { findPage } = require("../services/queryHelpers.js");
+const { decodeLabels, itemView } = require("../utils/outfitLabels.js"); // ITEM-TAGS
 const {
   deleteReplacedImage,
   destroyItemImages,
@@ -136,7 +137,7 @@ exports.getFootwearFilterOptions = async (req, res) => {
     return res.json({
       colors,
       styles,
-      tags,
+      tags: decodeLabels("tags", tags), // ITEM-TAGS: distinct gives the codes
       subtypes: listOwnedSubtypes(subtypes),
     });
   } catch (error) {
@@ -254,7 +255,8 @@ exports.getTodayFootwear = async (req, res) => {
         colour: piece.colour,
       }));
 
-    return res.json({ items, gender, colourLevel: colour, shoeTrends });
+    // ITEM-TAGS: lean shoes - tag names put back.
+    return res.json({ items: items.map(itemView), gender, colourLevel: colour, shoeTrends });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }

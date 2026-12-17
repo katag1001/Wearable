@@ -142,6 +142,12 @@ function buildRolePools(allItems, newItem) {
   return pools;
 }
 
+// ITEM-TAGS: the search reads every item's fields millions of times. A
+// Mongoose document works out its tag names from the stored codes on every
+// read, so the wardrobe is turned into plain objects (names already worked
+// out) once, up front - faster than searching documents ever was.
+const plainItem = (item) => (typeof item?.toObject === "function" ? item.toObject() : item);
+
 // Everything matching needs for one user, resolved once per run.
 function buildMatchingContext({
   gender,
@@ -435,13 +441,14 @@ async function loadMatchingContext(userId) {
 // saved in Match. A new outer outer is put over the user's saved outfits
 // (in Match) instead of a search; `outerBaseFilter` narrows which -
 // a rebuild leaves out the outfits it's replacing.
-async function processMatches(newItem, allItems, { into = Match, skipKeys = null, outerBaseFilter = {} } = {}) {
-  if (!ROLES.includes(newItem.type)) {
+async function processMatches(savedItem, allItems, { into = Match, skipKeys = null, outerBaseFilter = {} } = {}) {
+  if (!ROLES.includes(savedItem.type)) {
     return;
   }
 
+  const newItem = plainItem(savedItem);
   const userId = newItem.userId;
-  const wardrobe = allItems || (await Clothes.find({ userId }));
+  const wardrobe = (allItems || (await Clothes.find({ userId }))).map(plainItem);
   const outer = isOuterOuter(newItem);
 
   const [context, existingMatches, savedOutfits] = await Promise.all([
@@ -483,7 +490,7 @@ async function addOutersToOutfit(userId, matchId) {
     return;
   }
 
-  const wardrobe = await Clothes.find({ userId });
+  const wardrobe = (await Clothes.find({ userId })).map(plainItem);
   const outers = wardrobe.filter(isOuterOuter);
   const bases = savedOutfitBases([match], new Map(wardrobe.map((item) => [String(item._id), item])));
 
@@ -535,6 +542,7 @@ function isOnlyDuplicateKeyErrors(error) {
 }
 
 module.exports = {
+  plainItem,
   MAX_COMBINATIONS_EXPLORED,
   SEARCH_TIME_LIMIT_MS,
   MAX_NEW_MATCHES_PER_ITEM,

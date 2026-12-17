@@ -1,10 +1,13 @@
 // server/utils/outfitLabels.js
 //
 // OUTFIT-STORAGE (context/outfit-storage-plan.md, 2026-12-17): an outfit's
-// tags, colours and patterns are stored as small numbers
+// tags, colours and patterns - and a clothing item's or shoe's tags and
+// possibleTags (ITEM-TAGS, same day) - are stored as small numbers
 // (constants/outfitLabelCodes.js) instead of their names.
 //
-// labelCodeField(names) is the Match schema definition for one such list:
+// labelCodeField(list) is the schema definition for one such field; `list`
+// names its code list: "tags" (also for possibleTags), "colors" or
+// "patterns":
 //  - in: each name becomes its code - on new outfits, `$set` updates and
 //    query filters ({ tags: "Errands" }, $in, $all) alike. A name with no
 //    code is dropped from a saved list (it couldn't be shown anyway); in a
@@ -15,7 +18,8 @@
 // The getter hands back a NEW plain array each time: change these lists by
 // assigning a new array, never by pushing into `match.tags` in place.
 //
-// `.lean()` reads skip getters: decodeLabels does it by hand for those.
+// `.lean()` reads skip getters: decodeLabels / itemView do it by hand for
+// those.
 
 const { TAG_CODES, COLOUR_CODES, PATTERN_CODES } = require("../constants/outfitLabelCodes.js");
 
@@ -51,10 +55,31 @@ function labelsMatching(field, regex) {
 }
 
 // Codes -> names, for a list read without getters (lean reads, distinct).
+// `field`: the code list ("tags", "colors", "patterns").
 function decodeLabels(field, list) {
   const names = LABEL_LISTS[field];
 
   return Array.isArray(list) ? list.map((value) => (typeof value === "number" ? names[value] ?? value : value)) : list;
 }
 
-module.exports = { LABEL_FIELDS: Object.keys(LABEL_LISTS), labelCodeField, knownLabels, labelsMatching, decodeLabels };
+// ITEM-TAGS: a lean clothing item or shoe with its tag names put back.
+function itemView(item) {
+  if (!item) return item;
+
+  const view = { ...item };
+
+  ["tags", "possibleTags"].forEach((field) => {
+    if (field in view) view[field] = decodeLabels("tags", view[field]);
+  });
+
+  return view;
+}
+
+module.exports = {
+  LABEL_FIELDS: Object.keys(LABEL_LISTS),
+  labelCodeField,
+  knownLabels,
+  labelsMatching,
+  decodeLabels,
+  itemView,
+};

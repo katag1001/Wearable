@@ -90,3 +90,27 @@ test("label helpers: known names, names a search finds, codes back to names", ()
   assert.deepEqual(decodeLabels("tags", [3, 8]), ["Errands", "Day out"]);
   assert.deepEqual(decodeLabels("tags", ["Errands"]), ["Errands"]);
 });
+
+// ITEM-TAGS: clothing items and shoes store their tags as codes too.
+test("an item's tags and possibleTags store codes and read back names", () => {
+  const { Clothes, Footwear } = require("../models/AllModels.js");
+  const { itemView } = require("../utils/outfitLabels.js");
+
+  const item = new Clothes({ name: "Shirt", tags: ["Errands", "Old tag"], possibleTags: ["Party"], colors: ["Navy"] });
+  const stored = item.toObject({ getters: false });
+
+  assert.deepEqual([...stored.tags], [3]);
+  assert.deepEqual([...stored.possibleTags], [15]);
+  assert.deepEqual(item.toJSON().tags, ["Errands"]);
+  assert.deepEqual(item.possibleTags, ["Party"]);
+  assert.deepEqual([...stored.colors], ["Navy"]);
+
+  const shoe = new Footwear({ name: "Boots", tags: ["Day out"], colors: ["Black"], styles: [], subtype: "Ankle boots" });
+  assert.deepEqual([...shoe.toObject({ getters: false }).tags], [8]);
+
+  const query = Clothes.find({ tags: { $in: ["Errands"] } });
+  query.cast(Clothes);
+  assert.deepEqual(JSON.parse(JSON.stringify(query.getFilter())), { tags: { $in: [3] } });
+
+  assert.deepEqual(itemView({ _id: "x", tags: [3, 8], possibleTags: [15] }), { _id: "x", tags: ["Errands", "Day out"], possibleTags: ["Party"] });
+});
