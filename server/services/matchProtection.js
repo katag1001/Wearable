@@ -7,8 +7,8 @@
 // (collections - context/collections.md). The app's automatic clean-ups and
 // rematching (matchRefreshService) never delete or re-score these - they
 // may only refresh the labels copied from the items (colours, seasons,
-// ...). A mismatch is the user's own call and keeps only favourites,
-// user-built outfits and those in a collection (mismatchService.js). The one-off scripts in
+// ...). A mismatch is the user's own call and keeps only favourites, user-built outfits, those in a
+// collection and planned ones (mismatchService.js). The one-off scripts in
 // server/scripts are separate and say for themselves what they keep.
 
 const { MATCH_FIELDS } = require("../constants/editableFields.js");
@@ -16,6 +16,20 @@ const { MATCH_FIELDS } = require("../constants/editableFields.js");
 // Fields on the outfit edit page. Favouriting and wearing are their own
 // kind of interaction, covered by isProtectedMatch directly.
 const USER_EDIT_FIELDS = MATCH_FIELDS.filter((field) => !["favourite", "lastWornDate"].includes(field));
+
+// Every field isProtectedMatch reads. A query whose outfits go through
+// isProtectedMatch must select ALL of them - a field left out of a
+// projection reads as missing, and the outfit would look unprotected
+// (matchRefreshService.js selects them with this list).
+const PROTECTION_FIELDS = [
+  "favourite",
+  "userMade",
+  "userEdited",
+  "lastWornDate",
+  "timesWorn",
+  "plannedFor",
+  "collections",
+];
 
 function isProtectedMatch(match) {
   return (
@@ -53,4 +67,10 @@ function isManualEdit(match, fields) {
   );
 }
 
-module.exports = { USER_EDIT_FIELDS, UNPROTECTED_MATCH_FILTER, isProtectedMatch, isManualEdit };
+module.exports = {
+  USER_EDIT_FIELDS,
+  PROTECTION_FIELDS,
+  UNPROTECTED_MATCH_FILTER,
+  isProtectedMatch,
+  isManualEdit,
+};

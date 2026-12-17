@@ -11,8 +11,10 @@
 //    that changes what can be matched - the matrix compatibility check
 //    itself still never reads it.
 //  - Every outfit with both items is deleted, with its Today entries -
-//    except favourites, outfits the user built and outfits in one of the
-//    user's collections, which stay (the outfit on screen too). Worn and hand-edited outfits are deleted: unlike the
+//    except favourites, outfits the user built, outfits in one of the
+//    user's collections and outfits planned for a day (Plan tab - added
+//    2026-12-17, so a plan never disappears silently), which stay (the
+//    outfit on screen too). Worn and hand-edited outfits are deleted: unlike the
 //    automatic rematching (matchProtection.js), this is the user saying
 //    the items don't go together. If the outfit on screen is kept, it's
 //    hidden from today's list instead.
@@ -60,7 +62,7 @@ function parseMismatchPair(clothesIds, outfitClothes) {
 }
 
 // The outfits to delete: every one with both items, apart from favourites,
-// user-built ones and those in a collection.
+// user-built ones, those in a collection and planned ones.
 function mismatchedOutfitsFilter(userId, pair) {
   return {
     userId,
@@ -69,12 +71,14 @@ function mismatchedOutfitsFilter(userId, pair) {
     userMade: { $ne: true },
     // In one of the user's collections (context/collections.md).
     "collections.0": { $exists: false },
+    // Planned for a day on the Plan tab.
+    "plannedFor.0": { $exists: false },
   };
 }
 
 // "Always mismatch": the outfits to delete are every one with an item of
 // each subtype (`idsA`, `idsB` - the user's clothes of each), apart from
-// favourites, user-built ones and those in a collection.
+// favourites, user-built ones, those in a collection and planned ones.
 function mismatchedSubtypesFilter(userId, idsA, idsB) {
   return {
     userId,
@@ -83,6 +87,8 @@ function mismatchedSubtypesFilter(userId, idsA, idsB) {
     userMade: { $ne: true },
     // In one of the user's collections (context/collections.md).
     "collections.0": { $exists: false },
+    // Planned for a day on the Plan tab.
+    "plannedFor.0": { $exists: false },
   };
 }
 
@@ -98,7 +104,7 @@ async function idsOfSubtype(userId, subtype) {
 }
 
 // Returns { deletedMatchIds } (the outfit on screen among them unless it's
-// a favourite, user-built or in a collection), or { notFound: true } / { invalid: true }.
+// a favourite, user-built, in a collection or planned), or { notFound: true } / { invalid: true }.
 async function markMismatch(userId, matchId, clothesIds, { alwaysForSubtypes = false } = {}) {
   const match = await Match.findOne({ _id: matchId, userId }).select("clothes");
 

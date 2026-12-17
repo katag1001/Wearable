@@ -16,8 +16,8 @@
 // compatibility, layering, colour, pattern, shared tag), and
 // deletes the unprotected ones that fail.
 //
-// Protected outfits (matchProtection.js: favourites, user-made,
-// worn, or changed by hand) are never deleted, even when they no longer pass. They
+// Protected outfits (matchProtection.js: favourites, user-made, worn,
+// changed by hand, planned or in a collection) are never deleted, even when they no longer pass. They
 // only get the outfit fields fed by the item fields that changed
 // (ITEM_FIELD_TO_OUTFIT_FIELDS) refreshed, so the user's own edits to their
 // other fields survive. Their score, rejections and wear history are never
@@ -33,7 +33,7 @@ const { buildMatchingContext } = require("./matchService.js");
 const { passesHighLow } = require("./highLowService.js");
 const { getUserMatchingPreferences } = require("./matchScoreService.js");
 const { deleteMatches } = require("./matchLifecycleService.js");
-const { isProtectedMatch } = require("./matchProtection.js");
+const { isProtectedMatch, PROTECTION_FIELDS } = require("./matchProtection.js");
 
 // The outfit's season flags (services/seasonalityService.js): from its
 // fabrics, colours, season-named types and temperature range. A fabric
@@ -168,8 +168,11 @@ async function refreshMatchesForItem(item, changedItemFields) {
 
   const { userId } = item;
 
+  // Every field isProtectedMatch reads (PROTECTION_FIELDS) - without
+  // plannedFor and collections, planned outfits and those in a collection
+  // looked unprotected and were deleted on a rematch (fixed 2026-12-17).
   const matches = await Match.find({ userId, clothes: item._id })
-    .select("clothes favourite userMade userEdited lastWornDate timesWorn " + outfitFields.join(" "));
+    .select(["clothes", ...PROTECTION_FIELDS, ...outfitFields].join(" "));
 
   if (!matches.length) {
     return { updatedCount: 0, deletedCount: 0 };

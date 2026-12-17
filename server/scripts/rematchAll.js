@@ -4,7 +4,7 @@
 // Every match the user hasn't interacted with is deleted (with the Today
 // entries pointing at it), then processMatches runs for every clothing
 // item. Outfits the app protects (matchProtection.js) - favourites,
-// user-made, rated, worn and edited by hand - are kept untouched, and
+// user-made, worn, edited by hand, planned and in a collection - are kept untouched, and
 // matching skips outfits that already exist, so they aren't duplicated.
 // Personal score adjustments (MatchScore) are kept too.
 //

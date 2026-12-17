@@ -1718,7 +1718,8 @@ closes the screen and shows the next outfit.
   1. each item's `mismatchedWith` gets the other's id - automatic
      matching never pairs them again (3.3);
   2. every outfit containing both is deleted, with its Today entries -
-     **except favourites and user-built outfits**, which are kept - the
+     **except favourites, user-built outfits, outfits in a collection and
+     planned outfits** (planned added 2026-12-17), which are kept - the
      outfit on show too, which is then just hidden from today's list.
      Worn and hand-edited outfits are deleted: unlike automatic
      rematching (1.8), a mismatch is the user's own call. A deleted
@@ -1975,7 +1976,7 @@ run once and then deleted.
 
 | Script | What it does | Safe to run again? |
 |---|---|---|
-| `rematchAll.js` | Deletes every match the user hasn't interacted with (and the Today entries pointing at them), then runs `processMatches` for every clothing item under the current rules. Every outfit the app protects is kept (`matchProtection.js`: favourites, user-made, worn, edited by hand), and so are personal score adjustments. `--subtype "<name>"` limits it to outfits with that subtype. Only shows counts unless run with `--confirm`. Rebuilt outfits get new scores and temperature ranges, so run it after changing palettes, scoring, matching rules or `temperatureGroups.js` | Yes |
+| `rematchAll.js` | Deletes every match the user hasn't interacted with (and the Today entries pointing at them), then runs `processMatches` for every clothing item under the current rules. Every outfit the app protects is kept (`matchProtection.js`: favourites, user-made, worn, edited by hand, planned, in a collection), and so are personal score adjustments. `--subtype "<name>"` limits it to outfits with that subtype. Only shows counts unless run with `--confirm`. Rebuilt outfits get new scores and temperature ranges, so run it after changing palettes, scoring, matching rules or `temperatureGroups.js` | Yes |
 | `resetToday.js` | Clears every user's Today list so the app builds it again on the next load. Matches, wear history and scores are untouched. Only shows counts unless run with `--confirm` | Yes |
 
 The one-off migrations for the changes in Part 10 (subtype renames, the

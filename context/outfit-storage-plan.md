@@ -1,12 +1,15 @@
 # Outfit storage - Plan A: same outfits, stored leaner
 
-**Status 2026-12-17: steps 1-5 BUILT (uncommitted), migration script
-written, NOT run.** Code comments are marked `OUTFIT-STORAGE`. Tests: 579
-pass. Test wardrobe (batch 15) rerun: same 3,159 outfits and scores; a
-stored outfit is **352 B (was ~890 B)** before indexes. Next: user commits
-+ server deploys, then `node server/scripts/migrateOutfitStorage.js`
-(dry run) and `--confirm`, then the checks in step 7, then delete the
-script.
+**Status 2026-12-17: steps 1-5 BUILT (uncommitted). Migration RUN on the
+dev database 2026-12-17** (31 outfits; old indexes dropped; plan index
+partial and used by all three plan queries - checked with explain()).
+Code comments are marked `OUTFIT-STORAGE`. Tests pass. Test wardrobe
+(batch 15) rerun: same 3,159 outfits and scores; a stored outfit is
+**352 B (was ~890 B)** before indexes. Still to do: user commits + server
+deploys, then run the script once more (the old server may have saved
+old-style outfits meanwhile - it only changes those), then delete it.
+The per-outfit figure in context/cost-plan.md (and its page) is still
+the old ~1.4 KB.
 
 Made 2026-12-17. Goal: store every outfit (Match / PendingMatch) in far
 fewer bytes, with nothing changing for the user and no limit on outfits.

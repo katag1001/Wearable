@@ -38,6 +38,9 @@ plannedFor: [{ date: "2026-11-14", footwear: <Footwear id or null> }]
   by the app (add to `matchProtection.js` `isProtectedMatch` and
   `UNPROTECTED_MATCH_FILTER`). Once the day has passed it is protected
   anyway, by being worn.
+  Since 2026-12-17 a mismatch keeps planned outfits too (`mismatchService.js`),
+  and the item rematch loads `plannedFor` before checking protection - it
+  didn't, so planned outfits were deleted when an item was rematched.
 - Deleting the outfit (directly or via a deleted item) just drops its plans.
 
 ## On the day: the plan becomes a real "worn today" (option 3)
