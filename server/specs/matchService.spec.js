@@ -137,7 +137,7 @@ test("two items of the same subtype are never put in the same outfit", () => {
     tshirtA, [tshirtA, tshirtB, jeans], context(openBaseline(["Short t-shirt", "Jeans"]))
   );
 
-  assert.equal(results.find((r) => r.topCount === 2), undefined);
+  assert.equal(results.find((r) => r.clothes.includes(tshirtA._id) && r.clothes.includes(tshirtB._id)), undefined);
   assert.equal(results.length, 1);
 });
 
@@ -215,7 +215,7 @@ test("Overalls are only matched in shapes with a top", () => {
   );
 
   assert.notEqual(results.length, 0);
-  results.forEach((result) => assert.equal(result.topCount, 1));
+  results.forEach((result) => assert.ok(result.clothes.includes(tshirt._id)));
 });
 
 test("the search stops once the budget's time limit has passed", () => {

@@ -102,7 +102,7 @@ test("outfitFieldsFor maps item fields to the outfit fields they feed", () => {
   assert.deepEqual(outfitFieldsFor(["fabric"]).sort(), ["max_temp", "min_temp", ...seasons].sort());
   assert.deepEqual(outfitFieldsFor(["subtype"]).sort(), ["max_temp", "min_temp", "tights", ...seasons].sort());
   assert.ok(outfitFieldsFor(["colors"]).includes("summer"));
-  assert.ok(outfitFieldsFor(["type"]).includes("hasOuter"));
+  assert.deepEqual(outfitFieldsFor(["type"]).sort(), ["max_temp", "min_temp", "tights", ...seasons].sort());
 });
 
 test("isProtectedMatch covers favourites, user-made, worn and hand-edited outfits", () => {

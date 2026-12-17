@@ -49,6 +49,7 @@ const {
   startOutfitRebuild,
 } = require("../services/outfitRebuildService.js");
 const { getColorRules } = require("../utils/colorPalettes.js");
+const { decodeLabels } = require("../utils/outfitLabels.js"); // OUTFIT-STORAGE
 const {
   findPage,
   parseIdList,
@@ -804,10 +805,11 @@ const clothes = await Clothes.find({ _id: { $in: clothesIds }, userId })
 .select(CLOTHES_CARD_FIELDS)
 .lean();
 
+// OUTFIT-STORAGE: distinct gives the stored codes - back to names.
 return res.json({
-colors,
-patterns,
-tags,
+colors: decodeLabels("colors", colors),
+patterns: decodeLabels("patterns", patterns),
+tags: decodeLabels("tags", tags),
 clothesByCategory: groupClothesByType(clothes),
 });
 } catch (error) {

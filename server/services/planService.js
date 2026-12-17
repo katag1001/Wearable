@@ -20,6 +20,7 @@
 
 const { Match, Clothes, Footwear } = require("../models/AllModels.js");
 const { isValidId } = require("./queryHelpers.js");
+const { outfitView } = require("../utils/storedMatch.js");
 const { countWear, wearClothes, wornValuesOf } = require("./wearService.js");
 const { rememberShoe } = require("./matchFootwearService.js");
 const { applyFavouriteScore } = require("./matchFavouriteService.js");
@@ -244,7 +245,8 @@ const listPlans = async (userId, from, to, clothesFields) => {
         .filter((entry) => entry.date >= from && entry.date <= to)
         .map((entry) => ({
           date: entry.date,
-          outfit: { matchId: { ...match, plannedFor: undefined } },
+          // OUTFIT-STORAGE: a lean outfit - names and defaults put back.
+          outfit: { matchId: { ...outfitView(match), plannedFor: undefined } },
           footwear: entry.footwear ?? null,
         }))
     )

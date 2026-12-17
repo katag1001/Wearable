@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { clothesKey } = require("../utils/clothesKey.js");
+const { labelCodeField } = require("../utils/outfitLabels.js");
 const { STORED_PATTERNS, PLAIN } = require("../constants/patternRules.js");
 const FABRICS = require("../../shared/fabrics.json").map(({ name }) => name);
 const { LENGTHS, RISES, SLEEVES } = require("../constants/proportions.js");
@@ -68,19 +69,22 @@ required: true,
 },
 ],
 
-// The sorted clothing ids as one string (server/utils/clothesKey.js), set
-// automatically from `clothes` before every save. Unique per user, so the
-// same outfit can never be saved twice.
+// A short fingerprint of the sorted clothing ids (server/utils/clothesKey.js),
+// set automatically from `clothes` before every save. Unique per user, so
+// the same outfit can never be saved twice.
 clothesKey: { type: String, required: true },
 
 userId: {
 type: mongoose.Schema.Types.ObjectId,
 ref: "User",
 required: true,
-index: true,
 },
 
-colors: { type: [String], required: true },
+// OUTFIT-STORAGE: colours, patterns and tags are stored as codes
+// (constants/outfitLabelCodes.js) and read back as names
+// (utils/outfitLabels.js). Assign a new array to change one - never push
+// into it in place.
+colors: { ...labelCodeField("colors"), required: true },
 min_temp: { type: Number, required: true },
 max_temp: { type: Number, required: true },
 // min_temp/max_temp are without tights. True when the outfit's items allow
@@ -91,13 +95,6 @@ tights: { type: Boolean, default: false },
 // or the outfit's edit page). The outfit takes tights only when `tights`
 // is true and this isn't.
 noTights: { type: Boolean, default: false },
-type: { type: String, required: true },
-hasOuter: { type: Boolean, default: false },
-
-topCount: { type: Number, default: 0 },
-bottomCount: { type: Number, default: 0 },
-onepieceCount: { type: Number, default: 0 },
-outerCount: { type: Number, default: 0 },
 
 // The seasons the outfit belongs to, from its fabrics, colours, types and
 // temperature range (services/seasonalityService.js outfitSeasonFlags) -
@@ -108,8 +105,8 @@ autumn: { type: Boolean, required: true },
 winter: { type: Boolean, required: true },
 
 // Every item's pattern (services/outfitEvaluator.js describeOutfit).
-patterns: { type: [String], default: [] },
-tags: { type: [String], required: false },
+patterns: { ...labelCodeField("patterns"), default: [] },
+tags: { ...labelCodeField("tags"), required: false },
 
 // The user's collections this outfit is in (Preferences.collections ids -
 // context/collections.md). Only for choosing outfits: matching and scoring
@@ -205,7 +202,17 @@ min: 0,
 max: 100,
 validate: { validator: Number.isInteger, message: "score must be a whole number" },
 },
+}, {
+// OUTFIT-STORAGE: responses and toObject() give the label names
+// (utils/outfitLabels.js), without adding an `id` copy of `_id`.
+toJSON: { getters: true, virtuals: false },
+toObject: { getters: true, virtuals: false },
 });
+
+// OUTFIT-STORAGE (context/outfit-storage-plan.md): the indexes. Every
+// outfit pays for each one, so there are only these - no index on userId
+// alone (any query on userId alone uses the score index: a compound index
+// serves queries on its first field).
 
 // My Outfits pages through a user's matches highest score first
 // (HIGHEST_SCORE_FIRST in server/services/queryHelpers.js).
@@ -214,7 +221,11 @@ matchSchema.index({ userId: 1, score: -1, _id: -1 });
 matchSchema.index({ userId: 1, clothesKey: 1 }, { unique: true });
 
 // The Plan tab's calendar and the day's plan (services/planService.js).
-matchSchema.index({ userId: 1, "plannedFor.date": 1 });
+// Partial: only outfits that are planned are in it.
+matchSchema.index(
+  { userId: 1, "plannedFor.date": 1 },
+  { partialFilterExpression: { "plannedFor.date": { $exists: true } } }
+);
 
 // Runs for save() and insertMany() alike.
 matchSchema.pre("validate", function () {

@@ -13,6 +13,7 @@ const { Match, Preferences } = require("../models/AllModels.js");
 const { COLLECTION_LIMIT } = require("../constants/collections.js");
 const { CLOTHES_CARD_FIELDS } = require("../services/matchQueryService.js");
 const { isValidId } = require("../services/queryHelpers.js");
+const { outfitView } = require("../utils/storedMatch.js");
 const {
   cleanCollectionName,
   collectionDayValue,
@@ -68,7 +69,8 @@ exports.listCollections = async (req, res) => {
             .lean(),
         ]);
 
-        return { ...shown(collection), count, cover };
+        // OUTFIT-STORAGE: a lean outfit - names and defaults put back.
+        return { ...shown(collection), count, cover: outfitView(cover) };
       })
     );
 

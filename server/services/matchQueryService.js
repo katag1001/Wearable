@@ -8,11 +8,11 @@ const {
   isValidId,
   searchRegex,
   anySeasonCondition,
-  anyOfCondition,
   combineConditions,
 } = require("./queryHelpers.js");
 const { closeMatchBounds } = require("./temperatureService.js");
 const { TIGHTS_SHIFT } = require("./tightsService.js");
+const { knownLabels, labelsMatching } = require("../utils/outfitLabels.js");
 
 /*
  * Turns the My Outfits page's search / filters / page number (sent as
@@ -63,16 +63,19 @@ const parseMatchQuery = (query = {}) => {
 // Outfit search also matches the names of the clothes inside each outfit.
 // Those names live on Clothes, so the matching item ids are found first
 // (see findClothesIdsMatchingSearch) and passed in here.
+//
+// OUTFIT-STORAGE: colours, patterns and tags are stored as codes, which a
+// regex can't search - so the names the search text finds are worked out
+// first and looked for by name (the schema turns them into codes).
 const buildSearchCondition = (search, matchingClothesIds = []) => {
   const regex = searchRegex(search);
+  const labelConditions = ["colors", "patterns", "tags"]
+    .map((field) => [field, labelsMatching(field, regex)])
+    .filter(([, names]) => names.length > 0)
+    .map(([field, names]) => ({ [field]: { $in: names } }));
 
   return {
-    $or: [
-      { clothes: { $in: matchingClothesIds } },
-      { colors: regex },
-      { patterns: regex },
-      { tags: regex },
-    ],
+    $or: [{ clothes: { $in: matchingClothesIds } }, ...labelConditions],
   };
 };
 
@@ -91,11 +94,17 @@ const seasonButtonCondition = ({ season }) =>
 
 const seasonsCondition = ({ seasons }) => anySeasonCondition(seasons);
 
-const colorsCondition = ({ colors }) => anyOfCondition("colors", colors);
+// OUTFIT-STORAGE: a name with no code (utils/outfitLabels.js) can't be in
+// any outfit - it's dropped, and a filter of only such names matches
+// nothing (an empty $in), as it did before.
+const labelCondition = (field, values = []) =>
+  values.length > 0 ? { [field]: { $in: knownLabels(field, values) } } : null;
 
-const patternsCondition = ({ patterns }) => anyOfCondition("patterns", patterns);
+const colorsCondition = ({ colors }) => labelCondition("colors", colors);
 
-const tagsCondition = ({ tags }) => anyOfCondition("tags", tags);
+const patternsCondition = ({ patterns }) => labelCondition("patterns", patterns);
+
+const tagsCondition = ({ tags }) => labelCondition("tags", tags);
 
 const collectionsCondition = ({ collections = [] }) =>
   collections.length > 0 ? { collections: { $in: collections } } : null;

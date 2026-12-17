@@ -35,7 +35,6 @@ const { getUserMatchingPreferences } = require("./matchScoreService.js");
 const { deleteMatches } = require("./matchLifecycleService.js");
 const { isProtectedMatch } = require("./matchProtection.js");
 
-const ROLE_COUNT_FIELDS = ["topCount", "bottomCount", "onepieceCount", "outerCount", "hasOuter"];
 // The outfit's season flags (services/seasonalityService.js): from its
 // fabrics, colours, season-named types and temperature range. A fabric
 // also moves the temperature range (presetTemperatureService.js step 2).
@@ -54,7 +53,7 @@ const ITEM_FIELD_TO_OUTFIT_FIELDS = {
   rise: [],
   offShoulder: [],
   sleeves: [],
-  type: ["min_temp", "max_temp", "tights", ...ROLE_COUNT_FIELDS, ...SEASON_FLAGS],
+  type: ["min_temp", "max_temp", "tights", ...SEASON_FLAGS],
 };
 
 const MATCHING_ITEM_FIELDS = Object.keys(ITEM_FIELD_TO_OUTFIT_FIELDS);

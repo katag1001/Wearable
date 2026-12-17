@@ -60,17 +60,17 @@ test("buildMatchFilter requires every selected item but any listed colour/patter
     USER,
     parseMatchQuery({
       items: `${ID_A},${ID_B}`,
-      colors: "blue",
-      patterns: "Stripe",
-      tags: "work",
+      colors: "Navy,Teal",
+      patterns: "Check",
+      tags: "Errands",
       favourite: "true",
     })
   );
 
   assert.deepEqual(filter.$and, [
-    { colors: { $in: ["blue"] } },
-    { patterns: { $in: ["Stripe"] } },
-    { tags: { $in: ["work"] } },
+    { colors: { $in: ["Navy", "Teal"] } },
+    { patterns: { $in: ["Check"] } },
+    { tags: { $in: ["Errands"] } },
     { favourite: true },
     { clothes: { $all: [ID_A, ID_B] } },
   ]);
@@ -121,19 +121,35 @@ test("buildMatchFilter matches nothing for an invalid ?item= id", () => {
 });
 
 test("buildMatchFilter searches clothing names (via ids), colours, patterns and tags", () => {
-  const filter = buildMatchFilter(
-    USER,
-    parseMatchQuery({ search: "  Lin.en " }),
-    [ID_A]
-  );
+  const filter = buildMatchFilter(USER, parseMatchQuery({ search: "  GREEN " }), [ID_A]);
 
   const [search] = filter.$and;
-  const [clothes, colors] = search.$or;
 
-  assert.deepEqual(clothes, { clothes: { $in: [ID_A] } });
-  // Special characters are matched literally and case is ignored.
-  assert.ok(colors.colors.test("dark LIN.EN"));
-  assert.ok(!colors.colors.test("linxen"));
+  // Case is ignored; the names the text finds are searched for, as names.
+  assert.deepEqual(search.$or, [
+    { clothes: { $in: [ID_A] } },
+    { colors: { $in: ["Lime Green", "Green", "Olive Green", "Forest Green"] } },
+  ]);
+});
+
+test("buildMatchFilter searches patterns and tags by the names the text finds, matched literally", () => {
+  const [search] = buildMatchFilter(USER, parseMatchQuery({ search: "party" }), []).$and;
+
+  assert.deepEqual(search.$or, [
+    { clothes: { $in: [] } },
+    { tags: { $in: ["Garden party / daytime event", "Party", "Cocktail party", "Festive party"] } },
+  ]);
+
+  // Special characters are matched literally.
+  const [literal] = buildMatchFilter(USER, parseMatchQuery({ search: "Graphic.slogan" }), []).$and;
+  assert.deepEqual(literal.$or, [{ clothes: { $in: [] } }]);
+});
+
+test("buildMatchFilter drops names with no code, and only such names match nothing", () => {
+  assert.deepEqual(buildMatchFilter(USER, parseMatchQuery({ tags: "Errands,Old tag" })).$and, [
+    { tags: { $in: ["Errands"] } },
+  ]);
+  assert.deepEqual(buildMatchFilter(USER, parseMatchQuery({ colors: "blue" })).$and, [{ colors: { $in: [] } }]);
 });
 
 test("groupClothesByType groups by type and ignores unknown types", () => {

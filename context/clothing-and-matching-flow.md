@@ -1359,14 +1359,15 @@ deadline.
         | Field | Value |
         |---|---|
         | `clothes` | item ids |
-        | `type` | `"match"` |
         | `colors` | union of item colours |
         | `styles` | union of item styles (e.g. `["Plain", "Patterned"]`) |
         | `tags` | tags held by **every** item (`computeMatchTags`) |
         | `min_temp` / `max_temp` | whole numbers, from `computePresetTemperatureRange` |
         | `spring`…`winter` | the season flags (3.8) |
-        | `topCount` / `bottomCount` / `onepieceCount` / `outerCount` | role counts |
-        | `hasOuter` | `outerCount > 0` |
+
+        (`type`, the role counts and `hasOuter` were removed 2026-12-17 -
+        nothing read them. Colours, patterns and tags are **stored as
+        codes** and read back as names: `context/outfit-storage-plan.md`.)
 
    3. **`validateOutfit`** re-runs the full compatibility check, the
       layering rules, pattern and colour. By construction this always
@@ -1385,10 +1386,14 @@ a time (`saveMatchesBestFirst`). Before each chunk, if less than
 **`INSERT_STOP_MARGIN_MS` = 15 seconds** of the Vercel deadline is left,
 saving stops with a warning in the logs - the best outfits are already
 saved. Nothing is ever removed or updated here. Automatic matching only
-adds.
+adds. Each outfit is saved **without the fields still at their default**
+(not favourite, never worn, no plans... - `utils/storedMatch.js`,
+`context/outfit-storage-plan.md`); reads through Mongoose show the
+defaults as before.
 
-**No duplicate outfits.** Every match has a `clothesKey`: its sorted
-clothing ids as one string (`server/utils/clothesKey.js`), set
+**No duplicate outfits.** Every match has a `clothesKey`: a short
+fingerprint (16 characters of SHA-256) of its sorted clothing ids
+(`server/utils/clothesKey.js`), set
 automatically before every save by a hook on the Match model. The index
 `{ userId, clothesKey }` is unique, so the same outfit can't be saved twice
 even when two matching runs overlap (two quick edits, or several items

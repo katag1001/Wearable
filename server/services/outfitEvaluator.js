@@ -4,7 +4,7 @@
 // the two outfit-level operations everything else calls:
 //
 //  - describeOutfit: ALWAYS runs, and NEVER rejects a user-made outfit. It
-//    computes the descriptive fields (temperature, role counts, tags,
+//    computes the descriptive fields (temperature, tags,
 //    season flags, combined colours/patterns) for any finished item-set -
 //    auto-generated or manually built by the user. The temperature range
 //    comes from the outfit's subtypes alone, so it never causes a
@@ -42,32 +42,6 @@ const { outfitSeasonFlags } = require("./seasonalityService.js");
 const { getColorRules } = require("../utils/colorPalettes.js");
 const { pairBlock, outfitBlock } = require("./proportionRules.js");
 
-const ROLE_TYPE_TO_COUNT_FIELD = {
-  top: "topCount",
-  bottom: "bottomCount",
-  onepiece: "onepieceCount",
-  outer: "outerCount",
-};
-
-function countRoles(items) {
-  const counts = {
-    topCount: 0,
-    bottomCount: 0,
-    onepieceCount: 0,
-    outerCount: 0,
-  };
-
-  items.forEach((item) => {
-    const field = ROLE_TYPE_TO_COUNT_FIELD[item.type];
-
-    if (field) {
-      counts[field] += 1;
-    }
-  });
-
-  return counts;
-}
-
 // `gender` picks the gender-specific tag requirements (constants/occasionTags.js);
 // `colorRules` (the user's colour level, utils/colorPalettes.js) the palettes
 // whose seasons count towards the season flags.
@@ -83,8 +57,6 @@ function describeOutfit(
     return null;
   }
 
-  const roleCounts = countRoles(items);
-
   const colors = [...new Set(items.flatMap((item) => item.colors || []))];
   const seasons = outfitSeasonFlags({
     items,
@@ -98,7 +70,6 @@ function describeOutfit(
 
   return {
     clothes: items.map((item) => item._id),
-    type: "match",
     colors,
     patterns,
     tags,
@@ -106,8 +77,6 @@ function describeOutfit(
     max_temp,
     tights: canWearTights(items),
     ...seasons,
-    ...roleCounts,
-    hasOuter: roleCounts.outerCount > 0,
   };
 }
 
@@ -149,4 +118,4 @@ function validateOutfit(items, { baselineMatrix, layeringRules, colorRules, patt
   return true;
 }
 
-module.exports = { describeOutfit, validateOutfit, countRoles };
+module.exports = { describeOutfit, validateOutfit };

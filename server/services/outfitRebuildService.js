@@ -122,7 +122,9 @@ async function swapInRebuiltOutfits(userId, rebuild) {
 
   for (let start = 0; start < outfits.length; start += SWAP_CHUNK_SIZE) {
     try {
-      await Match.insertMany(outfits.slice(start, start + SWAP_CHUNK_SIZE), { ordered: false });
+      // OUTFIT-STORAGE: lean, so they stay as stored - no defaults added
+      // back (utils/storedMatch.js); they were validated going into PendingMatch.
+      await Match.insertMany(outfits.slice(start, start + SWAP_CHUNK_SIZE), { ordered: false, lean: true });
     } catch (error) {
       // Already in Match: a repeated swap, or the same as a protected outfit.
       if (!isOnlyDuplicateKeyErrors(error)) {

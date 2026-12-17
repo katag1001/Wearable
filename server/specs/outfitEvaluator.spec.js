@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { describeOutfit, validateOutfit, countRoles } = require("../services/outfitEvaluator.js");
+const { describeOutfit, validateOutfit } = require("../services/outfitEvaluator.js");
 const { getColorRules } = require("../utils/colorPalettes.js");
 const { computePresetTemperatureRange } = require("../services/presetTemperatureService.js");
 
@@ -23,22 +23,7 @@ function item(overrides) {
   };
 }
 
-test("countRoles tallies each type independently", () => {
-  const items = [
-    item({ subtype: "a", type: "top" }),
-    item({ subtype: "b", type: "top" }),
-    item({ subtype: "c", type: "bottom" }),
-  ];
-
-  assert.deepEqual(countRoles(items), {
-    topCount: 2,
-    bottomCount: 1,
-    onepieceCount: 0,
-    outerCount: 0,
-  });
-});
-
-test("describeOutfit computes temperature, role counts, hasOuter, and merges tags/colours/patterns", () => {
+test("describeOutfit computes temperature and merges tags/colours/patterns", () => {
   const items = [
     item({ subtype: "Short t-shirt", type: "top", colors: ["Cream"], pattern: "Plain", tags: ["Everyday"] }),
     item({ subtype: "Jeans", type: "bottom", colors: ["Tan"], pattern: "Plain", tags: ["Everyday"] }),
@@ -50,10 +35,9 @@ test("describeOutfit computes temperature, role counts, hasOuter, and merges tag
   assert.equal(result.min_temp, min_temp);
   assert.equal(result.max_temp, max_temp);
   assert.deepEqual(result.clothes, ["Short t-shirt", "Jeans"]);
-  assert.equal(result.topCount, 1);
-  assert.equal(result.bottomCount, 1);
-  assert.equal(result.outerCount, 0);
-  assert.equal(result.hasOuter, false);
+  for (const gone of ["type", "topCount", "bottomCount", "onepieceCount", "outerCount", "hasOuter"]) {
+    assert.equal(gone in result, false);
+  }
   assert.deepEqual(new Set(result.colors), new Set(["Cream", "Tan"]));
   assert.deepEqual(result.patterns, ["Plain"]);
   assert.deepEqual(result.tags, ["Everyday"]);

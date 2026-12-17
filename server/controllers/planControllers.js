@@ -7,6 +7,7 @@
 // local "YYYY-MM-DD".
 
 const { Match } = require("../models/AllModels.js");
+const { outfitView } = require("../utils/storedMatch.js");
 const { OCCASION_TAGS } = require("../constants/occasionTags.js");
 const { PLAN_OUTFIT_LIMIT, PLANNED_NEARBY_DAYS } = require("../constants/planning.js");
 const {
@@ -102,7 +103,8 @@ exports.suggestForDay = async (req, res) => {
     const shown = await Match.find({ _id: { $in: chosen.map((match) => match._id) }, userId })
       .populate("clothes", TODAY_CLOTHES_FIELDS)
       .lean();
-    const byId = new Map(shown.map((match) => [String(match._id), match]));
+    // OUTFIT-STORAGE: lean outfits - names and defaults put back.
+    const byId = new Map(shown.map((match) => [String(match._id), outfitView(match)]));
 
     const outfits = chosen
       .filter((match) => byId.has(String(match._id)))

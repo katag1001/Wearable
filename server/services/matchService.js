@@ -94,6 +94,7 @@ const { scoreItemSet } = require("./autoOutfitScore.js");
 const { isOuterOuter } = require("./layerVisibility.js");
 const { outersOverOutfits, savedOutfitBases } = require("./outerMatchService.js");
 const { clothesKey } = require("../utils/clothesKey.js");
+const { insertStoredMatches } = require("../utils/storedMatch.js");
 const { msUntilDeadline } = require("../utils/functionDeadline.js");
 const { MIN_PAIR_SCORE, DEFAULT_PATTERN_LEVEL } = require("../constants/scoring.js");
 const {
@@ -506,6 +507,8 @@ async function addOutersToOutfit(userId, matchId) {
 // Saves in chunks, best first, until done or the Vercel deadline is close.
 // A chunk keeps going past an outfit another run already saved (unordered
 // insert) and that duplicate is ignored; any other error is thrown.
+// OUTFIT-STORAGE: saved without their unused default fields
+// (utils/storedMatch.js).
 async function saveMatchesBestFirst(matches, model = Match) {
   for (let start = 0; start < matches.length; start += INSERT_CHUNK_SIZE) {
     if (msUntilDeadline() < INSERT_STOP_MARGIN_MS) {
@@ -516,7 +519,7 @@ async function saveMatchesBestFirst(matches, model = Match) {
     }
 
     try {
-      await model.insertMany(matches.slice(start, start + INSERT_CHUNK_SIZE), { ordered: false });
+      await insertStoredMatches(matches.slice(start, start + INSERT_CHUNK_SIZE), model);
     } catch (error) {
       if (!isOnlyDuplicateKeyErrors(error)) {
         throw error;
