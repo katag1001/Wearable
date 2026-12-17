@@ -7,7 +7,9 @@
 // (context/collections.md): picking one closes it and hands it to
 // `onPickCollection` (useToday's pickCollection). It opens on Collections
 // while today's list is a collection's (`todayCollection`) - or on
-// `startKind` ("tags" | "collections"), the one picked in Switch's bubble.
+// `startKind` ("tags" | "collections"), the one picked in Switch's bubble -
+// then only that one, without "Tags | Collections" (the title "Today's
+// outfits from" for collections).
 
 import { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -142,8 +144,13 @@ export const TagPicker = ({
   };
 
   return (
-    <Sheet visible={visible} title="Today's outfits for" onClose={onClose}>
-      <SegmentedControl options={KINDS} value={kind} onChange={setKind} />
+    <Sheet
+      visible={visible}
+      title={startKind === "collections" ? "Today's outfits from" : "Today's outfits for"}
+      onClose={onClose}
+    >
+      {/* TODAY-ACTIONS: no switching once Switch's bubble picked one. */}
+      {startKind ? null : <SegmentedControl options={KINDS} value={kind} onChange={setKind} />}
       {body()}
     </Sheet>
   );
